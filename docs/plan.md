@@ -55,19 +55,33 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** the five questions of
-[domains/pex.md §7](domains/pex.md#7-questions-before-iteration-1), and
-acceptance of iterations 0 and 1 as stated there.
+**Waiting on the maintainer:**
 
-**Next, once accepted:** P/Ex iteration 0 (the Trip and Website
-domains), then P/Ex iteration 1 (a plan that can be checked).
+1. Finding F1: allow `outcome NAME` at the top of a plan, keeping
+   `goal` for what the plan exists for? Recommended.
+2. Acceptance of P/Ex iteration 2 as outlined below.
 
-**Outlined after that:** P/Ex iterations 2 to 4 (history and state,
-validation, replanning). Before iteration 5, decide whether the
-constraints domain or the software system model is interleaved first.
+**Next: P/Ex iteration 2, history and state.**
+
+| Outcome | Validated by |
+|---|---|
+| A plan and everything that happens to it are one history of events; the plan document is read as its first events | The Tokyo plan plus a recorded history; the same state from the document and from its events |
+| Each outcome and way has a lifecycle, derived from the history | The status pinned after each event of the example |
+| An event the state does not permit is refused, in the plan's words | A way started before its needs hold; a finish with no start |
+| Readers can ask the plan questions (F2): what can start now, in what order, what an outcome waits on, what a fact holds up | The read trial's seven questions answered by commands, pinned |
+| Fact forms carry a description (F5) | `vivace domain` output, pinned |
+
+Open before it starts: the notation for events, and whether the
+history is a file beside the plan or one file with it. A proposal
+comes with the iteration's first slice.
+
+**Outlined after that:** P/Ex iterations 3 and 4 (validation,
+replanning). Before iteration 5, decide whether the constraints domain
+or the software system model is interleaved first.
 
 ## 3. Done
 
 | Date | What | Record |
 |---|---|---|
 | 2026-12-14 | Set-up: charter, decisions D1 to D9, the scaffold, CI, the `vivace` cloud environment, the P/Ex proposal | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | P/Ex iterations 0 and 1: the Trip and Website domains; a plan that can be checked; the first notation; the first agent trial (five of five tasks done; `usability/pex-1/results.md`). Changed from the proposal: both kinds of breakdown and three levels of detail for ways (D10); findings F1 to F7 and debts H1 to H3 | the branch `claude/dreamy-cerf-apf9g4` |

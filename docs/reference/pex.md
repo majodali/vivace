@@ -63,7 +63,13 @@ A fact is a sentence the domain defines, with the plan's things in it:
 form: `Home is not published`. `vivace domain NAME` lists every fact of
 a domain and the kinds of thing it has.
 
-A thing must be declared at the top before a fact can name it.
+A thing must be declared at the top before a fact can name it. A name
+may be several words (`journeys: the flight out, the flight home`) and
+is written in facts exactly as declared.
+
+Under `known:`, the denying form records something known to be false:
+`Tom has no valid passport`. A plan can then include an outcome that
+makes it true.
 
 Several facts are written on one line with commas between them, or one
 to a line, indented under the key:
@@ -111,9 +117,15 @@ outcome's `done when:` facts true.
 | `note: TEXT` | A remark |
 | `outcome NAME` | A step: an outcome achieved as part of this way |
 
+A way's needs hold for the whole way: none of its steps starts before
+they are met, so a step does not repeat them.
+
 A way with none of `needs:`, `also gives:` or steps is an *outline*: a
 name and perhaps a note. An outlined reserve way is normal. An outlined
-expected way is reported as open.
+expected way is reported as open: nobody has yet said what it takes.
+
+Leaving out `or others` claims nothing. It does not say the ways
+written are the only ones.
 
 When a way has steps and its outcome states `done when:`, the steps
 (with `also gives:`) must make every one of those facts true.
@@ -135,5 +147,8 @@ needs a fact waits for the outcome that makes it true.
 |---|---|---|
 | The plan could not be read | Mistakes in the notation, each with its line | 2 |
 | Problems | The plan cannot work as written: a need nothing meets, parts or steps that do not add up, outcomes that wait on each other | 1 |
-| Still open | Not wrong, not finished: an outcome with no way, an expected way only outlined | 0 |
+| Still open | Not wrong, not finished: an outcome with no way, an expected way only outlined. A plan with open parts is sound | 0 |
 | Alternatives not detailed | Reserve ways left as outlines, by design | 0 |
+
+A message ends with the line it is about, as `[line 12]`, where it is
+about one place.

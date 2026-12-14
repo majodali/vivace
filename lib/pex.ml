@@ -416,33 +416,53 @@ module Make (D : Domain.S) = struct
       |> List.partition (fun s -> not (List.mem s.by inside))
     in
     let ways_n = ref 0 in
-    (* Graph of what waits on what, for the cycle check. *)
-    let edges : (string, string) Hashtbl.t = Hashtbl.create 32 in
-    let edge a b =
-      if not (List.mem b (Hashtbl.find_all edges a)) then Hashtbl.add edges a b
+    (* Graph of what waits on what, for the cycle check. Each edge says
+       why the first waits on the second. *)
+    let edges : (string, string * string) Hashtbl.t = Hashtbl.create 32 in
+    let edge a b why =
+      if not (List.exists (fun (b', _) -> b' = b) (Hashtbl.find_all edges a))
+      then Hashtbl.add edges a (b, why)
     in
-    let rec inherit_edges targets (o : outcome) =
-      List.iter (edge o.name) targets;
+    let rec inherit_edges l targets (o : outcome) =
+      List.iter
+        (fun t ->
+          edge o.name t
+            (Printf.sprintf
+               "%s is a step of a way that needs %s, which %s makes true"
+               (quoted o.name) (show l) (quoted t)))
+        targets;
       match o.how with
       | Unplanned -> ()
-      | Parts ps -> List.iter (inherit_edges targets) ps
+      | Parts ps -> List.iter (inherit_edges l targets) ps
       | Ways (ws, _) ->
-          List.iter (fun w -> List.iter (inherit_edges targets) (steps_of w)) ws
+          List.iter
+            (fun w -> List.iter (inherit_edges l targets) (steps_of w))
+            ws
     in
+    let includes (o : outcome) (c : outcome) =
+      edge o.name c.name
+        (Printf.sprintf "%s includes %s" (quoted o.name) (quoted c.name))
+    in
+    (* Faults of the same need are reported once, naming every way that
+       has the need. *)
+    let unmet : ([ `False | `Unknown ] * literal * string) list ref = ref [] in
+    let waits : (string * string * literal) list ref = ref [] in
+    let unplanned = ref [] in
     List.iter
       (fun ((o : outcome), chain) ->
         let label = quoted o.name in
+        let at n = Printf.sprintf " [line %d]" n in
         (match (o.done_when, o.how) with
         | None, (Unplanned | Ways _) ->
             add Open
               (Printf.sprintf
-                 "%s does not say when it is done. Add `done when:`." label)
+                 "%s does not say when it is done. Add `done when:`.%s" label
+                 (at o.line))
         | _ -> ());
         match o.how with
-        | Unplanned ->
-            add Open (Printf.sprintf "%s has no way to achieve it yet." label)
+        | Unplanned -> unplanned := o :: !unplanned
         | Parts ps -> (
-            List.iter (fun (c : outcome) -> edge o.name c.name) ps;
+            List.iter (includes o) ps;
             match o.done_when with
             | None -> ()
             | Some lits ->
@@ -454,8 +474,8 @@ module Make (D : Domain.S) = struct
                       (Printf.sprintf
                          "%s is done when %s, but none of its parts makes that \
                           true. Add a part that does, or drop it from `done \
-                          when:`."
-                         label (show l)))
+                          when:`.%s"
+                         label (show l) (at o.line)))
                   (Condition.blocking lookup
                      (Condition.All (List.map (fun l -> Condition.Lit l) lits)))
             )
@@ -479,22 +499,28 @@ module Make (D : Domain.S) = struct
                       add Open
                         (Printf.sprintf
                            "%s is only outlined. Say what it needs (`needs: \
-                            nothing` if nothing)."
-                           wlabel)
+                            nothing` if nothing).%s"
+                           wlabel (at w.wline))
                     else
                       add Alternative
                         (Printf.sprintf "%s is only outlined." wlabel)
                 | Detailed d -> (
                     let chain = way_chain o chain i w in
                     let inside = subtree o in
-                    List.iter (fun (s : outcome) -> edge o.name s.name) d.steps;
+                    List.iter (includes o) d.steps;
                     List.iter
                       (fun l ->
                         if known l <> Tri.True then (
                           let outside, within = sources l ~chain ~inside in
                           let targets = List.map (fun s -> s.by) outside in
-                          List.iter (edge o.name) targets;
-                          List.iter (inherit_edges targets) d.steps;
+                          List.iter
+                            (fun t ->
+                              edge o.name t
+                                (Printf.sprintf
+                                   "%s needs %s, which %s makes true"
+                                   (quoted w.wname) (show l) (quoted t)))
+                            targets;
+                          List.iter (inherit_edges l targets) d.steps;
                           match
                             ( List.find_opt (fun s -> s.planned) outside,
                               outside,
@@ -503,34 +529,19 @@ module Make (D : Domain.S) = struct
                           with
                           | Some _, _, _, _ -> ()
                           | None, s :: _, _, _ ->
-                              add Open
-                                (Printf.sprintf
-                                   "%s needs %s. That waits on %s, which has \
-                                    no way yet."
-                                   wlabel (show l) (quoted s.by))
+                              waits := (s.by, wlabel, l) :: !waits
                           | None, [], s :: _, _ ->
                               add Problem
                                 (Printf.sprintf
                                    "%s needs %s before it starts, but that is \
                                     only made true by %s, which is part of it. \
                                     Move the need to the step that has it, or \
-                                    make it true elsewhere."
-                                   wlabel (show l) (quoted s.by))
+                                    make it true elsewhere.%s"
+                                   wlabel (show l) (quoted s.by) (at w.wline))
                           | None, [], [], Tri.False ->
-                              add Problem
-                                (Printf.sprintf
-                                   "%s needs %s, but that is known to be false \
-                                    and nothing in the plan changes it. Add an \
-                                    outcome that is done when it holds."
-                                   wlabel (show l))
+                              unmet := (`False, l, wlabel) :: !unmet
                           | None, [], [], _ ->
-                              add Problem
-                                (Printf.sprintf
-                                   "%s needs %s, but nothing in the plan makes \
-                                    that true and it is not listed under \
-                                    `known:`. Add an outcome that is done when \
-                                    it holds, or list it as known."
-                                   wlabel (show l))))
+                              unmet := (`Unknown, l, wlabel) :: !unmet))
                       d.needs;
                     if d.steps <> [] then
                       match o.done_when with
@@ -545,11 +556,64 @@ module Make (D : Domain.S) = struct
                                   (Printf.sprintf
                                      "%s is done when %s, but the steps of %s \
                                       do not make that true. Add a step that \
-                                      does, or state it under `also gives:`."
-                                     label (show l) (quoted w.wname)))
+                                      is done when it holds, widen the `done \
+                                      when:` of a step that nearly does, or \
+                                      state it under `also gives:`.%s"
+                                     label (show l) (quoted w.wname) (at o.line)))
                             lits))
               ws)
       entries;
+    let unmet = List.rev !unmet in
+    let rec each_need seen = function
+      | [] -> ()
+      | (kind, l, _) :: rest ->
+          (if not (List.mem (kind, l) seen) then
+             let who =
+               List.filter_map
+                 (fun (k, l', w) -> if k = kind && l' = l then Some w else None)
+                 unmet
+             in
+             let subject =
+               match who with
+               | [ w ] -> w ^ " needs"
+               | ws -> String.concat " and " ws ^ " each need"
+             in
+             add Problem
+               (match kind with
+               | `False ->
+                   Printf.sprintf
+                     "%s %s, but that is known to be false and nothing in the \
+                      plan changes it. Add an outcome, with a way, that is \
+                      done when it holds."
+                     subject (show l)
+               | `Unknown ->
+                   Printf.sprintf
+                     "%s %s, but nothing in the plan makes that true and it is \
+                      not listed under `known:`. Add an outcome, with a way, \
+                      that is done when it holds; or, if it is already true, \
+                      list it under `known:`."
+                     subject (show l)));
+          each_need ((kind, l) :: seen) rest
+    in
+    each_need [] unmet;
+    List.iter
+      (fun (o : outcome) ->
+        let waiting =
+          List.rev !waits
+          |> List.filter_map (fun (by, w, l) ->
+              if by = o.name then
+                Some (Printf.sprintf "%s, which needs %s" w (show l))
+              else None)
+        in
+        add Open
+          (Printf.sprintf
+             "%s has no way to achieve it yet. Add `by NAME` under it.%s [line \
+              %d]"
+             (quoted o.name)
+             (if waiting = [] then ""
+              else " Waiting on it: " ^ String.concat "; " waiting ^ ".")
+             o.line))
+      (List.rev !unplanned);
     (* A cycle of waiting. *)
     let state = Hashtbl.create 32 in
     let found = ref None in
@@ -565,16 +629,26 @@ module Make (D : Domain.S) = struct
             found := Some (List.rev (n :: cut path))
         | None ->
             Hashtbl.replace state n `Active;
-            List.iter (dfs (n :: path)) (List.rev (Hashtbl.find_all edges n));
+            List.iter
+              (fun (m, _) -> dfs (n :: path) m)
+              (List.rev (Hashtbl.find_all edges n));
             Hashtbl.replace state n `Done
     in
     List.iter (fun ((o : outcome), _) -> dfs [] o.name) entries;
     (match !found with
     | Some cycle ->
+        let rec reasons = function
+          | a :: (b :: _ as rest) ->
+              List.assoc b (Hashtbl.find_all edges a) :: reasons rest
+          | _ -> []
+        in
         add Problem
           (Printf.sprintf
-             "These outcomes wait on each other, so none of them can start: %s."
-             (String.concat " → " (List.map quoted cycle)))
+             "These outcomes wait on each other, so none of them can start: \
+              %s. The reasons: %s. One of these needs has to go, or be met \
+              some other way."
+             (String.concat " waits on " (List.map quoted cycle))
+             (String.concat "; " (reasons cycle)))
     | None -> ());
     {
       title = Printf.sprintf "%s (%s)" p.title D.name;

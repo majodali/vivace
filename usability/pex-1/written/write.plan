@@ -1,0 +1,80 @@
+plan A week in Lisbon
+domain: trip
+
+travellers: Maya, Tom
+places: Lisbon
+journeys: the outbound flight, the return flight
+stays: the guesthouse
+
+known:
+  Maya has a valid passport
+  Tom has no valid passport
+
+goal Both have arrived in Lisbon
+  done when: Maya has arrived in Lisbon, Tom has arrived in Lisbon
+  by Fly out and check in
+    needs:
+      the outbound flight is paid for
+      the guesthouse is reserved
+      Maya has packed
+      Tom has packed
+
+goal Both have leave
+  outcome Maya has leave
+    done when: Maya has leave from work
+    by Maya asks her manager
+      needs: nothing
+  outcome Tom has leave
+    done when: Tom has leave from work
+    by Tom asks his manager
+      needs: nothing
+
+goal Dates settled
+  done when: the dates are agreed
+  by Agree the dates together
+    needs: Maya has leave from work, Tom has leave from work
+
+goal Tom's passport is renewed
+  done when: Tom has a valid passport
+  by Renew by post
+    needs: nothing
+  or by Renew in person
+    note: fallback, not looked into
+
+goal Flights are booked
+  done when:
+    the outbound flight is booked
+    the return flight is booked
+    the outbound flight is paid for
+    the return flight is paid for
+  by Book in two stages
+    needs:
+      the dates are agreed
+      Maya has a valid passport
+      Tom has a valid passport
+
+    outcome Seats reserved
+      done when: the outbound flight is booked, the return flight is booked
+      by Reserve the seats
+        needs: nothing
+
+    outcome Flights paid
+      done when: the outbound flight is paid for, the return flight is paid for
+      by Pay for both flights
+        needs: the outbound flight is booked, the return flight is booked
+
+goal Guesthouse reserved
+  done when: the guesthouse is reserved
+  by Reserve the guesthouse
+    needs: the dates are agreed
+
+goal Both insured
+  done when: Maya has travel insurance, Tom has travel insurance
+  by Buy travel insurance for both
+    needs: the outbound flight is booked, the return flight is booked
+
+goal Maya is packed
+  done when: Maya has packed
+
+goal Tom is packed
+  done when: Tom has packed

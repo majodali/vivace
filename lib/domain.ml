@@ -104,9 +104,12 @@ module Tools (D : S) = struct
                     line such as `%s: %s` near the top."
                    (quoted written) k (plural k) (plural k) written
                else
-                 Printf.sprintf "%s is not one of this plan's %s (%s)."
+                 Printf.sprintf
+                   "%s is not one of this plan's %s (%s). Correct the name, or \
+                    add it to the `%s:` line near the top."
                    (quoted written) (plural k)
-                   (String.concat ", " declared))
+                   (String.concat ", " declared)
+                   (plural k))
         | None ->
             let dull =
               [

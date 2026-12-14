@@ -1,0 +1,89 @@
+plan Lisbon trip
+domain: trip
+travellers: Maya, Tom
+places: Lisbon
+journeys: Outbound, Return
+stays: Guesthouse
+
+known:
+  Maya has a valid passport
+  Tom has no valid passport
+
+goal Both have arrived in Lisbon
+  done when:
+    Maya has arrived in Lisbon
+    Tom has arrived in Lisbon
+  by Fly to Lisbon
+    needs:
+      Outbound is paid for
+      Guesthouse is reserved
+      Maya has packed
+      Tom has packed
+
+goal Maya has packed
+  done when: Maya has packed
+
+goal Tom has packed
+  done when: Tom has packed
+
+goal Maya has leave from work
+  done when: Maya has leave from work
+  by Ask Maya's manager for leave
+    needs: nothing
+
+goal Tom has leave from work
+  done when: Tom has leave from work
+  by Ask Tom's manager for leave
+    needs: nothing
+
+goal The dates are agreed
+  done when: the dates are agreed
+  by Agree the dates
+    needs: Maya has leave from work, Tom has leave from work
+
+goal Tom has a valid passport
+  done when: Tom has a valid passport
+  by Renew the passport by post
+    needs: Tom has leave from work
+  or by Renew the passport in person
+    note: fallback, not yet looked into
+
+goal Outbound is booked
+  done when: Outbound is booked
+  by Reserve the outbound seats
+    needs:
+      the dates are agreed
+      Maya has a valid passport
+      Tom has a valid passport
+
+goal Outbound is paid for
+  done when: Outbound is paid for
+  by Pay for the outbound flights
+    needs: Outbound is booked
+
+goal Return is booked
+  done when: Return is booked
+  by Reserve the return seats
+    needs:
+      the dates are agreed
+      Maya has a valid passport
+      Tom has a valid passport
+
+goal Return is paid for
+  done when: Return is paid for
+  by Pay for the return flights
+    needs: Return is booked
+
+goal Guesthouse is reserved
+  done when: Guesthouse is reserved
+  by Reserve the guesthouse
+    needs: the dates are agreed
+
+goal Both have travel insurance
+  done when:
+    Maya has travel insurance
+    Tom has travel insurance
+  by Buy travel insurance for both
+    needs:
+      Outbound is booked
+      Return is booked

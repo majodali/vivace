@@ -37,11 +37,23 @@ dune build
 dune test
 ```
 
+## Try it
+
+```bash
+dune exec vivace -- check examples/trip/tokyo.plan
+```
+
+```bash
+dune exec vivace -- domain trip
+```
+
+The notation is described in [docs/reference/pex.md](docs/reference/pex.md).
+
 ## Status
 
-Set-up. No domain is modelled yet. The Planning/Execution model is
-proposed in [docs/domains/pex.md](docs/domains/pex.md) and waits for
-the maintainer's answers.
+The Planning/Execution model's first two iterations are built: two
+subject domains, and plans over them that can be read and checked.
+[docs/plan.md](docs/plan.md) says what is next.
 
 ## License
 

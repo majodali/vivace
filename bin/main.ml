@@ -5,7 +5,9 @@ let usage =
   \  vivace check FILE     read a plan and report what is wrong and what is open\n\
   \  vivace domains        list the domains a plan can be about\n\
   \  vivace domain NAME    show a domain's kinds of thing and its facts\n\
-  \  vivace version\n"
+  \  vivace version\n\n\
+   check exits with 0 when the plan is sound (it may still have open parts),\n\
+   1 when it has problems, 2 when it could not be read.\n"
 
 let read_file path =
   let ic = open_in_bin path in
@@ -38,6 +40,7 @@ let () =
             (String.concat ", " (Registry.names ()));
           exit 2)
   | [ "version" ] -> Printf.printf "vivace %s\n" version
+  | [] | [ "help" ] | [ "--help" ] -> print_string usage
   | _ ->
       print_string usage;
       exit 2
