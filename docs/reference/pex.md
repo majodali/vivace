@@ -216,8 +216,8 @@ plan: tokyo.plan
 
 "Who" is any name; it need not be declared in the plan.
 
-The first five events name a way, the name after `by`, not an outcome;
-`confirmed` and `rejected` name an outcome. Where two
+`confirmed` and `rejected` name an outcome. Every other event that
+takes a name takes a way's, the name after `by`. Where two
 ways share a name, add the outcome: `started "Pay by card" for
 "Flights paid"`.
 
