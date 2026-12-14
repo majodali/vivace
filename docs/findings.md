@@ -28,7 +28,7 @@ listed here until a model replaces it.
 
 | # | Host code | What a model would have to say to replace it |
 |---|---|---|
-| H1 | Each domain's facts are an OCaml type, and each form of fact is written out again as two phrases, a constructor and a destructor (`lib/trip.ml`, `lib/website.ml`). The two domains differ only in this data | The kinds of thing; each form of fact with its slots and their kinds; the phrase that states it and the phrase that denies it |
+| H1 | *Paid 2026-12-14.* Each domain was an OCaml type with its phrases, constructors and destructors. A domain is now a document (`domains/*.domain`, read by `lib/model.ml`) | The document says the kinds, each form of fact with its slots, and the phrases that state and deny it. It cannot yet say values, how many, or what follows from what |
 | H2 | A plan's notation is read by hand-written code that knows each key and where it may appear, and repeats that knowledge in its error messages (`lib/pex.ml`, `read`) | The elements of the plan model, which may sit inside which, and the key that writes each |
 | H4 | Where an outcome stands and what each event does are OCaml functions (`lib/pex.ml`, `standing` and `replay`), and the words for each state are strings beside them | The states an element can be in, what moves it between them, and what each kind of event changes |
 | H5 | The rules `strict` and `independent` are keywords whose meaning, scope and messages are OCaml (`lib/pex.ml`, `rules_in_force`, `awaits_check`, `own_work`) | A constraint: what it applies to, what it forbids, how strongly, and what is said when it is broken |
@@ -349,3 +349,41 @@ derivations in host code (H4), so the same class of fault can recur in
 what they compute beyond facts. Doing it once caught a case the trial
 had not: without `strict`, `waits` made the itinerary wait on dates in
 doubt while `status` called it ready.
+
+### F19. The first port from host code to a model changed no output
+
+*Found.* Trip and Website were two OCaml modules. They are now two
+documents, and one generic module stands for any domain: a fact is the
+number of its form and the names in its slots. Every pinned output of
+every test was unchanged; 220 lines of OCaml went, and the reader that
+replaced them is of similar size and serves any domain.
+*Evidence.* `lib/model.ml`, `domains/`, `test/model.t`; the diff of
+the commit that removed `lib/trip.ml` and `lib/website.ml`.
+*Consequence for Vivace.* D7's order worked here: two instances in
+host code showed exactly what the document had to say, and nothing
+more was designed. The typed constructors of the OCaml domains bought
+nothing a check on the document does not give. One thing was lost: a
+slot is filled by a name, and the document cannot make "Peas is sown"
+read well. Sentences as the notation (D18, Q1) carry a cost in
+grammar that fields would not.
+*Consequence for Allegro.* A small case for "a tool reads a model and
+adds no analysis of its own": the domain-specific code was all data.
+*Status.* Recorded.
+
+### F20. A plan needs to speak of every thing of a kind, and of what belongs to what
+
+*Found.* The trial subject wrote the facts for three rooms in three
+places, and gave each person's bank a name that only looks owned
+("Mira's bank"). A fourth room would be missed in silence, and "Tom
+has told Mira's bank" is a valid sentence.
+*Evidence.* `usability/data-1/results.md`;
+`usability/data-1/written/move.plan`.
+*Consequence for Vivace.* Two things the outline put in "rules"
+(increment 3) are wanted by a plan's author at once: quantifying over
+a kind in a need or a `done when:`, and a relation between things that
+other facts can follow. Both are the logic of D10 reaching the
+notation of plans, and both bear on Q1: with sentences, a relation is
+one more fact form, which is the case for sentences; "every" needs a
+construct either way.
+*Consequence for Allegro.* None yet.
+*Status.* Open; to be placed when increment 2 is planned.

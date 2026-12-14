@@ -46,7 +46,7 @@ comment. A trailing colon after a name is allowed.
 | Line | Meaning |
 |---|---|
 | `plan NAME` | The plan's name. Required |
-| `domain: NAME` | The domain the plan is about. Required. `vivace domains` lists them |
+| `domain: NAME` | The domain the plan is about. Required. `vivace domains` lists those shipped with the tool; [a domain of your own](domain.md) is a file `NAME.domain` beside the plan |
 | `pages: Home, Menu` | The things of one kind that this plan is about. The kinds come from the domain |
 | `known:` | Facts that are already true, or already false, before anything is done |
 | `rules: strict` | Rules for the whole plan. See "Rules" |

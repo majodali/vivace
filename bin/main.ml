@@ -12,10 +12,12 @@ let usage =
   \  vivace story FILE OUTCOME  what has happened for an outcome, in order\n\
   \  vivace propose HISTORY PLAN\n\
   \                             what a new version of the plan would change\n\
-  \  vivace domains             list the domains a plan can be about\n\
-  \  vivace domain NAME         show a domain's kinds of thing and its facts\n\
+  \  vivace domains             list the domains shipped with the tool\n\
+  \  vivace domain NAME|FILE    show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
-   FILE is a plan, or a history that names its plan. Given a history, every\n\
+   FILE is a plan, a history that names its plan, or (for `check`) a domain.\n\
+   A plan's domain NAME is the file NAME.domain beside it, or a shipped one. \
+   Given a history, every\n\
    command answers for the plan as it stands after the events; add\n\
    `--as-of YYYY-MM-DD` to answer as things stood on that date.\n\n\
    Exit codes: 0 when all is well (a plan may still have open parts), 1 when\n\
@@ -56,16 +58,23 @@ let () =
   | [ "propose"; file; plan ] -> ask (Registry.Propose plan) file
   | [ "domains" ] ->
       List.iter
-        (fun (module R : Registry.RUNNER) ->
-          Printf.printf "%s: %s\n" R.name R.summary)
-        Registry.domains
+        (fun name ->
+          match Registry.find ~read:read_file ~dir:"." name with
+          | Ok (module R) -> Printf.printf "%s: %s\n" R.name R.summary
+          | Error _ -> ())
+        (Registry.names ())
   | [ "domain"; name ] -> (
-      match Registry.find name with
-      | Some (module R) -> print_string (R.describe ())
-      | None ->
-          Printf.printf
-            "There is no domain named \"%s\". The domains are: %s.\n" name
-            (String.concat ", " (Registry.names ()));
+      (* A name, or the path of a domain's file. *)
+      let dir, name =
+        if Filename.check_suffix name ".domain" then
+          ( Filename.dirname name,
+            Filename.remove_extension (Filename.basename name) )
+        else (".", name)
+      in
+      match Registry.find ~read:read_file ~dir name with
+      | Ok (module R) -> print_string (R.describe ())
+      | Error m ->
+          print_string m;
           exit 2)
   | [ "version" ] -> Printf.printf "vivace %s\n" version
   | [] | [ "help" ] | [ "--help" ] -> print_string usage

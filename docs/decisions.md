@@ -261,3 +261,24 @@ corrected.
    heading. Exit 1 means there is something to fix.
 
 The maintainer: "I agree with both recommendations".
+
+## D18. The data model domain: sentences, the document first, domains by name
+
+2026-12-14. On the outline [domains/data.md](domains/data.md).
+
+1. Facts are sentences; a grouped shorthand may come later if wide
+   things prove tedious.
+2. Iteration 1 (the domain as a document) comes before values.
+3. A plan names its domain; `NAME.domain` beside the plan is used if
+   present, otherwise a shipped one.
+4. Values in iteration 2: date, number, text, one of a list of words.
+   Amounts with units wait.
+
+The maintainer: "I agree with all four recommendations. How a plan
+finds it's domain will need to be extensible, including configured
+domain resolvers. By simple name works for now."
+
+So the lookup is a list of resolvers (`resolvers` in
+`lib/registry.ml`), each given the plan's folder and the name. Two
+exist: beside the plan, and shipped. Configuration of resolvers is not
+built.

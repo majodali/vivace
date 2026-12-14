@@ -159,7 +159,7 @@ A plan that cannot be read reports every fault it finds, by line.
 
   $ printf 'plan X\ngoal Y\n' > nodomain.plan
   $ vivace check nodomain.plan
-  The plan does not say what it is about. Add a line `domain: NAME`; the domains are: trip, website.
+  The plan does not say what it is about. Add a line `domain: NAME`; the domains shipped with the tool are: trip, website.
   [2]
 
 Advice is given apart from problems, and does not make a plan unsound.

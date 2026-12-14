@@ -60,13 +60,22 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** the outline of the data model domain,
-[domains/data.md](domains/data.md): its vision, its increments, its
-first iteration (§6) and four questions (§7). Nothing is built until
-it is accepted.
+**Waiting on the maintainer:** approval of data model iteration 2
+(values), outlined here, and two questions it raises.
 
-After it: data model iteration 1, then 2 (values), then P/Ex
-iteration 5 (constraints).
+| Outcome | Validated by |
+|---|---|
+| A domain declares facts that carry a value: a date, a number, a text, or one of a list of words; and says when a fact has at most one value | Pinned examples; the failures explained |
+| A plan states, needs, observes and checks such facts, and compares them: before, after, at least, at most, is | Trip gains passport expiry and the dates of travel; the plan needs the passport to outlast the trip |
+| A new value for an "at most one" fact replaces the old, and what rested on the old is in doubt | The hotel reserved for the wrong dates, from trial 3, said as it happened |
+| An author can use values from the reference alone | A trial: the moving-house subject's deadlines |
+
+Questions: whether "every room" and relations between things (finding
+F20) belong in iteration 2 or wait for rules (recommended: relations
+in 2, since a relation is a fact form; "every" in 3); and how a
+comparison is written when both sides are facts.
+
+After it: P/Ex iteration 5 (constraints).
 
 ## 3. Done
 
@@ -77,3 +86,4 @@ iteration 5 (constraints).
 | 2026-12-14 | P/Ex iteration 2: a history of events beside the plan; state worked out from it; `status`, `next`, `order`, `waits`, `holds`, `--as-of`; retries, `tries:` and `ruled out`; fact descriptions; the second agent trial (four of four tasks done; `usability/pex-2/results.md`). Changed from the plan: the plan document is not yet read as events (moved to iteration 4); `vivace log` dropped. Decisions D12, D13; findings F8 to F13; debt H4 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iterations 3 and 4: `check:` with `confirmed` and `rejected`; facts shown as given, observed, checked or only claimed; the rules `strict` and `independent`; `story`; work finished on a lost fact is in doubt; a change to the plan as an event naming its version; `propose`; the third agent trial (two of two tasks done; `usability/pex-3/results.md`). Not built: a proposal for one outcome alone; marking work only started on a lost fact. Decisions D14 to D16; findings F14 to F18; debts H5, H6 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | D17 built: a choice holds across a change of plan; exit codes report only what can be fixed. One state read by every view (F18): `relied_on` and `reading` in `lib/pex.ml`; every pinned output unchanged, and the agreement of `status`, `waits` and `order` pinned with and without `strict`. Not done: adding a kind of standing still touches the standing and the analysis separately | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | Data model iteration 1: a domain is a document (`domains/`, `lib/model.ml`), checked by `vivace check`; Trip and Website ported with every pinned output unchanged; a domain beside its plan; lookup by a list of resolvers; the first trial (a domain and plan right at the first attempt). Not tested: the failure messages on a reader. D18; findings F19, F20; debt H1 paid | the branch `claude/dreamy-cerf-apf9g4` |

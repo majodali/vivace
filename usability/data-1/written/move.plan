@@ -1,0 +1,98 @@
+plan Mira and Tom move to the house
+domain: moving
+
+people: Mira, Tom
+homes: the flat, the house
+rooms: the kitchen, the bedroom, the study
+services: electricity, broadband
+contacts: Mira's employer, Tom's employer, Mira's bank, Tom's bank
+
+known:
+  the moving day is fixed
+  Mira has the keys of the house
+  notice is not given on the flat
+
+goal Mira and Tom live in the house and are free of the flat
+  check: both sleep at the house, nothing of theirs is at the flat, and the agent has signed off the tenancy
+
+  outcome The move itself
+    done when: the household is moved from the flat to the house
+    check: every box on the packing list is in the house
+
+    by Load, drive and unload on the day
+      needs:
+        the moving day is fixed
+        transport is arranged for the moving day
+        the contents of the kitchen are boxed
+        the contents of the bedroom are boxed
+        the contents of the study are boxed
+        Mira has the keys of the house
+
+  outcome The flat is given up
+    outcome notice is given on the flat
+      by Write to the letting agent
+        needs: the moving day is fixed
+
+    outcome the flat is cleaned
+      by Clean it ourselves the day after
+        needs: the household is moved from the flat to the house
+      or by Pay a cleaning firm
+        note: if the agent insists on a professional clean
+
+    outcome the keys of the flat are handed back
+      by Take them to the agent's office
+        needs: the flat is cleaned, notice is given on the flat
+
+    outcome the deposit on the flat is returned
+      check: the money is in the joint account
+      by Ask the deposit scheme to release it
+        needs: the keys of the flat are handed back
+
+  outcome The house is ready to live in
+    outcome electricity is working at the house
+      by Open an account with a supplier from the completion date
+        needs: Mira has the keys of the house
+
+    outcome broadband is working at the house
+      by Order a new line and have it installed
+        needs: Mira has the keys of the house
+        tries: 2
+      or by Use a mobile router until a line is in
+      or others
+
+  outcome Everyone who must know has the new address
+    outcome Mira has told Mira's employer the new address
+      by Mira writes to her HR department
+        needs: nothing
+    outcome Tom has told Tom's employer the new address
+      by Tom writes to his HR department
+        needs: nothing
+    outcome Mira has told Mira's bank the new address
+      by Mira changes it in her banking app
+        needs: nothing
+    outcome Tom has told Tom's bank the new address
+      by Tom changes it at his branch
+        needs: nothing
+
+outcome transport is arranged for the moving day
+  by Book a removal firm
+    needs: the moving day is fixed
+    tries: 3
+  or by Hire a van and ask friends to help
+    needs: the moving day is fixed
+  or others
+
+outcome Every room is boxed
+  done when:
+    the contents of the kitchen are boxed
+    the contents of the bedroom are boxed
+    the contents of the study are boxed
+  outcome the contents of the kitchen are boxed
+    by Box the kitchen last, the night before
+      needs: nothing
+  outcome the contents of the bedroom are boxed
+    by Box the bedroom in the last week
+      needs: nothing
+  outcome the contents of the study are boxed
+    by Box the study first
+      needs: nothing

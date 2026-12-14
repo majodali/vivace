@@ -1,0 +1,49 @@
+domain: moving
+about: moving a household out of one home and into another, on a fixed day
+
+kinds: person (people), home, room, service, contact
+
+facts:
+  the moving day is fixed
+    about: The date of the move is settled and will not change.
+    not so: the moving day is not fixed
+
+  notice is given on {home}
+    about: The landlord or agent has been told, in the form the tenancy asks, that the tenancy of that home is ending.
+    not so: notice is not given on {home}
+
+  the deposit on {home} is returned
+    about: The tenancy deposit for that home is back in the tenants' hands.
+    not so: the deposit on {home} is not returned
+
+  transport is arranged for the moving day
+    about: There is a vehicle, and people to load it, committed to the moving day.
+    not so: transport is not arranged for the moving day
+
+  the contents of {room} are boxed
+    about: Everything in that room that is going is packed and labelled.
+    not so: the contents of {room} are not boxed
+
+  the household is moved from {home} to {home}
+    about: The contents of the first home are inside the second.
+    not so: the household is not moved from {home} to {home}
+
+  {service} is working at {home}
+    about: The service is connected at that home and has been seen to work.
+    not so: {service} is not working at {home}
+
+  {person} has told {contact} the new address
+    about: That person has given that contact the address of the new home.
+    not so: {person} has not told {contact} the new address
+
+  {home} is cleaned
+    about: The home is clean to the standard its tenancy or sale asks.
+    not so: {home} is not cleaned
+
+  the keys of {home} are handed back
+    about: Every key to that home is with the landlord or agent.
+    not so: the keys of {home} are not handed back
+
+  {person} has the keys of {home}
+    about: That person holds keys that open that home.
+    not so: {person} does not have the keys of {home}

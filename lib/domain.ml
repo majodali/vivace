@@ -1,5 +1,6 @@
 (** A domain: the kinds of thing a plan can be about, and the facts that can
-    hold of them. Under decision D7 a domain is an OCaml module. *)
+    hold of them. A domain is written as a document (see [Model]); this is what
+    a plan sees of it. *)
 
 type kind = { singular : string; plural : string }
 
@@ -171,8 +172,9 @@ module Tools (D : S) = struct
     Printf.bprintf b "\nFacts, and how each is denied\n";
     List.iter
       (fun ((form : D.fact form), yes, no) ->
-        Printf.bprintf b "  %s\n      %s\n      not so: %s\n"
-          (Phrase.to_string yes) form.about (Phrase.to_string no))
+        Printf.bprintf b "  %s\n" (Phrase.to_string yes);
+        if form.about <> "" then Printf.bprintf b "      %s\n" form.about;
+        Printf.bprintf b "      not so: %s\n" (Phrase.to_string no))
       compiled;
     Buffer.contents b
 end

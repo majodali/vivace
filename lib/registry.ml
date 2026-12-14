@@ -147,16 +147,73 @@ let runner (module D : Domain.S) : (module RUNNER) =
                         ^ Pex.render r ))))
   end)
 
-let domains : (module RUNNER) list =
-  [ runner (module Trip); runner (module Website) ]
+type resolver =
+  read:(string -> (string, string) result) ->
+  dir:string ->
+  string ->
+  (string * string) option
+(** Where a domain's document comes from. A resolver is given the folder of the
+    plan and the name the plan uses, and answers with the document's text and a
+    word on where it was found. Resolvers are tried in order. This is the seam
+    of D18: a configured resolver (a registry, a repository, a service) is one
+    more entry in the list. *)
 
-let find name =
-  List.find_opt
-    (fun (module R : RUNNER) ->
-      R.name = String.lowercase_ascii (String.trim name))
-    domains
+let beside : resolver =
+ fun ~read ~dir name ->
+  let path = Filename.concat dir (name ^ ".domain") in
+  match read path with Ok text -> Some (text, path) | Error _ -> None
 
-let names () = List.map (fun (module R : RUNNER) -> R.name) domains
+let shipped : resolver =
+ fun ~read:_ ~dir:_ name ->
+  Option.map
+    (fun text -> (text, "shipped with the tool"))
+    (List.assoc_opt name Shipped.all)
+
+let resolvers : resolver list ref = ref [ beside; shipped ]
+let names () = List.map fst Shipped.all
+
+(** The model of the domain a name stands for. *)
+let model ~read ~dir name : (Model.checked * string, string) result =
+  let name = String.lowercase_ascii (String.trim name) in
+  match List.find_map (fun (r : resolver) -> r ~read ~dir name) !resolvers with
+  | None ->
+      Error
+        (Printf.sprintf
+           "There is no domain named \"%s\". The domains shipped with the tool \
+            are: %s. A domain of your own is a file %s.domain beside the plan.\n"
+           name
+           (String.concat ", " (names ()))
+           name)
+  | Some (text, where) -> (
+      match Model.read text with
+      | Error errors ->
+          Error
+            (snd
+               (unreadable (Printf.sprintf "domain %s (%s)" name where) errors))
+      | Ok c when c.model.name <> name ->
+          Error
+            (Printf.sprintf
+               "The domain found for \"%s\" (%s) calls itself \"%s\". The name \
+                in its `domain:` line and the name a plan uses must be the \
+                same.\n"
+               name where c.model.name)
+      | Ok c -> Ok (c, where))
+
+let find ~read ~dir name : ((module RUNNER), string) result =
+  match model ~read ~dir name with
+  | Error m -> Error m
+  | Ok (c, where) when c.problems <> [] ->
+      Error
+        (Printf.sprintf
+           "The domain %s (%s) has %s, so a plan about it cannot be read. The \
+            first: %s%s\n"
+           c.model.name where
+           (Pex.plural (List.length c.problems) "problem" "problems")
+           (List.hd c.problems)
+           (if Sys.file_exists where then
+              Printf.sprintf " Run `vivace check %s` for all of them." where
+            else ""))
+  | Ok (c, _) -> Ok (runner (Model.domain c.model))
 
 let starts_with prefix line =
   let n = String.length prefix in
@@ -172,10 +229,20 @@ let line_after prefix text =
         Some (String.trim (String.sub line n (String.length line - n)))
       else None)
 
-(** Answer a question about the plan or the history in a file. A history names
-    its plan, which is read from beside it. The exit code is 0 when all is well,
-    1 when there are problems that can be fixed, 2 when something could not be
-    read. *)
+(** A domain document has kinds or facts at its top and is not a plan. *)
+let is_domain text =
+  let has p =
+    List.exists
+      (fun line ->
+        starts_with p (Source.strip_comment line) || String.trim line = p)
+      (String.split_on_char '\n' text)
+  in
+  (has "facts:" || has "kinds:") && not (has "plan ")
+
+(** Answer a question about a plan, a history or a domain in a file. A history
+    names its plan, which is read from beside it. The exit code is 0 when all is
+    well, 1 when there are problems that can be fixed, 2 when something could
+    not be read. *)
 let run ~(read_file : string -> (string, string) result) ?as_of q path :
     int * string =
   match read_file path with
@@ -205,22 +272,26 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
       in
       match loaded with
       | Error m -> (2, m ^ "\n")
+      | Ok (text, None) when is_domain text -> (
+          match (q, Model.read text) with
+          | Check, Error errors -> unreadable "domain" errors
+          | Check, Ok c -> ((if c.problems = [] then 0 else 1), Model.report c)
+          | _ ->
+              ( 2,
+                "This file is a domain. `vivace check` checks it, and `vivace \
+                 domain NAME` shows it; the other commands are asked of a plan \
+                 or a history.\n" ))
       | Ok (plan, history) -> (
+          let dir = Filename.dirname path in
           match line_after "domain:" plan with
           | None ->
               ( 2,
                 Printf.sprintf
                   "The plan does not say what it is about. Add a line `domain: \
-                   NAME`; the domains are: %s.\n"
+                   NAME`; the domains shipped with the tool are: %s.\n"
                   (String.concat ", " (names ())) )
           | Some d -> (
-              match find d with
-              | None ->
-                  ( 2,
-                    Printf.sprintf
-                      "There is no domain named \"%s\". The domains are: %s.\n"
-                      d
-                      (String.concat ", " (names ())) )
-              | Some (module R) ->
-                  R.answer q ~as_of ~read:read_file ~dir:(Filename.dirname path)
-                    ~plan ~history)))
+              match find ~read:read_file ~dir d with
+              | Error m -> (2, m)
+              | Ok (module R) ->
+                  R.answer q ~as_of ~read:read_file ~dir ~plan ~history)))

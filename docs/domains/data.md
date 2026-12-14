@@ -1,7 +1,8 @@
 # The data model domain
 
-> **Status: proposed 2026-12-14. An outline for the maintainer; nothing
-> here is built.** §7 holds the questions to rule on.
+> **Status: accepted 2026-12-14 (D18). Iteration 1 is built.** §7
+> records the questions and how they were ruled. The notation is
+> described in [the reference](../reference/domain.md).
 
 ## 1. Vision
 
@@ -148,7 +149,15 @@ database connection.
 
 Not in iteration 1: values, rules, any change to what a plan can say.
 
-## 7. Questions for the maintainer
+**As built.** All five outcomes are met. `lib/model.ml` reads and
+checks the document; `domains/trip.domain` and `domains/website.domain`
+are carried in the binary; lookup is a list of resolvers (D18). The
+trial is `usability/data-1/results.md`: a domain and a plan written
+correctly at the first attempt, and a list of what the document could
+not say (finding F20). What the trial did not test: the failure
+messages, which no reader has yet met.
+
+## 7. Questions for the maintainer (ruled in D18: C, keep the order, by name, the four value kinds)
 
 **Q1. Facts as sentences, or things with fields?**
 

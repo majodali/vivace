@@ -5,4 +5,5 @@
 (cram
  (deps
   %{bin:vivace}
-  (source_tree ../examples)))
+  (source_tree ../examples)
+  (source_tree ../domains)))

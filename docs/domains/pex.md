@@ -145,7 +145,7 @@ conditions.
 
 | P/Ex needs | From | Until then |
 |---|---|---|
-| Things, facts and conditions | A domain model per plan: *Trip* and *Website* first | Each is an OCaml module (D7) |
+| Things, facts and conditions | A domain model per plan: *Trip* and *Website* first | Each was an OCaml module (D7); since 2026-12-14 each is a document ([data.md](data.md)) |
 | "This condition implies that one" | Constraints and logic | A condition is produced only by an action that states the same condition |
 | Quantities for estimates, budgets and dates | Units of measure | Plain numbers with a named measure |
 | Choosing among alternatives at the least cost | Search and optimization | Enumeration |

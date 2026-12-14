@@ -1,0 +1,53 @@
+domain: trip
+about: people travelling: documents, journeys, places to stay
+
+kinds: traveller, place, journey, stay
+
+facts:
+  the dates are agreed
+    about: The travellers have settled when they leave and when they return.
+    not so: the dates are not agreed
+
+  the itinerary is agreed
+    about: What they will do, day by day, is settled.
+    not so: the itinerary is not agreed
+
+  {traveller} has a valid passport
+    about: The traveller holds a passport valid for the whole trip.
+    not so: {traveller} has no valid passport
+
+  {traveller} has a visa for {place}
+    about: The traveller holds the visa that the place requires.
+    not so: {traveller} has no visa for {place}
+
+  {traveller} has leave from work
+    about: The traveller's employer has approved the time off.
+    not so: {traveller} has no leave from work
+
+  {traveller} has travel insurance
+    about: An insurance policy covers the traveller for the trip.
+    not so: {traveller} has no travel insurance
+
+  {journey} is booked
+    about: Seats are reserved on the journey. They may not be paid for yet.
+    not so: {journey} is not booked
+
+  {journey} is paid for
+    about: The journey's fare is paid in full.
+    not so: {journey} is not paid for
+
+  {stay} is reserved
+    about: The stay is holding a room. It may not be paid for yet.
+    not so: {stay} is not reserved
+
+  {stay} is paid for
+    about: The stay's bill is paid in full.
+    not so: {stay} is not paid for
+
+  {traveller} has packed
+    about: The traveller's bags are ready to go.
+    not so: {traveller} has not packed
+
+  {traveller} has arrived in {place}
+    about: The traveller is physically at the place.
+    not so: {traveller} has not arrived in {place}

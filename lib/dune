@@ -1,2 +1,17 @@
 (library
  (name vivace))
+
+; The domains shipped with the tool are documents, carried in the binary.
+
+(rule
+ (targets shipped.ml)
+ (deps ../domains/trip.domain ../domains/website.domain)
+ (action
+  (with-stdout-to
+   shipped.ml
+   (progn
+    (echo "let all = [ (\"trip\", {domain|")
+    (cat ../domains/trip.domain)
+    (echo "|domain}); (\"website\", {domain|")
+    (cat ../domains/website.domain)
+    (echo "|domain}) ]\n")))))

@@ -68,6 +68,11 @@ let round_trip (module D : Domain.S) () =
         [ form.yes; form.no ])
     D.forms
 
+let shipped name : (module Domain.S) =
+  match Model.read (List.assoc name Shipped.all) with
+  | Ok { model; problems = []; _ } -> Model.domain model
+  | _ -> failwith ("the shipped domain " ^ name ^ " is not sound")
+
 let () =
   Alcotest.run "vivace"
     [
@@ -76,8 +81,8 @@ let () =
       ( "domains",
         [
           Alcotest.test_case "trip reads what it writes" `Quick
-            (round_trip (module Trip));
+            (round_trip (shipped "trip"));
           Alcotest.test_case "website reads what it writes" `Quick
-            (round_trip (module Website));
+            (round_trip (shipped "website"));
         ] );
     ]
