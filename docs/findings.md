@@ -328,7 +328,7 @@ the plan in force differently (F13). It was fixed for one case. Trial
 of standing (to check, in doubt, strict) had to be taught to each view
 separately, and one was missed each time.
 *Evidence.* `usability/pex-2/results.md` friction 6;
-`usability/pex-3/results.md` friction 1; `plan_now` in `lib/pex.ml`,
+`usability/pex-3/results.md` friction 1; `plan_now` (since removed) in `lib/pex.ml`,
 which re-encodes the state as a plan with known facts so that the
 plan-only analysis can be reused.
 *Consequence for Vivace.* This is the strongest evidence so far for
@@ -339,4 +339,13 @@ next P/Ex work should make the waits-on analysis read the state
 directly, and drop the re-encoding.
 *Consequence for Allegro.* Direct support for "A tool reads a phase's
 result and adds no analysis of its own".
-*Status.* Open; first item of the next iteration.
+*Status.* Narrowed, 2026-12-14. One question, `relied_on`, now says
+whether a fact can be relied on, and both the standing of an outcome
+and the waits-on analysis ask it; one record, `reading`, is what
+`check`, `order`, `waits` and `holds` are asked of. The state's facts
+are no longer re-encoded as a plan's `known:` for the analysis. Still
+by hand: the standing of an outcome and the analysis are two
+derivations in host code (H4), so the same class of fault can recur in
+what they compute beyond facts. Doing it once caught a case the trial
+had not: without `strict`, `waits` made the itinerary wait on dates in
+doubt while `status` called it ready.

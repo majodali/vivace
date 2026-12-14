@@ -440,14 +440,20 @@ module Make (D : Domain.S) = struct
         (** what waits on what, and why *)
   }
 
-  let analyse ?(undecided = []) (p : plan) : analysis =
+  let analyse ?known ?(undecided = []) (p : plan) : analysis =
     let items = ref [] in
     let add sev msg = items := (sev, msg) :: !items in
     let show l = quoted (T.show l) in
-    let known (f, pos) =
-      match List.find_opt (fun (g, _) -> g = f) p.known with
-      | Some (_, v) -> if v = pos then Tri.True else Tri.False
-      | None -> Tri.Unknown
+    (* Whether a fact can be relied on. A plan alone says so under `known:`;
+       with a history, the state says so, and it is asked (see [reading]). *)
+    let known =
+      match known with
+      | Some k -> k
+      | None -> (
+          fun (f, pos) ->
+            match List.find_opt (fun (g, _) -> g = f) p.known with
+            | Some (_, v) -> if v = pos then Tri.True else Tri.False
+            | None -> Tri.Unknown)
     in
     (* Every outcome with the backup ways it sits under. *)
     let entries = ref [] in
@@ -864,7 +870,7 @@ module Make (D : Domain.S) = struct
       edges;
     }
 
-  let check ?undecided p = (analyse ?undecided p).report
+  let check ?known ?undecided p = (analyse ?known ?undecided p).report
 
   (* ---- Questions about a plan ------------------------------------- *)
 
@@ -917,9 +923,9 @@ module Make (D : Domain.S) = struct
           (direct a n))
       (all_names a)
 
-  let relation ~heading ~none ~further edges_of ?(undecided = []) (p : plan)
-      name =
-    let a = analyse ~undecided p in
+  let relation ~heading ~none ~further edges_of ?known ?(undecided = [])
+      (p : plan) name =
+    let a = analyse ?known ~undecided p in
     match find_outcome name (p.goals @ p.support) with
     | None -> no_outcome a name
     | Some o ->
@@ -972,8 +978,8 @@ module Make (D : Domain.S) = struct
 
   (** The work in stages: everything in a stage can go on at once, after the
       stages before it. *)
-  let order ?(finished = []) ?(undecided = []) (p : plan) : string =
-    let a = analyse ~undecided p in
+  let order ?known ?(finished = []) ?(undecided = []) (p : plan) : string =
+    let a = analyse ?known ~undecided p in
     let b = Buffer.create 256 in
     let placed = Hashtbl.create 32 in
     let expected =
@@ -1461,10 +1467,18 @@ module Make (D : Domain.S) = struct
          (fun ((o : outcome), strict, _) -> strict && makes o f)
          (rules_in_force st.plan)
 
-  (** Whether a need is met: the fact holds, and under strict rules is neither
-      waiting for a check nor in doubt. *)
-  let met st ((f, _) as l) =
-    holds_in st l && (not (awaits_check st f)) && not (awaits_review st f)
+  (** Whether a fact can be relied on by what needs it. Under strict rules a
+      fact waiting for its check, or in doubt, is neither true nor false. Every
+      view asks this one question: the standing of an outcome, and the analysis
+      of what waits on what. *)
+  let relied_on st (f, pos) : Tri.t =
+    match List.assoc_opt f st.facts with
+    | None -> Tri.Unknown
+    | Some _ when awaits_check st f || awaits_review st f -> Tri.Unknown
+    | Some (v, _) -> if v = pos then Tri.True else Tri.False
+
+  (** Whether a need is met. *)
+  let met st l = relied_on st l = Tri.True
 
   let need st ((f, _) as l) =
     quoted (T.show l)
@@ -2109,9 +2123,8 @@ module Make (D : Domain.S) = struct
               left_out = List.length after;
             }
 
-  (** The plan in force with what is now true as what it knows: what `check` and
-      the questions about order are asked of. *)
-  let plan_now (st : state) : plan =
+  (** The plan in force: the plan less the ways that are closed. *)
+  let in_force (st : state) : plan =
     (* A way that is ruled out is no longer part of the plan. *)
     let rec live (o : outcome) : outcome =
       match o.how with
@@ -2136,13 +2149,7 @@ module Make (D : Domain.S) = struct
     in
     {
       st.plan with
-      (* What is in doubt, or waits for its check, is not yet known: the
-         outcome that makes it still has work to come. *)
-      known =
-        List.filter_map
-          (fun (f, (v, _)) ->
-            if in_doubt st f || awaits_check st f then None else Some (f, v))
-          st.facts;
+      known = List.map (fun (f, (v, _)) -> (f, v)) st.facts;
       goals = List.map live st.plan.goals;
       support = List.map live st.plan.support;
     }
@@ -2414,6 +2421,42 @@ module Make (D : Domain.S) = struct
             Some (o.name, r)
         | _ -> None)
       (survey st)
+
+  type reading = {
+    plan_in_force : plan;
+    fact : literal -> Tri.t;
+    finished_work : string list;
+    to_decide : (string * string) list;
+  }
+  (** A state as the questions about a plan read it. It is built here and
+      nowhere else, so that `check`, `order`, `waits` and `holds` cannot differ
+      from `status` and `next` about what is in force, what can be relied on,
+      what is finished or what awaits a decision. *)
+
+  let reading (st : state) : reading =
+    {
+      plan_in_force = in_force st;
+      fact = relied_on st;
+      finished_work = finished st;
+      to_decide = undecided st;
+    }
+
+  let check_now st =
+    let r = reading st in
+    check ~known:r.fact ~undecided:r.to_decide r.plan_in_force
+
+  let order_now st =
+    let r = reading st in
+    order ~known:r.fact ~finished:r.finished_work ~undecided:r.to_decide
+      r.plan_in_force
+
+  let waits_now st name =
+    let r = reading st in
+    waits ~known:r.fact ~undecided:r.to_decide r.plan_in_force name
+
+  let holds_now st name =
+    let r = reading st in
+    holds ~known:r.fact ~undecided:r.to_decide r.plan_in_force name
 
   (** What else needs a decision, for `check`. *)
   let decisions (st : state) : string list =

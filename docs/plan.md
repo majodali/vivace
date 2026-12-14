@@ -60,16 +60,12 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**In progress: one state, read by every view** (finding F18). Three
-trials found views that disagree, each time for a new kind of
-standing. Before any new P/Ex feature:
+**Waiting on the maintainer: what comes next.** Recommended: a first
+iteration of the data model domain (facts with values: F10, F14),
+planned as P/Ex was, before P/Ex iteration 5. The alternative is the
+software system model.
 
-| Outcome | Validated by |
-|---|---|
-| The waits-on analysis reads the derived state directly; the re-encoding of state as a plan is gone | Every pinned output unchanged, and the disagreements of trials 2 and 3 pinned as agreeing |
-| A new kind of standing is added in one place | Adding a trial standing in a test build touches one function |
-
-**After that, to be decided with the maintainer:** a first iteration
+The choice in full: a first iteration
 of the data model domain (facts with values: F10, F14) before P/Ex
 iteration 5; or the software system model.
 
@@ -81,3 +77,4 @@ iteration 5; or the software system model.
 | 2026-12-14 | P/Ex iterations 0 and 1: the Trip and Website domains; a plan that can be checked; the first notation; the first agent trial (five of five tasks done; `usability/pex-1/results.md`). Changed from the proposal: both kinds of breakdown and three levels of detail for ways (D10); findings F1 to F7 and debts H1 to H3 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iteration 2: a history of events beside the plan; state worked out from it; `status`, `next`, `order`, `waits`, `holds`, `--as-of`; retries, `tries:` and `ruled out`; fact descriptions; the second agent trial (four of four tasks done; `usability/pex-2/results.md`). Changed from the plan: the plan document is not yet read as events (moved to iteration 4); `vivace log` dropped. Decisions D12, D13; findings F8 to F13; debt H4 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iterations 3 and 4: `check:` with `confirmed` and `rejected`; facts shown as given, observed, checked or only claimed; the rules `strict` and `independent`; `story`; work finished on a lost fact is in doubt; a change to the plan as an event naming its version; `propose`; the third agent trial (two of two tasks done; `usability/pex-3/results.md`). Not built: a proposal for one outcome alone; marking work only started on a lost fact. Decisions D14 to D16; findings F14 to F18; debts H5, H6 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | D17 built: a choice holds across a change of plan; exit codes report only what can be fixed. One state read by every view (F18): `relied_on` and `reading` in `lib/pex.ml`; every pinned output unchanged, and the agreement of `status`, `waits` and `order` pinned with and without `strict`. Not done: adding a kind of standing still touches the standing and the analysis separately | the branch `claude/dreamy-cerf-apf9g4` |

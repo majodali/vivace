@@ -870,6 +870,32 @@ Under `strict`, what needs a fact in doubt waits until it is looked at.
     waiting         Itinerary fixed
                       "Draft and review together" needs "the dates are agreed" (in doubt, and strict: it waits to be looked at again)
 
+Every view reads the same state (finding F18). Under `strict` the
+itinerary waits on the dates in `waits` and `order` as it does in
+`status`; without it, it waits on nothing in all three.
+
+  $ vivace waits strict-doubt.history "Itinerary fixed"
+  "Itinerary fixed" waits on
+    - "Dates fixed": "Draft and review together" needs "the dates are agreed", which "Dates fixed" makes true
+  
+  And, through those, on
+    "Ben has leave from work"
+  $ vivace order strict-doubt.history | sed -n '/^Stage 1/,/^Stage 3/p'
+  Stage 1
+    - "Ask his manager", for "Ben has leave from work"
+    - "Renew by post", for "Ben has a valid passport"
+  
+  Stage 2
+    - "Agree dates around work", for "Dates fixed"
+  
+  Stage 3
+  $ sed '$d' doubt.history | sed '$d' > open-doubt.history
+  $ vivace status open-doubt.history | grep -A1 "Itinerary fixed"
+    ready           Itinerary fixed
+                      "Draft and review together" can start
+  $ vivace waits open-doubt.history "Itinerary fixed"
+  "Itinerary fixed" waits on nothing.
+
 A change to the plan. The author edits a copy of the document; the
 history names the new version; the tool works out what differs. Before
 recording it, `propose` tries it against what has happened.

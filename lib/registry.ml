@@ -98,17 +98,16 @@ let runner (module D : Domain.S) : (module RUNNER) =
                      once every line can be read, so more may follow.\n"
                 else text )
           | Ok st -> (
-              (* With a history, questions are asked of the plan in force
-                 and of what is now true. *)
-              let now = if history = None then p else P.plan_now st in
+              (* With a history, questions are asked of the state; without
+                 one, of the plan alone. *)
+              let plain = history = None in
               let said = function
                 | Ok text -> (0, text)
                 | Error m -> (2, m ^ "\n")
               in
-              let undecided = P.undecided st in
               match q with
               | Check ->
-                  let r = P.check ~undecided now in
+                  let r = if plain then P.check p else P.check_now st in
                   let r =
                     {
                       r with
@@ -125,9 +124,11 @@ let runner (module D : Domain.S) : (module RUNNER) =
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
               | Status -> ((if P.stranded st = [] then 0 else 1), P.status st)
               | Next -> (0, P.next st)
-              | Order -> (0, P.order ~finished:(P.finished st) ~undecided now)
-              | Waits name -> said (P.waits ~undecided now name)
-              | Holds name -> said (P.holds ~undecided now name)
+              | Order -> (0, if plain then P.order p else P.order_now st)
+              | Waits name ->
+                  said (if plain then P.waits p name else P.waits_now st name)
+              | Holds name ->
+                  said (if plain then P.holds p name else P.holds_now st name)
               | Story name -> said (P.story st name)
               | Propose _ when history = None ->
                   ( 2,
@@ -139,10 +140,7 @@ let runner (module D : Domain.S) : (module RUNNER) =
                   | Error m -> (2, m ^ "\n")
                   | Ok b ->
                       let after, text = P.propose st ~version:path b in
-                      let r =
-                        P.check ~undecided:(P.undecided after)
-                          (P.plan_now after)
-                      in
+                      let r = P.check_now after in
                       ( (if Pex.has_problems r || P.stranded after <> [] then 1
                          else 0),
                         text ^ "\nThe plan as it would then stand\n\n"
