@@ -557,3 +557,111 @@ Not built: a proposal for one open outcome alone (a fragment to be
 merged), which is how an agent asked to help with one outcome would
 naturally answer. It needs a way to say where a fragment goes, and is
 left until a trial shows the whole-plan form is not enough.
+
+## 13. Limits and due dates: the notation, proposed
+
+> **Status: proposed 2026-12-14 for iteration 5 (D21); nothing here is
+> built.** Four questions at the end.
+
+A need belongs to one way. A limit belongs to the plan or to an
+outcome, and holds whichever way is taken.
+
+### Limits
+
+```
+outcome transport is arranged for the moving day
+  must: the quote of the removal firm is at most 900
+  should: the removal firm is booked in writing
+  by Book the removal firm
+    needs: the moving day is known
+  or by Hire a van and ask friends to help
+```
+
+`must:` and `should:` take what `needs:` takes: facts and comparisons
+of the domain, several to a line or one to a line beneath. At the top
+of a plan they hold for the whole plan.
+
+**What a `must:` does** (question L1). No way of the outcome can start
+until it holds, as if every way needed it. An outcome is not done
+while it fails. If it stops holding after the outcome is done, the
+outcome is no longer done and the report says what broke it, who
+recorded that, and when. While it cannot be told, the report says
+which value is missing, and an outcome that finds the value is waited
+on, as with any comparison.
+
+**What a `should:` does.** It never blocks. While it fails or cannot
+be told it is reported under "Suggestions" in `check` and beside the
+outcome in `status`.
+
+### Due dates
+
+```
+outcome Notice is given in time
+  due: 2027-05-01
+outcome The flat is cleaned
+  due: the moving day
+outcome Notice is given in time
+  due: 28 days before the moving day
+```
+
+`due:` takes a date, a named value that is a date, or a number of days
+before or after either (question L3). As of the date a report is for
+(the last event, or `--as-of`):
+
+- an outcome not done after its due date is **late**, and so is listed
+  in `next` and `status`, with by how many days;
+- an outcome done after its due date is **done late**, kept as part of
+  the record;
+- an outcome that waits on something late is listed as **held up by
+  something late**;
+- `next` lists what is due, soonest first.
+
+A due date that reads a value not yet known is reported as not yet
+settled. The model has no durations, so nothing is forecast: "at risk"
+means only "waits on something late".
+
+### The rules as limits
+
+`strict` and `independent` (§11) become two limits the model defines,
+applied through the same machinery and reported in the same sections
+as a `must:`. Their notation is question L4.
+
+### Exit codes and reports
+
+A broken `must:` and a late outcome are things to act on, so `check`
+and `status` exit with 1 (D17). `check` lists them under "Problems";
+`next` gains "Late" and "Limits broken".
+
+### Questions
+
+**L1. What a `must:` binds.**
+
+- *A. It gates and it keeps holding (recommended, described above).*
+  One line says "never book above 900" and the plan cannot go round it
+  by another way. Cost: a `must:` that is unknown blocks work, which
+  an author may not expect of a line that reads as a statement.
+- *B. It is only watched.* Reported when broken, and blocks nothing.
+  Simpler, and the same as `should:` with a louder voice. Cost: the
+  trial's case (booking before the quote is known to be within the
+  limit) is not prevented.
+
+**L2. `should:` beside `must:`.** Recommended: yes. Two strengths are
+enough to learn whether authors use the weaker one; more would be
+guessing.
+
+**L3. Days before and after in `due:`.** "Notice four weeks before the
+move" was wanted in both trials and cannot be said. Recommended: allow
+`N days before|after` in `due:` only. General date arithmetic belongs
+to the data model (iteration 3) and would replace this.
+
+**L4. How the two rules are written.**
+
+- *A. Keep `rules: strict, independent` (recommended).* Two trials
+  have read and written these words. Finding F15 is about the model,
+  that they were special cases in code; that is met by one machinery
+  and one way of reporting. Cost: two notations for what is now one
+  kind of thing.
+- *B. Write them as limits:* `must: be checked before it is relied
+  on`, `must: be checked by someone else`. One notation. Cost: fixed
+  sentences that look like the domain's facts and are not; `not
+  strict` needs a way to lift a limit.

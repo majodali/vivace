@@ -313,3 +313,15 @@ The maintainer: "All asks approved as recommended."
    that follow relations wait for iteration 3.
 
 The maintainer: "I agree with all three recommendations, go ahead".
+
+## D21. P/Ex iteration 5 approved; observations do not yet say what they rest on
+
+2026-12-14.
+
+1. P/Ex iteration 5 (constraints) is approved as outlined in
+   [plan.md](plan.md). Its notation is to be ruled on before building.
+2. An observation does not say what it rested on. The question stays
+   open under finding F21, to be looked at again once limits are
+   built.
+
+The maintainer: "I agree with both recommendations, go ahead".

@@ -60,8 +60,11 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** approval of P/Ex iteration 5
-(constraints), outlined here, and one question.
+**Waiting on the maintainer:** the notation of P/Ex iteration 5
+([domains/pex.md §13](domains/pex.md#13-limits-and-due-dates-the-notation-proposed)),
+with four questions: what a `must:` binds (L1), `should:` (L2), days
+before and after in `due:` (L3), how the two rules are written (L4).
+The iteration itself is approved (D21):
 
 | Outcome | Validated by |
 |---|---|
@@ -70,12 +73,6 @@ the notation of `rules:` (D15), the three choices behind "in doubt"
 | A limit that is broken is reported with what broke it and since when; one that cannot yet be told says which value is missing | Pinned examples, and the change of moving day |
 | `strict` and `independent` are limits written in the same place, with unchanged meaning (finding F15) | Every pinned output of the rules tests unchanged |
 | An author can state limits from the reference alone | A trial |
-
-Question: should an observation be able to say what it rested on, so
-that a change of value unsettles it as it does finished work (finding
-F21)? Recommended: not yet; record it as open and see whether
-constraints make it moot, since a limit is checked again whatever was
-recorded.
 
 After it: data model iteration 3 (rules: "every", what follows from a
 relation, date arithmetic), or the software system model.
