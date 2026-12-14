@@ -114,3 +114,23 @@ not yet accepted.
    grows.
 
 Iterations 0 and 1 of [domains/pex.md](domains/pex.md) are accepted.
+
+## D11. Goals are few; outcomes may be named after their fact; advice is a level of feedback (2026-12-14)
+
+1. **Goals.** Goals are limited to a minimal set of project-wide
+   outcomes: in most cases one, not necessarily. A top-level outcome
+   that is not a goal is a separate declaration, `outcome NAME`
+   (finding F1).
+2. **Naming.** `goal Maya has packed` followed by `done when: Maya has
+   packed` is redundant. An outcome can simply be named after its fact,
+   and that fact is then when it is done.
+3. **Advice.** The maintainer asked whether the model can give
+   guidance ("should") as opposed to normative errors ("must"). It now
+   does: *Suggestions* are a fourth level of feedback, beside reading
+   errors, problems and open items. A suggestion never makes a plan
+   unsound and never changes the exit code. The first three: a `done
+   when:` that only repeats the name; a top-level outcome nothing
+   needs; a declared thing no fact mentions. *Implemented on the
+   maintainer's question and open to their correction.*
+
+Iteration 2 of P/Ex is accepted as outlined in [plan.md](plan.md).

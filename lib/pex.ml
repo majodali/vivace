@@ -4,7 +4,7 @@
 let quoted = Domain.quoted
 let lower = String.lowercase_ascii
 
-type severity = Problem | Open | Alternative
+type severity = Problem | Open | Alternative | Suggestion
 
 type report = {
   title : string;
@@ -22,6 +22,7 @@ module Make (D : Domain.S) = struct
     line : int;
     note : string option;
     done_when : literal list option;
+    restates : bool;  (** [done when:] only repeats what the name says *)
     how : how;
   }
 
@@ -50,7 +51,8 @@ module Make (D : Domain.S) = struct
     title : string;
     things : Domain.thing list;
     known : literal list;
-    goals : outcome list;
+    goals : outcome list;  (** what the plan exists for *)
+    support : outcome list;  (** top-level outcomes that serve the goals *)
   }
 
   (* ---- Reading ---------------------------------------------------- *)
@@ -183,6 +185,16 @@ module Make (D : Domain.S) = struct
                          (quoted c.text))))
         n.children;
       let parts = List.rev !parts and ways = List.rev !ways in
+      (* A name that is itself a fact says when the outcome is done. *)
+      let named =
+        match T.parse things name with Ok l -> Some l | Error _ -> None
+      in
+      let done_when, restates =
+        match (!done_when, named) with
+        | None, Some l -> (Some [ l ], false)
+        | Some [ l' ], Some l when l' = l -> (Some [ l ], true)
+        | d, _ -> (d, false)
+      in
       if parts <> [] && ways <> [] then
         err n.line
           (Printf.sprintf
@@ -193,7 +205,8 @@ module Make (D : Domain.S) = struct
         name;
         line = n.line;
         note = !note;
-        done_when = !done_when;
+        done_when;
+        restates;
         how =
           (if ways <> [] then Ways (ways, !others)
            else if parts <> [] then Parts parts
@@ -243,14 +256,18 @@ module Make (D : Domain.S) = struct
       }
     in
     let title = ref None and known = ref [] and goals = ref [] in
+    let support = ref [] in
     List.iter
       (fun (n : Source.node) ->
-        match (header "plan" n.text, header "goal" n.text) with
-        | Some t, _ ->
+        match
+          (header "plan" n.text, header "goal" n.text, header "outcome" n.text)
+        with
+        | Some t, _, _ ->
             no_children n;
             title := Some t
-        | _, Some nm -> goals := outcome n nm :: !goals
-        | None, None -> (
+        | _, Some nm, _ -> goals := outcome n nm :: !goals
+        | _, _, Some nm -> support := outcome n nm :: !support
+        | None, None, None -> (
             match key n.text with
             | Some ("domain", _) -> no_children n
             | Some ("known", rest) -> known := !known @ facts n rest
@@ -260,18 +277,20 @@ module Make (D : Domain.S) = struct
                   (Printf.sprintf
                      "I don't understand %s at the top of a plan. The top can \
                       hold: `plan NAME`, `domain: %s`, %s, `known:`, `goal \
-                      NAME`."
+                      NAME`, `outcome NAME`."
                      (quoted n.text) D.name
                      (String.concat ", "
                         (List.map
                            (fun (k : Domain.kind) -> "`" ^ k.plural ^ ":`")
                            D.kinds)))))
       nodes;
-    let goals = List.rev !goals in
+    let goals = List.rev !goals and support = List.rev !support in
     if !title = None && nodes <> [] then
       err 1 "The plan has no name. Start with a line `plan NAME`.";
     if goals = [] && !errors = [] then
-      err 1 "The plan has no goal. Add `goal NAME` and say when it is done.";
+      err 1
+        "The plan has no goal. Write what the plan exists for as `goal NAME`; \
+         `outcome NAME` at the top is for what serves the goals.";
     (* Names of outcomes are unique across the plan. *)
     let seen = Hashtbl.create 16 in
     let rec names (o : outcome) =
@@ -294,9 +313,10 @@ module Make (D : Domain.S) = struct
               | Detailed d -> List.iter names d.steps)
             ws
     in
-    List.iter names goals;
+    List.iter names (goals @ support);
     if !errors <> [] then Error (List.sort compare !errors)
-    else Ok { title = Option.get !title; things; known = !known; goals }
+    else
+      Ok { title = Option.get !title; things; known = !known; goals; support }
 
   (* ---- Checking --------------------------------------------------- *)
 
@@ -363,7 +383,7 @@ module Make (D : Domain.S) = struct
               List.iter (visit chain) (steps_of w))
             ws
     in
-    List.iter (visit []) p.goals;
+    List.iter (visit []) (p.goals @ p.support);
     let entries = List.rev !entries in
     let way_chain (o : outcome) chain i w =
       if i = 0 then chain else chain @ [ (o.name, w.wname) ]
@@ -650,6 +670,73 @@ module Make (D : Domain.S) = struct
              (String.concat " waits on " (List.map quoted cycle))
              (String.concat "; " (reasons cycle)))
     | None -> ());
+    (* Advice: nothing here makes the plan wrong. *)
+    let all_needs =
+      List.concat_map
+        (fun ((o : outcome), _) ->
+          match o.how with
+          | Ways (ws, _) ->
+              List.concat_map
+                (fun w ->
+                  match w.detail with
+                  | Detailed d -> List.map (fun l -> (o, l)) d.needs
+                  | Outline -> [])
+                ws
+          | _ -> [])
+        entries
+    in
+    List.iter
+      (fun ((o : outcome), _) ->
+        if o.restates then
+          add Suggestion
+            (Printf.sprintf
+               "%s is named after the fact that makes it done, so its `done \
+                when:` line says nothing more and can go. [line %d]"
+               (quoted o.name) o.line))
+      entries;
+    List.iter
+      (fun (o : outcome) ->
+        let made = effects o and inside = subtree o in
+        if
+          not
+            (List.exists
+               (fun ((user : outcome), l) ->
+                 List.mem l made && not (List.mem user.name inside))
+               all_needs)
+        then
+          add Suggestion
+            (Printf.sprintf
+               "Nothing in the plan needs what %s makes true. If the plan \
+                exists for it, write it as a `goal`; if not, it may not belong \
+                here. [line %d]"
+               (quoted o.name) o.line))
+      p.support;
+    let mentioned =
+      List.concat_map T.mentions
+        (p.known
+        @ List.concat_map
+            (fun ((o : outcome), _) ->
+              Option.value o.done_when ~default:[]
+              @
+              match o.how with
+              | Ways (ws, _) ->
+                  List.concat_map
+                    (fun w ->
+                      match w.detail with
+                      | Detailed d -> d.needs @ d.gives
+                      | Outline -> [])
+                    ws
+              | _ -> [])
+            entries)
+    in
+    List.iter
+      (fun (t : Domain.thing) ->
+        if not (List.mem t.name mentioned) then
+          add Suggestion
+            (Printf.sprintf
+               "%s is declared as a %s, and no fact in the plan mentions it."
+               (quoted t.name) t.kind))
+      p.things;
     {
       title = Printf.sprintf "%s (%s)" p.title D.name;
       counts = (List.length p.goals, List.length entries, !ways_n);
@@ -680,6 +767,7 @@ let render (r : report) : string =
   let problems = section Problem "Problems" in
   let opens = section Open "Still open" in
   let _ = section Alternative "Alternatives not detailed" in
+  let _ = section Suggestion "Suggestions" in
   Printf.bprintf b "\n%s\n"
     (if problems > 0 then
        Printf.sprintf "Not sound: %s to fix."

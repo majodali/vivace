@@ -55,13 +55,11 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:**
+**Waiting on the maintainer:** the notation for events and where the
+history is kept (the proposal is in
+[domains/pex.md §8](domains/pex.md#8-events-and-the-history-proposed)).
 
-1. Finding F1: allow `outcome NAME` at the top of a plan, keeping
-   `goal` for what the plan exists for? Recommended.
-2. Acceptance of P/Ex iteration 2 as outlined below.
-
-**Next: P/Ex iteration 2, history and state.**
+**In progress: P/Ex iteration 2, history and state** (accepted, D11).
 
 | Outcome | Validated by |
 |---|---|

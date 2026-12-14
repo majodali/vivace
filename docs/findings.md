@@ -47,7 +47,7 @@ a plan, and keep `goal` for what the plan exists for. Old plans stay
 valid. A check could then report a top-level outcome that no goal
 depends on.
 *Consequence for Allegro.* None.
-*Status.* Open; a notation decision for the maintainer.
+*Status.* Acted on (D11): `outcome NAME` at the top; goals kept few.
 
 ### F2. Readers ask questions the model can answer and the tool cannot
 

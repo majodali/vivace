@@ -10,7 +10,13 @@ known:
   Ana has a valid passport
   Ben has no valid passport
 
-goal Everything is ready to leave
+goal Both arrive in Tokyo
+  done when: Ana has arrived in Tokyo, Ben has arrived in Tokyo
+  by Fly and take the train
+    needs: Flight out is paid for, Ana has packed, Ben has packed, Ben has a valid passport, Hotel in Shinjuku is reserved
+    also gives: Airport train is paid for
+
+outcome Everything is ready to leave
   note: the state we want the evening before departure
 
   outcome The plan is settled
@@ -26,18 +32,15 @@ goal Everything is ready to leave
       by Draft and review together
         needs: the dates are agreed
 
-  outcome Ana has leave
-    done when: Ana has leave from work
+  outcome Ana has leave from work
     by Ask her manager
       needs: nothing
 
-  outcome Ben has leave
-    done when: Ben has leave from work
+  outcome Ben has leave from work
     by Ask his manager
       needs: nothing
 
-  outcome Ben can travel
-    done when: Ben has a valid passport
+  outcome Ben has a valid passport
     by Renew by post
       needs: nothing
       note: about three weeks
@@ -78,9 +81,3 @@ goal Everything is ready to leave
     done when: Ana has packed, Ben has packed
     by Pack the night before
       needs: the itinerary is agreed
-
-goal Both arrive in Tokyo
-  done when: Ana has arrived in Tokyo, Ben has arrived in Tokyo
-  by Fly and take the train
-    needs: Flight out is paid for, Ana has packed, Ben has packed, Ben has a valid passport, Hotel in Shinjuku is reserved
-    also gives: Airport train is paid for

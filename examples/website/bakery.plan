@@ -60,8 +60,7 @@ goal The site is launched
       by Run the checker and fix what it finds
         needs: Home is published, Menu is published, Find us is published
 
-goal The brief is settled
-  done when: the brief is agreed
+outcome the brief is agreed
   by Workshop with Rosa
     needs: nothing
 

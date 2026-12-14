@@ -56,6 +56,11 @@ module Tools (D : S) = struct
     in
     find compiled
 
+  (** The names of the things a literal is about. *)
+  let mentions ((f, _) : literal) =
+    List.find_map (fun (form, _, _) -> form.args f) compiled
+    |> Option.value ~default:[]
+
   let names things k =
     List.filter_map (fun t -> if t.kind = k then Some t.name else None) things
 

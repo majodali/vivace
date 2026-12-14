@@ -57,8 +57,9 @@ the long-term vision and of no iteration listed here.
   situation holds, fails, or is not yet known.
 
 **Outcome.** A named condition the plan wants to hold, with a
-description. An outcome may *require* other conditions to hold first.
-The plan's *goals* are the outcomes it exists for.
+description. An outcome may be named after its condition. The plan's
+*goals* are the few outcomes it exists for, usually one; any other
+outcome at the top of a plan serves them (D11).
 
 **Decomposition.** An outcome can be broken down in two ways (D10).
 Into *parts*, whatever way is taken: the outcome is achieved when its
@@ -124,6 +125,18 @@ At any point in the history, over the current state:
 A plan with open parts is not wrong. *Well-formed* and *consistent* are
 refusals; the others are reports of what remains, and the last is the
 list an agent or a person is given to work on (use case 7).
+
+**Four levels of feedback** (D11). What the model says about a plan is
+one of:
+
+| Level | Meaning | The plan is |
+|---|---|---|
+| Cannot be read | The notation is broken | not a plan yet |
+| Problem | It must change: it cannot work as written | unsound |
+| Open | It is unfinished: something is yet to be decided | sound so far |
+| Suggestion | It should perhaps change: advice, which the author may decline | unaffected |
+
+Alternatives left undetailed are listed apart, as a matter of record.
 
 Every message names the plan's own elements and the domain's own
 conditions.
@@ -217,3 +230,35 @@ Ruled 2026-12-14 (D10).
 | 3 | How a condition is known to be produced | Rudimentary logic is part of every domain and model. The logic domain adds full predicates, quantifiers and inference |
 | 4 | Which domain first | Trip and Website, both inside iteration 1 |
 | 5 | When notation arrives | Iteration 1. It is extended in every iteration and sometimes reworked, and earlier tests change with it. How to design a notation in increments so that old texts stay valid is itself something to learn |
+
+## 8. Events and the history: proposed
+
+For iteration 2. Three questions, each with a recommendation.
+
+**What a history looks like.** One event to a line: when, who, what.
+A remark may be indented beneath it.
+
+```
+history of Two weeks in Tokyo
+plan: tokyo.plan
+
+2027-01-04 Ana: started "Ask her manager"
+2027-01-06 Ana: finished "Ask her manager"
+2027-01-06 Ben: started "Renew by post"
+2027-01-20 Ben: failed "Renew by post"
+  note: the form came back, photo rejected
+2027-01-21 Ana: observed: the dates are agreed
+2027-01-21 Ben: chose "Renew in person" for "Ben has a valid passport"
+```
+
+The events of iteration 2 are `started`, `finished`, `failed` and
+`cancelled` (of a way), `observed:` (facts seen to be true or false),
+and `chose` (a reserve way made the expected one). A way is named
+alone where its name is unique, and as `"WAY" for "OUTCOME"` where it
+is not.
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| 1 | **Where the history is kept** | (a) A file of its own beside the plan, which names the plan. (b) One file: the plan, then its history. (c) The history only, the plan document being generated from it | **(a) now, toward (c).** The plan document is read as the first events. From iteration 4 a change to the plan is an event too, worked out by comparing the edited document with what the history says, so authors go on editing a document and never write "add" events by hand |
+| 2 | **An event that breaks the plan's rules** | (a) Refused: the history cannot be read. (b) Recorded and reported as a problem. | **(b) for what can really happen**, such as a way started before its needs held: the history records what happened, and the state reports it. **(a) only for what cannot have happened**: a finish with no start, a way the plan does not have, time running backwards |
+| 3 | **What finishing a way establishes** | (a) Its outcome's facts become true. (b) They become *claimed*; they count for what may start next, and are shown as claimed until validated (iteration 3) | **(b).** It is the distinction of vision commitment 5, and costs nothing before iteration 3 except the word |

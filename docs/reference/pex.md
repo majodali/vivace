@@ -9,8 +9,7 @@ plan and reports what is wrong with it and what is still open.
 plan A website for the bakery
 domain: website
 
-pages: Home, Menu
-people: Rosa
+pages: Home
 
 known:
   the domain name is registered
@@ -21,26 +20,22 @@ goal The site is launched
   by Build it and switch it on
     needs: the brief is agreed
 
-    outcome Home page up
-      done when: Home is published
+    outcome Home is published
       by Write and publish it
         needs: hosting is set up
 
-    outcome Switched on
-      done when: the site is live
+    outcome the site is live
       by Point the domain at the host
         needs: Home is published, the domain name is registered
 
-goal Hosting exists
-  done when: hosting is set up
+outcome hosting is set up
   by Use a static host
     needs: nothing
   or by Rent a server
     note: only if we outgrow the static host
   or others
 
-goal The brief is settled
-  done when: the brief is agreed
+outcome the brief is agreed
 ```
 
 Indentation shows what belongs to what. Use spaces. `#` starts a
@@ -54,7 +49,8 @@ comment. A trailing colon after a name is allowed.
 | `domain: NAME` | The domain the plan is about. Required. `vivace domains` lists them |
 | `pages: Home, Menu` | The things of one kind that this plan is about. The kinds come from the domain |
 | `known:` | Facts that are already true, or already false, before anything is done |
-| `goal NAME` | An outcome the plan exists for. At least one |
+| `goal NAME` | What the plan exists for. At least one, and usually only one |
+| `outcome NAME` | An outcome that serves the goals without being part of one of them |
 
 ## Facts
 
@@ -86,12 +82,26 @@ All of them must hold. There is no "or" between facts yet.
 ## Outcomes
 
 An outcome is something that must become true. A `goal` is an outcome
-at the top of the plan; `outcome NAME` is one inside another. Every
+the plan exists for; keep goals few. Every other outcome is written
+`outcome NAME`, at the top of the plan or inside another outcome. Every
 outcome's name is unique in the plan.
+
+**An outcome can be named after its fact.** When the name is itself a
+fact of the domain, that fact is when the outcome is done, and no
+`done when:` line is needed:
+
+```
+outcome hosting is set up
+  by Use a static host
+    needs: nothing
+```
+
+Give an outcome a name of its own, and a `done when:` line, when it
+stands for several facts or when a name reads better.
 
 | Inside an outcome | Meaning |
 |---|---|
-| `done when: FACTS` | The facts that hold when the outcome is achieved |
+| `done when: FACTS` | The facts that hold when the outcome is achieved. Left out when the name is the fact |
 | `note: TEXT` | A remark for readers. Checked by nothing |
 | `outcome NAME` | A part. The outcome is achieved when its parts are |
 | `by NAME` | The expected way to achieve it |
@@ -149,6 +159,7 @@ needs a fact waits for the outcome that makes it true.
 | Problems | The plan cannot work as written: a need nothing meets, parts or steps that do not add up, outcomes that wait on each other | 1 |
 | Still open | Not wrong, not finished: an outcome with no way, an expected way only outlined. A plan with open parts is sound | 0 |
 | Alternatives not detailed | Reserve ways left as outlines, by design | 0 |
+| Suggestions | Advice. Nothing here makes the plan wrong, and you may leave it: a line that says nothing new, an outcome nothing needs, a thing no fact mentions | 0 |
 
 A message ends with the line it is about, as `[line 12]`, where it is
 about one place.
