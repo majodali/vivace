@@ -1,0 +1,6 @@
+(test
+ (name test_vivace)
+ (libraries vivace alcotest))
+
+(cram
+ (deps %{bin:vivace}))
