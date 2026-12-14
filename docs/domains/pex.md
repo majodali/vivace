@@ -207,7 +207,7 @@ Validated by: an outcome claimed and then failing its validation; an
 ad hoc validation recorded with its author; both pinned in
 `test/history.t`.
 
-**Iteration 4. Replanning.** Failure of an action; a fact that
+**Iteration 4. Replanning.** *(built; see §12)* Failure of an action; a fact that
 contradicts an achieved outcome or a precondition; what becomes stale
 or open as a result; switching to an alternative; a proposal for an
 open outcome checked before it is accepted.
@@ -499,34 +499,55 @@ change.
 | P2 | **What ends doubt** | (a) Only redoing the work. (b) Any later look: a verdict or an observation. (c) Only a verdict | **(b).** Most lost ground turns out not to matter (the dates still suit); a look should be enough to say so, and it is recorded with its author |
 | P3 | **A check made before the ground was lost** | (a) Still counts: a checked fact is never in doubt. (b) Is in doubt like a claim | **(b).** The hotel confirmed for dates that are then reopened is exactly the case to catch |
 
-### 12.2 A change to the plan: proposed
+### 12.2 A change to the plan: as ruled
 
-D12 set the direction: authors go on editing a document, and a change
-to the plan becomes an event without anyone writing "add" events by
-hand. The question is how the history comes to know of the change.
+Ruled in D16: the history names each version of the plan, and the tool
+works out what differs. How changes are detected is to become
+pluggable.
 
-| Option | How it reads | Cost |
-|---|---|---|
-| **(a) The history names each version of the plan.** An event says the plan changed and names the new document; the tool compares the two and works out what was added, removed and changed | `2027-01-21 Ana: changed the plan to tokyo-2.plan` with a `note:` for why | One file per version, kept beside the history (or, later, a revision in version control). The history stays a text anyone can write and nothing is rewritten |
-| (b) The tool writes the change into the history: a command compares the edited plan with the state and appends the events it finds | `vivace amend tokyo.history` adds lines such as `added outcome "..."` | The tool becomes a writer of the history, and the plan document stops being the record: the history is, and the document must be regenerable from it |
-| (c) The author writes change events by hand | `added way "Go by train" to "Both arrive"` with its content indented | No comparing; but the plan is then written twice, and D12 ruled this out |
+```
+2027-01-22 Ben: changed the plan to tokyo-2.plan
+  note: the post is no use; an appointment is booked
+```
 
-**Recommended: (a).** It keeps the two properties that have worked so
-far: a plan is a document one edits, and a history is a list of what
-happened that a person can write. It also gives the date and author of
-each change for free, and "the rules in force at the time" (D13) is
-then a lookup of the version in force on a date. Option (b) is where
-"the history alone is stored" finally leads, and (a) does not close
-it: the comparison (a) needs is the one (b) would record.
+**What happens.** The named version becomes the plan in force from
+that event on. What is true stays true; facts the new version lists as
+known are added. The differences are worked out in the plan's words
+(outcomes, ways and things added and removed; a changed `done when:`,
+`check:`, need, limit or rule; a new expected way) and shown in
+`status` under "Changes to the plan", and in the `story` of each
+outcome they touch. `--as-of` a date before the change answers under
+the earlier version.
 
-Whatever the option, the consequences reported are the same: work
-under way or finished on a way that is gone or changed; outcomes whose
-`done when:` changed after they were done (in doubt, by 12.1); needs
-that the new plan no longer meets.
+**Consequences, all derived.** An outcome whose `done when:` changed
+is done or not by the new one. Work under way on a way the new version
+lacks is reported as a problem until it is ended, and it can still be
+ended. The new version is checked like any plan, against what is now
+true.
 
-### 12.3 A proposal checked before it is accepted: outlined
+**The seam for other sources (D16).** P/Ex sees a *version reference*,
+a text it does not interpret, and is handed a *resolver* that turns a
+reference into a plan (`?version` of `replay` in `lib/pex.ml`). Today
+there is one resolver: the reference is a file name beside the
+history. A git resolver would read `tokyo.plan@a1b2c3`; an editing
+tool or a service would resolve its own identifiers, and could write
+the event itself. Nothing else in the model would change. What is not
+yet pluggable: the *detection* that a change happened. Someone writes
+the event. A source that detects changes would append these events,
+which makes the tool a writer of the history; that is option (b) of
+the proposal, reached through this seam.
 
-A changed plan offered for an open or stopped outcome is checked
-against the state before it becomes the plan in force: sound, and
-consistent with what has already happened. It follows from 12.2 and is
-planned once that is ruled.
+### 12.3 A proposal checked before it is accepted: as built
+
+`vivace propose HISTORY PLAN` tries a new version against what has
+happened and records nothing. It reports what differs, what the change
+does to the work so far (each outcome that would stand differently,
+and any work it would strand), and the check of the plan as it would
+then stand. It exits with 1 if that plan has problems or work would be
+stranded. Accepting the proposal is writing the `changed the plan`
+event.
+
+Not built: a proposal for one open outcome alone (a fragment to be
+merged), which is how an agent asked to help with one outcome would
+naturally answer. It needs a way to say where a fragment goes, and is
+left until a trial shows the whole-plan form is not enough.

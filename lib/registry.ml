@@ -8,6 +8,7 @@ type question =
   | Waits of string
   | Holds of string
   | Story of string
+  | Propose of string  (** a new version of the plan, by its file *)
 
 let unreadable what errors =
   ( 2,
@@ -25,6 +26,8 @@ module type RUNNER = sig
   val answer :
     question ->
     as_of:string option ->
+    read:(string -> (string, string) result) ->
+    dir:string ->
     plan:string ->
     history:string option ->
     int * string
@@ -38,7 +41,30 @@ let runner (module D : Domain.S) : (module RUNNER) =
     let summary = D.summary
     let describe = P.T.describe
 
-    let answer q ~as_of ~plan ~history =
+    let answer q ~as_of ~read ~dir ~plan ~history =
+      (* A version of the plan, from the file that names it. *)
+      let load path =
+        match read path with
+        | Error m ->
+            Error (Printf.sprintf "The plan %s could not be opened: %s" path m)
+        | Ok text -> (
+            match P.read text with
+            | Ok p -> Ok p
+            | Error ((line, m) :: rest) ->
+                Error
+                  (Printf.sprintf "The plan %s could not be read. Line %d: %s%s"
+                     path line m
+                     (if rest = [] then ""
+                      else
+                        Printf.sprintf " (and %s more; run `vivace check %s`)"
+                          (Pex.plural (List.length rest) "error" "errors")
+                          path))
+            | Error [] -> Error "The plan could not be read.")
+      in
+      let version name =
+        load
+          (if Filename.is_relative name then Filename.concat dir name else name)
+      in
       match (P.read plan, as_of) with
       | _, Some d when not (P.is_date d) ->
           ( 2,
@@ -57,8 +83,9 @@ let runner (module D : Domain.S) : (module RUNNER) =
                 match P.read_history p.things text with
                 | Error errors -> Error (errors, true)
                 | Ok h ->
-                    Result.map_error (fun e -> (e, false)) (P.replay ?as_of p h)
-                )
+                    Result.map_error
+                      (fun e -> (e, false))
+                      (P.replay ?as_of ~version p h))
           in
           match state with
           | Error (errors, more) ->
@@ -86,19 +113,41 @@ let runner (module D : Domain.S) : (module RUNNER) =
                     {
                       r with
                       items =
-                        List.map (fun m -> (Pex.Problem, m)) st.broken
+                        List.map
+                          (fun m -> (Pex.Problem, m))
+                          (st.broken @ P.stranded_notes st)
                         @ List.map (fun m -> (Pex.Open, m)) (P.decisions st)
                         @ r.items
                         @ List.map (fun m -> (Pex.Suggestion, m)) st.remarks;
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
-              | Status -> ((if st.broken = [] then 0 else 1), P.status st)
+              | Status ->
+                  ( (if st.broken = [] && P.stranded st = [] then 0 else 1),
+                    P.status st )
               | Next -> (0, P.next st)
               | Order -> (0, P.order ~finished:(P.finished st) ~undecided now)
               | Waits name -> said (P.waits ~undecided now name)
               | Holds name -> said (P.holds ~undecided now name)
-              | Story name -> said (P.story st name)))
+              | Story name -> said (P.story st name)
+              | Propose _ when history = None ->
+                  ( 2,
+                    "`propose` tries a new version of the plan against what \
+                     has happened: give the history first, then the new plan.\n"
+                  )
+              | Propose path -> (
+                  match load path with
+                  | Error m -> (2, m ^ "\n")
+                  | Ok b ->
+                      let after, text = P.propose st ~version:path b in
+                      let r =
+                        P.check ~undecided:(P.undecided after)
+                          (P.plan_now after)
+                      in
+                      ( (if Pex.has_problems r || P.stranded after <> [] then 1
+                         else 0),
+                        text ^ "\nThe plan as it would then stand\n\n"
+                        ^ Pex.render r ))))
   end)
 
 let domains : (module RUNNER) list =
@@ -174,4 +223,6 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                       "There is no domain named \"%s\". The domains are: %s.\n"
                       d
                       (String.concat ", " (names ())) )
-              | Some (module R) -> R.answer q ~as_of ~plan ~history)))
+              | Some (module R) ->
+                  R.answer q ~as_of ~read:read_file ~dir:(Filename.dirname path)
+                    ~plan ~history)))

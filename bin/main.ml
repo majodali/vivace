@@ -10,6 +10,8 @@ let usage =
   \  vivace waits FILE OUTCOME  what an outcome waits on, and why\n\
   \  vivace holds FILE OUTCOME  what an outcome holds up, and why\n\
   \  vivace story FILE OUTCOME  what has happened for an outcome, in order\n\
+  \  vivace propose HISTORY PLAN\n\
+  \                             what a new version of the plan would change\n\
   \  vivace domains             list the domains a plan can be about\n\
   \  vivace domain NAME         show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
@@ -51,6 +53,7 @@ let () =
   | [ "waits"; file; name ] -> ask (Registry.Waits name) file
   | [ "holds"; file; name ] -> ask (Registry.Holds name) file
   | [ "story"; file; name ] -> ask (Registry.Story name) file
+  | [ "propose"; file; plan ] -> ask (Registry.Propose plan) file
   | [ "domains" ] ->
       List.iter
         (fun (module R : Registry.RUNNER) ->

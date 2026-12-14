@@ -233,3 +233,16 @@ strict`, `not independent`. A rule on an outcome holds for everything
 inside it. *An interpretation of mine:* under `independent`, the
 person who finished the work cannot settle the check by observing its
 facts either, since that would undo the rule.
+
+## D16. A change to the plan names its new version (2026-12-14)
+
+The history names each version of the plan (`changed the plan to
+FILE`), and the tool works out what differs. Ultimately the way
+changes are detected is to be pluggable: integration with git, with an
+editing tool, or with a service.
+
+Built to that: the model takes a *version reference* and something
+that resolves it to a plan, and knows nothing of files. The one
+resolver so far reads a file beside the history. The three choices
+behind "in doubt" (domains/pex.md §12.1) stand as built unless
+corrected.

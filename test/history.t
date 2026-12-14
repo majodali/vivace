@@ -339,7 +339,7 @@ A history that cannot be read says where.
   $ vivace status unread.history
   The history could not be read (6 errors).
   
-    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`, `confirmed "OUTCOME"`, `rejected "OUTCOME"`.
+    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`, `confirmed "OUTCOME"`, `rejected "OUTCOME"`, `changed the plan to FILE`.
     line 5: The trip domain has no fact like "Ben has a passport". Closest: {traveller} has a valid passport; {traveller} has no valid passport. Run `vivace domain trip` to see every fact it has.
     line 6: Say which outcome the way is chosen for: `chose "WAY" for "OUTCOME"`.
     line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
@@ -869,3 +869,141 @@ Under `strict`, what needs a fact in doubt waits until it is looked at.
   $ vivace status strict-doubt.history | grep -A1 "Itinerary fixed"
     waiting         Itinerary fixed
                       "Draft and review together" needs "the dates are agreed" (in doubt, and strict: it waits to be looked at again)
+
+A change to the plan. The author edits a copy of the document; the
+history names the new version; the tool works out what differs. Before
+recording it, `propose` tries it against what has happened.
+
+  $ sed '/by Renew by post/,/tries: 2/d; s/^    or by Renew in person/    by Renew in person\n      needs: nothing/' tokyo.plan > tokyo-2.plan
+  $ vivace propose tokyo.history tokyo-2.plan
+  If the plan became tokyo-2.plan, as of 2027-01-21, the date of the last event
+  
+  What differs
+    - "Renew in person" is no longer only outlined
+    - removed the way "Renew by post" from "Ben has a valid passport"
+  
+  What it does to the work so far
+    nothing
+  
+  The plan as it would then stand
+  
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
+  
+  Alternatives not detailed (2)
+    - "Ben has a valid passport": other ways are said to exist and are not described.
+    - "Use a travel agent" (another way to "Travel is booked") is only outlined.
+  
+  Sound and complete: every goal has a way, and every need is met.
+
+Recorded, it is an event like any other, with its date, author and
+reason.
+
+  $ cp tokyo.history changed.history
+  $ cat >> changed.history <<END
+  > 2027-01-22 Ben: changed the plan to tokyo-2.plan
+  >   note: the post is no use; an appointment is booked
+  > END
+  $ vivace status changed.history | sed -n '/^Changes/,$p'
+  Changes to the plan (1)
+    2027-01-22 Ben: to tokyo-2.plan (the post is no use; an appointment is booked)
+      - "Renew in person" is no longer only outlined
+      - removed the way "Renew by post" from "Ben has a valid passport"
+  $ vivace story changed.history "Ben has a valid passport"
+  "Ben has a valid passport": what has happened
+    2027-01-21 Ben chose "Renew in person"
+    2027-01-22 Ben changed the plan to tokyo-2.plan: removed the way "Renew by post" from "Ben has a valid passport"
+        the post is no use; an appointment is booked
+  
+  Now: ready. "Renew in person" can start
+  $ vivace next changed.history --as-of 2027-01-20 | sed -n '/^Needs/,$p'
+  Needs a decision
+    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person" (one day, costs more); the plan says other ways exist.
+
+A change that removes a way with work under way on it is reported, and
+the work can still be ended.
+
+  $ sed 's/Reserve with free cancellation/Book through an agent/' tokyo-2.plan > tokyo-3.plan
+  $ vivace propose changed.history tokyo-3.plan | sed -n '/^What differs/,/^The plan/p'
+  What differs
+    - added the way "Book through an agent" to "Somewhere to stay"
+    - removed the way "Reserve with free cancellation" from "Somewhere to stay"
+  
+  What it does to the work so far
+    - "Somewhere to stay": ready, was under way. "Book through an agent" can start
+    - "Reserve with free cancellation" is under way (started 2027-01-11 by Ana) for "Somewhere to stay", and the plan no longer has that way. Record it as `cancelled`, or restore the way.
+  
+  The plan as it would then stand
+  $ cat >> changed.history <<END
+  > 2027-01-23 Ana: changed the plan to tokyo-3.plan
+  > END
+  $ vivace status changed.history | sed -n '/^Problems/,/^$/p'
+  Problems in what happened (1)
+    - "Reserve with free cancellation" is under way (started 2027-01-11 by Ana) for "Somewhere to stay", and the plan no longer has that way. Record it as `cancelled`, or restore the way.
+  
+  $ cat >> changed.history <<END
+  > 2027-01-24 Ana: cancelled "Reserve with free cancellation"
+  > END
+  $ vivace status changed.history | grep -A1 "Somewhere to stay"
+    ready         Somewhere to stay
+                    "Book through an agent" can start
+  --
+      - added the way "Book through an agent" to "Somewhere to stay"
+      - removed the way "Reserve with free cancellation" from "Somewhere to stay"
+  $ vivace status changed.history | grep -c "^Problems"
+  0
+  [1]
+
+A change to when an outcome is done can undo it.
+
+  $ sed 's/^    done when: Hotel in Shinjuku is reserved/&, Hotel in Shinjuku is paid for/' tokyo.plan > tokyo-4.plan
+  $ vivace propose confirmed.history tokyo-4.plan | sed -n '/^What differs/,/^The plan/p'
+  What differs
+    - "Somewhere to stay" is now done when "Hotel in Shinjuku is reserved", "Hotel in Shinjuku is paid for" (was: "Hotel in Shinjuku is reserved")
+  
+  What it does to the work so far
+    - "Somewhere to stay": stopped, was done. "Reserve with free cancellation" was finished on 2027-01-12, but since then: "Hotel in Shinjuku is paid for" is not known to hold. It can be started again.
+  
+  The plan as it would then stand
+
+A proposal that is not sound says so, and a version that cannot be read
+stops the history.
+
+  $ sed 's/^      needs: nothing$/      needs: Ben has a visa for Tokyo/' tokyo-2.plan > tokyo-5.plan
+  $ vivace propose tokyo.history tokyo-5.plan | sed -n '/^The plan as/,$p'
+  The plan as it would then stand
+  
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
+  
+  Problems (1)
+    - "Ask her manager" (the way to "Ana has leave from work") and "Ask his manager" (the way to "Ben has leave from work") and "Renew in person" (the way to "Ben has a valid passport") each need "Ben has a visa for Tokyo", but nothing in the plan makes that true and it is not listed under `known:`. Add an outcome, with a way, that is done when it holds; or, if it is already true, list it under `known:`.
+  
+  Alternatives not detailed (2)
+    - "Ben has a valid passport": other ways are said to exist and are not described.
+    - "Use a travel agent" (another way to "Travel is booked") is only outlined.
+  
+  Not sound: 1 problem to fix.
+  $ vivace propose tokyo.plan tokyo-2.plan
+  `propose` tries a new version of the plan against what has happened: give the history first, then the new plan.
+  [2]
+  $ cat > lost-version.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-22 Ben: changed the plan to tokyo-9.plan
+  > 2027-01-23 Ben: changed the plan to bad-rules.plan
+  > 2027-01-23 Ben: changed the plan
+  > END
+  $ vivace status lost-version.history
+  The history could not be read (1 error).
+  
+    line 6: A change to the plan names its new version: `changed the plan to FILE`.
+  
+  The names of ways and the order of events are checked once every line can be read, so more may follow.
+  [2]
+  $ sed -i '$d' lost-version.history
+  $ vivace status lost-version.history
+  The history could not be read (2 errors).
+  
+    line 4: The plan ./tokyo-9.plan could not be opened: ./tokyo-9.plan: No such file or directory
+    line 5: The plan ./bad-rules.plan could not be read. Line 3: "careful" is not a rule. The rules are: `strict` (what needs a checked outcome waits for its check), `independent` (whoever finished the work may not check it), and `not strict`, `not independent` to lift one.
+  [2]

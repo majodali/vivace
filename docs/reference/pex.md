@@ -228,6 +228,7 @@ plan: tokyo.plan
 | `ruled out "WAY"` | The way is closed for good, whether or not it was ever tried. Say why in a `note:` |
 | `observed: FACT, FACT` | Someone saw that these hold. Write a denial (`Ben has no valid passport`) for what was seen not to hold |
 | `chose "WAY" for "OUTCOME"` | A reserve way becomes the expected one |
+| `changed the plan to FILE` | A new version of the plan is in force from here on. FILE is beside the history. Say why in a `note:` |
 | `confirmed "OUTCOME"` | Someone checked the outcome and found it done. Say what they saw in a `note:` |
 | `rejected "OUTCOME"` | Someone checked the outcome and found it not done. Its facts are then false |
 
@@ -263,6 +264,28 @@ looking again and recording `confirmed` or `rejected`, by observing its
 facts, or by redoing the work. Under `strict`, what needs it waits
 until then.
 
+## Changing the plan
+
+Never edit a plan that has a history: the history was written against
+it. Copy it, edit the copy, and try it:
+
+```
+vivace propose tokyo.history tokyo-2.plan
+```
+
+When it reads well, record the change in the history. The new version
+is in force from that line on.
+
+```
+2027-01-22 Ben: changed the plan to tokyo-2.plan
+  note: the post is no use; an appointment is booked
+```
+
+What is true stays true across a change. An outcome is done or not by
+the new version's `done when:`. Work under way on a way the new
+version no longer has is reported until you end it with `cancelled`
+or `failed`.
+
 ## Asking questions
 
 Each command takes a plan, or a history. Given a history it answers
@@ -274,6 +297,7 @@ for the plan as it stands after the events.
 | `vivace next FILE` | What can start now, what is under way, what is to be checked, what needs a decision, what needs a way |
 | `vivace order FILE` | The work in stages. Work in one stage can go on at the same time |
 | `vivace story FILE "OUTCOME"` | What has happened for the outcome and everything inside it, in order, with the notes |
+| `vivace propose HISTORY PLAN` | What a new version of the plan would change: what differs, what it does to the work so far, and whether the plan would then be sound. Records nothing |
 | `vivace waits FILE "OUTCOME"` | What the outcome waits on, with the reason for each |
 | `vivace holds FILE "OUTCOME"` | What the outcome holds up, with the reason for each |
 | `vivace check FILE` | As above; for a history, problems in what happened are included |

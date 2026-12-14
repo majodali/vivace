@@ -1055,6 +1055,7 @@ module Make (D : Domain.S) = struct
     | Failed of wayref
     | Cancelled of wayref
     | Ruled_out of wayref
+    | Changed_plan of string  (** to a version, named as its source names it *)
     | Confirmed of string  (** an outcome, checked and found done *)
     | Rejected of string  (** an outcome, checked and found not done *)
     | Observed of literal list
@@ -1101,7 +1102,8 @@ module Make (D : Domain.S) = struct
   let event_forms =
     "`started \"WAY\"`, `finished \"WAY\"`, `failed \"WAY\"`, `cancelled \
      \"WAY\"`, `ruled out \"WAY\"`, `observed: FACT, FACT`, `chose \"WAY\" for \
-     \"OUTCOME\"`, `confirmed \"OUTCOME\"`, `rejected \"OUTCOME\"`"
+     \"OUTCOME\"`, `confirmed \"OUTCOME\"`, `rejected \"OUTCOME\"`, `changed \
+     the plan to FILE`"
 
   let read_history things text : (history, (int * string) list) result =
     let errors = ref [] in
@@ -1222,6 +1224,18 @@ module Make (D : Domain.S) = struct
                                 more: `%s \"OUTCOME\"`. A reason goes in a \
                                 `note:` beneath."
                                verb))
+                  | "changed" -> (
+                      match header "the plan to" (String.trim obj) with
+                      | Some file when file <> "" ->
+                          push
+                            (Changed_plan
+                               (match quoted_name file with
+                               | Some (f, "") -> f
+                               | _ -> file))
+                      | _ ->
+                          err n.line
+                            "A change to the plan names its new version: \
+                             `changed the plan to FILE`.")
                   | "chose" -> (
                       match wayref n.line obj with
                       | Some { of_outcome = None; _ } ->
@@ -1305,6 +1319,9 @@ module Make (D : Domain.S) = struct
         (** ways ruled out: by whom, when, and the remark made *)
     broken : string list;  (** events that broke the plan's rules *)
     remarks : string list;  (** events worth a second look; nothing broken *)
+    changes : (string * string * string * string option * string list) list;
+        (** changes to the plan: when, who, the version, the remark made, and
+            what differs; the latest first *)
     as_of : string option;  (** the date of the last event taken in *)
     asked : string option;  (** the date the state was asked for, if any *)
     left_out : int;  (** events later than the date asked for *)
@@ -1320,6 +1337,7 @@ module Make (D : Domain.S) = struct
       ruled = [];
       broken = [];
       remarks = [];
+      changes = [];
       as_of = None;
       asked = None;
       left_out = 0;
@@ -1540,8 +1558,160 @@ module Make (D : Domain.S) = struct
         in
         { o with how = Ways (ws, others) }
 
-  let replay ?as_of (p : plan) (h : history) :
-      (state, (int * string) list) result =
+  let rec every (o : outcome) : outcome list =
+    o
+    ::
+    (match o.how with
+    | Unplanned -> []
+    | Parts ps -> List.concat_map every ps
+    | Ways (ws, _) ->
+        List.concat_map (fun w -> List.concat_map every (steps_of w)) ws)
+
+  (** What differs between two versions of a plan, in the plan's words. *)
+  let differences (a : plan) (b : plan) : string list =
+    let out = ref [] in
+    let say fmt = Printf.ksprintf (fun m -> out := m :: !out) fmt in
+    let facts ls =
+      if ls = [] then "nothing"
+      else String.concat ", " (List.map (fun l -> quoted (T.show l)) ls)
+    in
+    let same x y = List.sort compare x = List.sort compare y in
+    List.iter
+      (fun (t : Domain.thing) ->
+        if not (List.mem t a.things) then
+          say "added the %s %s" t.kind (quoted t.name))
+      b.things;
+    List.iter
+      (fun (t : Domain.thing) ->
+        if not (List.mem t b.things) then
+          say "removed the %s %s" t.kind (quoted t.name))
+      a.things;
+    let rule name x y =
+      if x <> y then
+        say "the plan is %s %s" (if y then "now" else "no longer") name
+    in
+    rule "strict" a.strict_plan b.strict_plan;
+    rule "independent" a.independent_plan b.independent_plan;
+    let all p = List.concat_map every (p.goals @ p.support) in
+    let olds = all a and news = all b in
+    let find os name =
+      List.find_opt (fun (o : outcome) -> lower o.name = lower name) os
+    in
+    List.iter
+      (fun (n : outcome) ->
+        match find olds n.name with
+        | None -> say "added the outcome %s" (quoted n.name)
+        | Some o -> (
+            let label = quoted n.name in
+            let dw (x : outcome) = Option.value x.done_when ~default:[] in
+            if not (same (dw o) (dw n)) then
+              say "%s is now done when %s (was: %s)" label
+                (facts (dw n))
+                (facts (dw o));
+            (match (o.check, n.check) with
+            | x, y when x = y -> ()
+            | _, Some c -> say "%s is now checked by: %s" label c
+            | _, None -> say "%s no longer says how it is checked" label);
+            if o.strict <> n.strict || o.independent <> n.independent then
+              say "the rules of %s changed" label;
+            let ways (x : outcome) =
+              match x.how with Ways (ws, _) -> ws | _ -> []
+            in
+            let ow = ways o and nw = ways n in
+            let named ws name =
+              List.find_opt (fun w -> lower w.wname = lower name) ws
+            in
+            List.iter
+              (fun w ->
+                match named ow w.wname with
+                | None -> say "added the way %s to %s" (quoted w.wname) label
+                | Some v ->
+                    let wl = quoted w.wname in
+                    let needs w = needs_of w
+                    and gives w =
+                      match w.detail with
+                      | Detailed d -> d.gives
+                      | Outline -> []
+                    in
+                    if not (same (needs v) (needs w)) then
+                      say "%s now needs %s (was: %s)" wl
+                        (facts (needs w))
+                        (facts (needs v));
+                    if not (same (gives v) (gives w)) then
+                      say "%s now also gives %s (was: %s)" wl
+                        (facts (gives w))
+                        (facts (gives v));
+                    (match (v.detail, w.detail) with
+                    | Outline, Detailed _ ->
+                        say "%s is no longer only outlined" wl
+                    | Detailed _, Outline -> say "%s is now only outlined" wl
+                    | _ -> ());
+                    if v.tries <> w.tries then
+                      say "%s may now fail %s" wl
+                        (match w.tries with
+                        | Some k -> times k
+                        | None -> "any number of times"))
+              nw;
+            List.iter
+              (fun w ->
+                if named nw w.wname = None then
+                  say "removed the way %s from %s" (quoted w.wname) label)
+              ow;
+            match (ow, nw) with
+            | v :: _, w :: _
+              when lower v.wname <> lower w.wname && named ow w.wname <> None ->
+                say "%s is now the expected way to %s (was: %s)"
+                  (quoted w.wname) label (quoted v.wname)
+            | _ -> ()))
+      news;
+    List.iter
+      (fun (o : outcome) ->
+        if find news o.name = None then
+          say "removed the outcome %s" (quoted o.name))
+      olds;
+    List.rev !out
+
+  (** Put a new version of the plan in force. What is true stays true; what the
+      new version says is known is added. *)
+  let change st ~on ~who ~version ~note (b : plan) : state =
+    let fresh = List.filter (fun l -> not (List.mem l st.plan.known)) b.known in
+    {
+      st with
+      plan = b;
+      facts =
+        List.fold_left
+          (fun facts (f, v) -> List.remove_assoc f facts @ [ (f, (v, Known)) ])
+          st.facts fresh;
+      changes = (on, who, version, note, differences st.plan b) :: st.changes;
+    }
+
+  (** Work under way on a way the plan in force no longer has. *)
+  let stranded st : ((string * string) * attempt) list =
+    let planned = ways_of st.plan in
+    List.filter_map
+      (fun (((on, wn) as key), attempts) ->
+        match attempts with
+        | ({ ended = None; _ } as a) :: _
+          when not
+                 (List.exists
+                    (fun ((o : outcome), w, _) -> o.name = on && w.wname = wn)
+                    planned) ->
+            Some (key, a)
+        | _ -> None)
+      st.attempts
+
+  let stranded_notes st =
+    List.map
+      (fun ((on, wn), a) ->
+        Printf.sprintf
+          "%s is under way (started %s by %s) for %s, and the plan no longer \
+           has that way. Record it as `cancelled`, or restore the way."
+          (quoted wn) a.began a.starter (quoted on))
+      (stranded st)
+
+  let replay ?as_of
+      ?(version = fun _ -> Error "no other version can be read here") (p : plan)
+      (h : history) : (state, (int * string) list) result =
     let errors = ref [] in
     let err line msg = errors := (line, msg) :: !errors in
     let resolve st line (r : wayref) =
@@ -1597,7 +1767,7 @@ module Make (D : Domain.S) = struct
       let set key list st =
         { st with attempts = (key, list) :: List.remove_assoc key st.attempts }
       in
-      let ending verb how r =
+      let ending_planned verb how r =
         match resolve st e.eline r with
         | None -> st
         | Some ((o : outcome), w, outer) -> (
@@ -1669,7 +1839,48 @@ module Make (D : Domain.S) = struct
                      (quoted w.wname) verb);
                 st)
       in
+      let ending verb how (r : wayref) =
+        (* Work on a way the plan no longer has can still be ended. *)
+        match
+          List.find_opt
+            (fun ((on, wn), _) ->
+              lower wn = lower r.way
+              &&
+              match r.of_outcome with
+              | Some n -> lower n = lower on
+              | None -> true)
+            (stranded st)
+        with
+        | None -> ending_planned verb how r
+        | Some (key, a) ->
+            let st =
+              set key
+                ({ a with ended = Some (how, e.date, e.enote) }
+                :: List.tl (attempts_of st key))
+                st
+            in
+            if how <> Fin then st
+            else
+              {
+                st with
+                broken =
+                  Printf.sprintf
+                    "%s: %s finished %s, a way the plan no longer has. Nothing \
+                     is claimed by it; record what it achieved with \
+                     `observed:`."
+                    e.date e.who
+                    (quoted (snd key))
+                  :: st.broken;
+              }
+      in
       match e.action with
+      | Changed_plan name -> (
+          match version name with
+          | Ok b ->
+              change st ~on:e.date ~who:e.who ~version:name ~note:e.enote b
+          | Error m ->
+              err e.eline m;
+              st)
       | Started r -> (
           match resolve st e.eline r with
           | None -> st
@@ -2250,6 +2461,35 @@ module Make (D : Domain.S) = struct
                 | Cancelled r -> way "cancelled" r
                 | Ruled_out r -> way "ruled out" r
                 | Chose r -> way "chose" r
+                | Changed_plan v -> (
+                    match
+                      List.find_opt
+                        (fun (on, _, v', _, _) -> on = e.date && v' = v)
+                        st.changes
+                    with
+                    | Some (_, _, _, _, lines) -> (
+                        match
+                          List.filter
+                            (fun l ->
+                              List.exists
+                                (fun n ->
+                                  let q = quoted n in
+                                  let ql = String.length q
+                                  and ll = String.length l in
+                                  let rec at i =
+                                    i + ql <= ll
+                                    && (String.sub l i ql = q || at (i + 1))
+                                  in
+                                  at 0)
+                                inside)
+                            lines
+                        with
+                        | [] -> None
+                        | ls ->
+                            Some
+                              (Printf.sprintf "changed the plan to %s: %s" v
+                                 (String.concat "; " ls)))
+                    | None -> None)
                 | Confirmed n when inside_name n ->
                     Some ("confirmed " ^ quoted n)
                 | Rejected n when inside_name n -> Some ("rejected " ^ quoted n)
@@ -2334,10 +2574,21 @@ module Make (D : Domain.S) = struct
     in
     list "Facts given, observed or checked" given;
     list "Facts claimed, and checked by nobody" claimed;
-    if st.broken <> [] then (
+    let problems = st.broken @ stranded_notes st in
+    if problems <> [] then (
       Printf.bprintf b "\nProblems in what happened (%d)\n"
-        (List.length st.broken);
-      List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.broken);
+        (List.length problems);
+      List.iter (fun m -> Printf.bprintf b "  - %s\n" m) problems);
+    if st.changes <> [] then (
+      Printf.bprintf b "\nChanges to the plan (%d)\n" (List.length st.changes);
+      List.iter
+        (fun (on, who, v, note, lines) ->
+          Printf.bprintf b "  %s %s: to %s%s\n" on who v
+            (match note with Some n -> " (" ^ n ^ ")" | None -> "");
+          if lines = [] then
+            Printf.bprintf b "    - nothing that matters differs\n";
+          List.iter (fun l -> Printf.bprintf b "    - %s\n" l) lines)
+        (List.rev st.changes));
     if st.remarks <> [] then (
       Printf.bprintf b "\nRemarks (%d)\n" (List.length st.remarks);
       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.remarks);
@@ -2395,6 +2646,40 @@ module Make (D : Domain.S) = struct
            "Nothing can start, and nothing is under way. Run `vivace status` \
             to see what each outcome waits for.");
     Buffer.contents b
+
+  (** What a new version of the plan would change, tried on the state without
+      recording anything. *)
+  let propose (st : state) ~version (b : plan) : state * string =
+    let on = Option.value st.as_of ~default:"" in
+    let after = change st ~on ~who:"" ~version ~note:None b in
+    let buf = Buffer.create 256 in
+    let lines =
+      match after.changes with (_, _, _, _, l) :: _ -> l | [] -> []
+    in
+    Printf.bprintf buf "If the plan became %s, %s\n\nWhat differs\n" version
+      (as_of st);
+    if lines = [] then Printf.bprintf buf "  nothing that matters\n";
+    List.iter (fun l -> Printf.bprintf buf "  - %s\n" l) lines;
+    let before = survey st and now = survey after in
+    let moved =
+      List.filter_map
+        (fun ((o : outcome), s) ->
+          match
+            List.find_opt (fun ((x : outcome), _) -> x.name = o.name) before
+          with
+          | Some (_, was) when word was <> word s ->
+              Some
+                (Printf.sprintf "%s: %s, was %s%s" (quoted o.name) (word s)
+                   (word was)
+                   (if remark s = "" then "" else ". " ^ remark s))
+          | _ -> None)
+        now
+      @ stranded_notes after
+    in
+    Printf.bprintf buf "\nWhat it does to the work so far\n";
+    if moved = [] then Printf.bprintf buf "  nothing\n";
+    List.iter (fun l -> Printf.bprintf buf "  - %s\n" l) moved;
+    (after, Buffer.contents buf)
 end
 
 (* ---- Presenting ----------------------------------------------------- *)

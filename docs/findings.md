@@ -32,6 +32,7 @@ listed here until a model replaces it.
 | H2 | A plan's notation is read by hand-written code that knows each key and where it may appear, and repeats that knowledge in its error messages (`lib/pex.ml`, `read`) | The elements of the plan model, which may sit inside which, and the key that writes each |
 | H4 | Where an outcome stands and what each event does are OCaml functions (`lib/pex.ml`, `standing` and `replay`), and the words for each state are strings beside them | The states an element can be in, what moves it between them, and what each kind of event changes |
 | H5 | The rules `strict` and `independent` are keywords whose meaning, scope and messages are OCaml (`lib/pex.ml`, `rules_in_force`, `awaits_check`, `own_work`) | A constraint: what it applies to, what it forbids, how strongly, and what is said when it is broken |
+| H6 | What differs between two versions of a plan is worked out by an OCaml function that knows each element and property, with a sentence for each (`lib/pex.ml`, `differences`) | Nothing more than the model itself: its elements, what identifies one, and its properties. A comparison should follow from those |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 
 ## Entries
@@ -279,3 +280,23 @@ it worked without comment and is worth keeping.
 `independent` change a broken rule from advice to a problem, which is
 a strength setting on a rule that otherwise stays the same.
 *Status.* Open; for iteration 5.
+
+### F16. A version reference and a resolver were enough to keep files out of the model
+
+*Found.* The maintainer wants the way changes are detected to be
+pluggable (git, an editing tool, a service). Building the file-based
+form, the model needed only two things from outside: a text naming a
+version, which it does not interpret, and a function from that text to
+a plan. Comparing versions, deriving consequences and trying a
+proposal are all inside the model and know nothing of where a version
+came from.
+*Evidence.* `replay ?version` and `propose` in `lib/pex.ml`; the file
+resolver is twenty lines of `lib/registry.ml`.
+*Consequence for Vivace.* The same seam probably serves every model
+that has versions: reference, resolver, comparison in the model's own
+words. The comparison is hand-written per model today (`differences`,
+debt H6) and is the part a metamodel should give for free.
+*Consequence for Allegro.* "A change to a model is a mapping from the
+old one": here the mapping is computed from two values, not stored,
+and the store only needs to name values.
+*Status.* Recorded.
