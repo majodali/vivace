@@ -388,3 +388,48 @@ one more fact form, which is the case for sentences; "every" needs a
 construct either way.
 *Consequence for Allegro.* None yet.
 *Status.* Open; to be placed when increment 2 is planned.
+
+### F21. Derived facts needed three corrections before they behaved as one thing
+
+*Found.* Comparisons and "is known" were first built as facts like any
+other, with their truth copied in from the values. The second trial
+found the seams: a finished way could claim them with no value; one
+worked out from an observation was listed as a claim; one that flipped
+was attributed to the wrong person; and work resting on a comparison
+that still held was put in doubt. Each was a place where the state
+treated a derived fact as a stored one.
+*Evidence.* `usability/data-2/results.md`, faults 4 to 7; `settle` in
+`lib/pex.ml`.
+*Consequence for Vivace.* A fact that follows from others is a
+different kind of element from one that is stated, and a model has to
+say so: it has no author, it cannot be claimed, checked or put in
+doubt, and its history is that of what it reads. This is the first
+concrete requirement on the logic of D10, and it came from a trial,
+not from design. A second point: doubt is carried by finished work and
+not by observations, so the same event recorded two ways gives two
+answers. Whether an observation should say what it rested on is open.
+*Consequence for Allegro.* Bears on stored against computed state: the
+faults were all of the kind "a computed thing was stored and went
+stale or took on a stored thing's properties".
+*Status.* The four faults are fixed; the question on observations is
+open.
+
+### F22. P/Ex took values without learning what a value is
+
+*Found.* P/Ex was given facts with values through three questions it
+asks of the domain: which facts cannot both be true, what a fact that
+follows from others is worth, and what it was worked out from. Nothing
+in `lib/pex.ml` knows of dates, numbers or comparisons, and no pinned
+output of the earlier iterations changed.
+*Evidence.* The additions to `Domain.S` in `lib/domain.ml`; the commit
+"Data model iteration 2, first part".
+*Consequence for Vivace.* The first evidence on how one model is
+parametric over another (the central test of P/Ex in
+`domains/README.md`): the interface that sufficed is logical, not
+structural. P/Ex needs to know how facts bear on each other, and
+nothing of how they are built. That is a candidate for what a "domain"
+is to any model defined over one.
+*Consequence for Allegro.* Supports relating models through a declared
+interface of claims in place of shared structure.
+*Status.* Recorded; to be tested again by constraints and by the
+software system model.

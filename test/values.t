@@ -109,7 +109,7 @@ soon.
     the trip returns on 2027-04-17: observed by Ana, 2027-01-05
     the departure is known: observed by Ana, 2027-01-05
     the return is known: observed by Ana, 2027-01-05
-    the expiry of Ana's passport is not after the return: known from the plan
+    the expiry of Ana's passport is not after the return: observed by Ana, 2027-01-05
   
   Facts claimed, and checked by nobody
     Ryokan is reserved: claimed: Ana finished "Reserve online", 2027-01-06
@@ -153,7 +153,7 @@ on the list:
   $ vivace check bad.plan
   The plan could not be read (2 errors).
   
-    line 7: "1 March 2027" is not a date. A date is written as 2027-04-03.
+    line 7: "1 March 2027" is not a date. A date is a day that exists, written as 2027-04-03.
     line 21: "cheap" is not a number. A number is written in figures: 95 or 9.5.
   [2]
   $ printf 'plan X\ndomain: trip\njourneys: Out\nknown: Out is booked in first\ngoal Out is booked\n' > class.plan
@@ -221,3 +221,73 @@ A plan that says two values are known where one is allowed:
     - `known:` says both "Ana's passport expires on 2027-03-01" and "Ana's passport expires on 2031-03-01", and the domain allows at most one of them. Keep the one that is true.
     - "Reserve online" (the way to "Ryokan is reserved") needs "the nightly rate of Ryokan is at most 150", and that cannot be told yet: nothing in the plan finds out the value, and `known:` does not give it. Add an outcome that is done when it is known (`the nightly rate of Ryokan is known`), or give the value under `known:`.
   
+
+From the second trial. Finishing work does not make a value known:
+the value is recorded, in the fact's own sentence or by its name.
+
+  $ cat > dates.history <<END
+  > history of Kyoto in spring
+  > plan: kyoto.plan
+  > 
+  > 2027-01-03 Ana: started "Agree dates"
+  > 2027-01-04 Ana: finished "Agree dates"
+  > END
+  $ vivace status dates.history | grep -A1 "Dates fixed"
+    under way     Dates fixed
+                    "Agree dates" was finished on 2027-01-04, and the departure, the return are not recorded. Record the value with `observed:`, in the sentence the domain gives for it.
+  --
+    - 2027-01-04: Ana finished "Agree dates", and the departure, the return are not known yet, so "Dates fixed" is not done by that alone. Record the value with `observed:`, in the sentence the domain gives for it.
+  $ cat >> dates.history <<END
+  > 2027-01-05 Ana: observed: the departure is 2027-04-03, the trip returns on 2027-04-17
+  > END
+  $ vivace status dates.history | grep -A1 "Dates fixed\|leaves on"
+    done          Dates fixed
+                    observed by Ana, 2027-01-05
+  --
+    the trip leaves on 2027-04-03: observed by Ana, 2027-01-05
+    the trip returns on 2027-04-17: observed by Ana, 2027-01-05
+  --
+    - 2027-01-04: Ana finished "Agree dates", and the departure, the return are not known yet, so "Dates fixed" is not done by that alone. Record the value with `observed:`, in the sentence the domain gives for it.
+
+What follows from values is worked out again when they change, and is
+not put in doubt: the passport check rests on the return, the return
+moves, and the comparison still holds.
+
+  $ cat >> dates.history <<END
+  > 2027-01-06 Ana: observed: Ana's passport expires on 2030-01-01
+  > 2027-01-07 Ana: started "Check the passport"
+  > 2027-01-07 Ana: finished "Check the passport"
+  > 2027-01-08 Ana: observed: the trip returns on 2027-04-24
+  > END
+  $ vivace status dates.history | grep -A1 "Ana has a valid passport\|is after the return"
+    done          Ana has a valid passport
+                    claimed: Ana finished "Check the passport", 2027-01-07
+  --
+    the expiry of Ana's passport is after the return: observed by Ana, 2027-01-06
+    the trip returns on 2027-04-24: observed by Ana, 2027-01-08
+  --
+    Ana has a valid passport: claimed: Ana finished "Check the passport", 2027-01-07
+  
+
+A day that does not exist is not a date.
+
+  $ sed 's/2027-03-01/2027-13-45/' kyoto.plan > nodate.plan
+  $ vivace check nodate.plan
+  The plan could not be read (1 error).
+  
+    line 7: "2027-13-45" is not a date. A date is a day that exists, written as 2027-04-03.
+  [2]
+
+An outcome that finds a value is needed by what compares that value.
+
+  $ sed 's/^goal Everything is set/outcome the nightly rate of Ryokan is known\n  by Ask the ryokan\n    needs: nothing\n\n&/' kyoto.plan > rate.plan
+  $ vivace check rate.plan
+  Kyoto in spring (trip): 1 goal, 5 outcomes, 5 ways
+  
+  Alternatives not detailed (1)
+    - "Renew it" (another way to "Ana has a valid passport") is only outlined.
+  
+  Suggestions (1)
+    - The goal "Everything is set" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 13]
+  
+  Sound and complete: every goal has a way, and every need is met.

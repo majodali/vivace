@@ -319,5 +319,10 @@ follows from others takes its truth.
 Not built: numbers written two ways (`95`, `95.0`) are
 two values to "at most one"; a text may not contain a comma.
 
+The trial is `usability/data-2/results.md`: the task was done at the
+first attempt, and the subject's probing found seven faults, all
+fixed, most of them places where a fact that follows from others was
+treated as a stored one (finding F21).
+
 Host code that stands in for a model here is debt H7 in
 [findings.md](../findings.md).

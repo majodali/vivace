@@ -384,7 +384,20 @@ let scan_date s at =
     ok 0 && ok 1 && ok 2 && ok 3 && dash 4 && ok 5 && ok 6 && dash 7 && ok 8
     && ok 9
     && not (ok 10)
-  then Some (at + 10)
+  then
+    (* A day that exists. *)
+    let num i = int_of_string (String.sub s (at + i) 2) in
+    let year = int_of_string (String.sub s at 4) and month = num 5 in
+    let leap = (year mod 4 = 0 && year mod 100 <> 0) || year mod 400 = 0 in
+    let days =
+      match month with
+      | 2 -> if leap then 29 else 28
+      | 4 | 6 | 9 | 11 -> 30
+      | _ -> 31
+    in
+    if month >= 1 && month <= 12 && num 8 >= 1 && num 8 <= days then
+      Some (at + 10)
+    else None
   else None
 
 let scan_number s at =
@@ -579,7 +592,7 @@ let domain (m : t) : (module Domain.S) =
 
     let written k =
       match k with
-      | "date" -> Some "A date is written as 2027-04-03."
+      | "date" -> Some "A date is a day that exists, written as 2027-04-03."
       | "number" -> Some "A number is written in figures: 95 or 9.5."
       | "text" -> Some "A text is written in quotes."
       | _ ->
@@ -618,6 +631,13 @@ let domain (m : t) : (module Domain.S) =
           | Some (_, Some (_, Some h), _) -> [ h ]
           | _ -> [])
       | _ -> []
+
+    let states (i, args) =
+      match role i with
+      | Against_value (n, c) when c == equal ->
+          let keys = take n.keys args and v = List.nth args n.keys in
+          Some (n.base, take n.pos keys @ [ v ] @ drop n.pos keys)
+      | _ -> None
 
     let settled_by (i, args) =
       let known n keys =

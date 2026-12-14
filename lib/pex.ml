@@ -863,7 +863,11 @@ module Make (D : Domain.S) = struct
           not
             (List.exists
                (fun ((user : outcome), l) ->
-                 List.mem l made && not (List.mem user.name inside))
+                 (List.mem l made
+                 || List.exists
+                      (fun k -> List.mem (k, true) made)
+                      (D.settled_by (fst l)))
+                 && not (List.mem user.name inside))
                all_needs)
         then
           add Suggestion
@@ -1429,6 +1433,14 @@ module Make (D : Domain.S) = struct
       be true, the later one stands and the earlier stops holding. A fact that
       follows from others takes the truth they give it. *)
   let settle (st : state) : state =
+    let learned = function
+      | Known -> None
+      | Seen (_, on)
+      | Claimed (_, on, _)
+      | Checked (_, on, _)
+      | Refuted (_, on, _) ->
+          Some on
+    in
     let rec rivals seen = function
       | [] -> List.rev seen
       | ((f, (true, how)) as x) :: rest ->
@@ -1454,13 +1466,14 @@ module Make (D : Domain.S) = struct
           match (D.derive known f, List.assoc_opt f facts) with
           | Some v, Some (w, _) when v = w -> facts
           | Some v, _ ->
+              (* It follows from what was last learned among its grounds. *)
               let how =
-                match D.grounds known f with
-                | g :: _ -> (
+                List.fold_left
+                  (fun best g ->
                     match List.assoc_opt g facts with
-                    | Some (_, how) -> how
-                    | None -> Known)
-                | [] -> Known
+                    | Some (_, how) when learned how >= learned best -> how
+                    | _ -> best)
+                  Known (D.grounds known f)
               in
               List.remove_assoc f facts @ [ (f, (v, how)) ]
           | None, _ -> facts)
@@ -1595,7 +1608,11 @@ module Make (D : Domain.S) = struct
       of what waits on what. *)
   let relied_on st (f, pos) : Tri.t =
     match List.assoc_opt f st.facts with
-    | None -> Tri.Unknown
+    | None ->
+        (* Another value stands where at most one can. *)
+        if List.exists (fun (g, (v, _)) -> v && D.rivals g f) st.facts then
+          if pos then Tri.False else Tri.True
+        else Tri.Unknown
     | Some _ when awaits_check st f || awaits_review st f -> Tri.Unknown
     | Some (v, _) -> if v = pos then Tri.True else Tri.False
 
@@ -1972,16 +1989,50 @@ module Make (D : Domain.S) = struct
                     | Outline -> []
                     | Detailed d -> d.gives
                   in
+                  (* What follows from values is worked out, never claimed:
+                     finishing the work does not make a value known. *)
+                  let follows, made =
+                    List.partition (fun (f, _) -> D.derived f) made
+                  in
+                  let unsettled =
+                    List.sort_uniq compare
+                      (List.concat_map
+                         (fun (f, _) -> D.missing (truths st) f)
+                         follows)
+                  in
+                  let st =
+                    if unsettled = [] then st
+                    else
+                      {
+                        st with
+                        remarks =
+                          Printf.sprintf
+                            "%s: %s finished %s, and %s not known yet, so %s \
+                             is not done by that alone. Record the value with \
+                             `observed:`, in the sentence the domain gives for \
+                             it."
+                            e.date e.who (quoted w.wname)
+                            (match unsettled with
+                            | [ one ] -> one ^ " is"
+                            | many -> String.concat ", " many ^ " are")
+                            (quoted o.name)
+                          :: st.remarks;
+                      }
+                  in
                   let rested = outer @ needs_of w in
-                  (* What rests on a value that is known, or compared, rests
-                     on the value as it now is. *)
+                  (* What rests on a value being known rests on the value as
+                     it now is. What rests on a comparison rests on the
+                     comparison, which is worked out again when a value
+                     changes. *)
                   let rested =
                     rested
                     @ List.concat_map
                         (fun (f, _) ->
-                          List.map
-                            (fun g -> (g, true))
-                            (D.grounds (truths st) f))
+                          if D.derived f && D.settled_by f = [] then
+                            List.map
+                              (fun g -> (g, true))
+                              (D.grounds (truths st) f)
+                          else [])
                         rested
                   in
                   {
@@ -2449,6 +2500,27 @@ module Make (D : Domain.S) = struct
                    | None -> "")
                    (if live = [] then ""
                     else ", or another way chosen: " ^ names))
+          | { ended = Some (Fin, on, _); _ } :: _, None
+            when List.exists
+                   (fun ((f, _) as l) ->
+                     (not (holds_in st l)) && D.missing (truths st) f <> [])
+                   (Option.value o.done_when ~default:[]) ->
+              (* Finished, and a value it was to find is not recorded. *)
+              let wanted =
+                List.sort_uniq compare
+                  (List.concat_map
+                     (fun (f, _) -> D.missing (truths st) f)
+                     (Option.value o.done_when ~default:[]))
+              in
+              Under_way
+                (Printf.sprintf
+                   "%s was finished on %s, and %s not recorded. Record the \
+                    value with `observed:`, in the sentence the domain gives \
+                    for it."
+                   (quoted w.wname) on
+                   (match wanted with
+                   | [ one ] -> one ^ " is"
+                   | many -> String.concat ", " many ^ " are"))
           | { ended = Some (Fin, on, _); _ } :: _, None when o.done_when <> None
             ->
               (* Finished, and what it made true no longer holds. *)

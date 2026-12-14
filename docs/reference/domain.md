@@ -131,6 +131,15 @@ value without knowing it in advance:
 | `the length of North bed is at least 3` | Compared with a value written out |
 | `the sowing day of North bed is after the sowing day of South bed` | Compared with another named value of the same kind |
 
+To state the value itself, in a plan's `known:` or a history's
+`observed:`, write the fact's own sentence, `North bed is sown on
+2027-03-14`, or the name with `is`: `the sowing day of North bed is
+2027-03-14`. Both say the same.
+
+For a fact with `at most one` of a value, the tool makes the denial
+`it is not so that ...`; a plan seldom needs it, since stating another
+value denies the first.
+
 The comparisons are, for dates: `is`, `is not`, `is before`, `is
 after`, `is on or before`, `is on or after`. For numbers: `is`, `is
 not`, `is less than`, `is more than`, `is at most`, `is at least`. For

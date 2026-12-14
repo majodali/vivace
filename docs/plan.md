@@ -60,20 +60,25 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** the notation of data model iteration 2
-([domains/data.md §8](domains/data.md#8-iteration-2-the-notation-proposed)),
-with three questions: how a comparison is written (V1), whether a
-fact with a value needs a denial (V2), and relations by limit (V3).
-The iteration itself is approved (D19):
+**Waiting on the maintainer:** approval of P/Ex iteration 5
+(constraints), outlined here, and one question.
 
 | Outcome | Validated by |
 |---|---|
-| A domain declares facts that carry a value: a date, a number, a text, or one of a list of words; and says when a fact has at most one value | Pinned examples; the failures explained |
-| A plan states, needs, observes and checks such facts, and compares them: before, after, at least, at most, is | Trip gains passport expiry and the dates of travel; the plan needs the passport to outlast the trip |
-| A new value for an "at most one" fact replaces the old, and what rested on the old is in doubt | The hotel reserved for the wrong dates, from trial 3, said as it happened |
-| An author can use values from the reference alone | A trial: the moving-house subject's deadlines |
+| A plan or an outcome states a limit that holds whichever way is taken: `must:` a condition in the domain's facts and comparisons | The quote of trial 2: "at most 900" said once, applying to both ways of arranging transport |
+| An outcome has a date it is due by, a date written out or a named value; reports say what is late and what is at risk, as of the date asked | Notice on the flat due by 2027-05-01 and before the moving day; `--as-of` either side of it |
+| A limit that is broken is reported with what broke it and since when; one that cannot yet be told says which value is missing | Pinned examples, and the change of moving day |
+| `strict` and `independent` are limits written in the same place, with unchanged meaning (finding F15) | Every pinned output of the rules tests unchanged |
+| An author can state limits from the reference alone | A trial |
 
-After it: P/Ex iteration 5 (constraints).
+Question: should an observation be able to say what it rested on, so
+that a change of value unsettles it as it does finished work (finding
+F21)? Recommended: not yet; record it as open and see whether
+constraints make it moot, since a limit is checked again whatever was
+recorded.
+
+After it: data model iteration 3 (rules: "every", what follows from a
+relation, date arithmetic), or the software system model.
 
 ## 3. Done
 
@@ -85,3 +90,4 @@ After it: P/Ex iteration 5 (constraints).
 | 2026-12-14 | P/Ex iterations 3 and 4: `check:` with `confirmed` and `rejected`; facts shown as given, observed, checked or only claimed; the rules `strict` and `independent`; `story`; work finished on a lost fact is in doubt; a change to the plan as an event naming its version; `propose`; the third agent trial (two of two tasks done; `usability/pex-3/results.md`). Not built: a proposal for one outcome alone; marking work only started on a lost fact. Decisions D14 to D16; findings F14 to F18; debts H5, H6 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | D17 built: a choice holds across a change of plan; exit codes report only what can be fixed. One state read by every view (F18): `relied_on` and `reading` in `lib/pex.ml`; every pinned output unchanged, and the agreement of `status`, `waits` and `order` pinned with and without `strict`. Not done: adding a kind of standing still touches the standing and the analysis separately | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | Data model iteration 1: a domain is a document (`domains/`, `lib/model.ml`), checked by `vivace check`; Trip and Website ported with every pinned output unchanged; a domain beside its plan; lookup by a list of resolvers; the first trial (a domain and plan right at the first attempt). Not tested: the failure messages on a reader. D18; findings F19, F20; debt H1 paid | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | Data model iteration 2: facts that carry values (date, number, text, one of a list of words); `at most one`, on values and on things; named values, `is known` and comparisons; a new value replaces the old and unsettles work finished on it; Trip extended; the second trial (task done at the first attempt; seven faults found and fixed). Not fixed: doubt depends on how the history was written; nothing looks forward from a changed value; numbers written two ways. D19, D20; findings F21, F22; debt H7 | the branch `claude/dreamy-cerf-apf9g4` |

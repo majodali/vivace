@@ -51,6 +51,10 @@ module type S = sig
   val missing : fact list -> fact -> string list
   (** What is not known, that a derived fact needs in order to be settled. *)
 
+  val states : fact -> fact option
+  (** Where a derived fact says outright what a value is, the fact that states
+      it: "the departure is 2027-04-03" says "the trip leaves on 2027-04-03". *)
+
   val settled_by : fact -> fact list
   (** The facts that, once true, settle a derived fact one way or the other:
       that each value it reads is known. *)
@@ -122,6 +126,8 @@ module Tools (D : S) = struct
         compiled
     in
     match strict with
+    | Some (f, true) when D.states f <> None ->
+        Ok (Option.get (D.states f), true)
     | Some l -> Ok l
     | None -> (
         let loose =

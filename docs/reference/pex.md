@@ -75,7 +75,16 @@ that is done when a value is known settles the comparisons on that
 value, so what needs them waits for it. In a history, values are
 observed like any fact: `observed: the trip leaves on 2027-04-03`.
 Where the domain allows one value at a time, a new value replaces the
-old, and work finished on the old one is in doubt. See
+old.
+
+Comparisons and `is known` may stand in `done when:` as in `needs:`.
+They are worked out from the values and never claimed: finishing a way
+does not make a value known, so record the value with `observed:`.
+When a value changes, each comparison is worked out again. Work that
+was *finished* (recorded with `started` and `finished`) on a need that
+a value `is known` is put in doubt by a new value; work that rested on
+a comparison is in doubt only if the comparison no longer holds. What
+was only `observed:` is never put in doubt. See
 [Writing a domain](domain.md) for how values are declared.
 
 A thing must be declared at the top before a fact can name it. A name
