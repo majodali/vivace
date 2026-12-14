@@ -55,23 +55,29 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** the notation for events and where the
-history is kept (the proposal is in
-[domains/pex.md §8](domains/pex.md#8-events-and-the-history-proposed)).
+**Waiting on the maintainer:** two rulings on P/Ex, each with options
+and a recommendation: retries
+([domains/pex.md §9](domains/pex.md#9-retries-proposed)) and dates and
+the results that depend on them
+([§10](domains/pex.md#10-dates-and-results-that-depend-on-them-proposed)).
 
-**In progress: P/Ex iteration 2, history and state** (accepted, D11).
+**In progress: P/Ex iteration 2, history and state** (accepted D11;
+events ruled D12). Built except for what the two rulings decide.
 
-| Outcome | Validated by |
-|---|---|
-| A plan and everything that happens to it are one history of events; the plan document is read as its first events | The Tokyo plan plus a recorded history; the same state from the document and from its events |
-| Each outcome and way has a lifecycle, derived from the history | The status pinned after each event of the example |
-| An event the state does not permit is refused, in the plan's words | A way started before its needs hold; a finish with no start |
-| Readers can ask the plan questions (F2): what can start now, in what order, what an outcome waits on, what a fact holds up | The read trial's seven questions answered by commands, pinned |
-| Fact forms carry a description (F5) | `vivace domain` output, pinned |
+| Outcome | Validated by | State |
+|---|---|---|
+| What happens to a plan is a history of events, kept beside it | `examples/trip/tokyo.history`, read by every command | Done |
+| Each outcome and way has a lifecycle, derived from the history | The status pinned at several points of the Tokyo history (`test/history.t`) | Done |
+| An event that breaks the rules is reported if it can have happened and refused if it cannot | A way started before its needs held; six impossible events | Done |
+| Readers can ask the plan questions (F2): what can start now, in what order, what an outcome waits on and holds up | Five of the read trial's seven questions answered by commands, pinned | Done; the other two are in F2 |
+| Fact forms carry a description (F5) | `vivace domain` output, pinned | Done |
+| A failed way can be tried again, limited or ruled out | To be set by the ruling on §9 | Waiting |
+| The iteration is closed by an agent trial of the history: record events, read a status, decide what is next | `usability/pex-2/` | Not started; after the ruling on §9 |
 
-Open before it starts: the notation for events, and whether the
-history is a file beside the plan or one file with it. A proposal
-comes with the iteration's first slice.
+Changed from the plan: the plan document is not yet read as events. It
+is the starting state, and it becomes events in iteration 4, where a
+change to a plan first has to be one. `vivace log` is dropped, since
+the history file is the log.
 
 **Outlined after that:** P/Ex iterations 3 and 4 (validation,
 replanning). Before iteration 5, decide whether the constraints domain

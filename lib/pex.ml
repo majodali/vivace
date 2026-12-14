@@ -1,5 +1,6 @@
-(** The Planning/Execution model, over a domain. Iteration 1: a plan that can be
-    read and checked. See docs/domains/pex.md. *)
+(** The Planning/Execution model, over a domain: a plan that can be read,
+    checked and asked questions, and a history of events from which the state is
+    worked out. See docs/domains/pex.md. *)
 
 let quoted = Domain.quoted
 let lower = String.lowercase_ascii
@@ -358,7 +359,15 @@ module Make (D : Domain.S) = struct
     | Outline -> []
     | Detailed d -> d.gives @ List.concat_map effects d.steps
 
-  let check (p : plan) : report =
+  type analysis = {
+    report : report;
+    outcomes : outcome list;  (** every outcome, in the plan's order *)
+    reserve : string list;  (** outcomes that sit under a way held in reserve *)
+    edges : (string, string * string) Hashtbl.t;
+        (** what waits on what, and why *)
+  }
+
+  let analyse (p : plan) : analysis =
     let items = ref [] in
     let add sev msg = items := (sev, msg) :: !items in
     let show l = quoted (T.show l) in
@@ -435,6 +444,10 @@ module Make (D : Domain.S) = struct
         producers
       |> List.partition (fun s -> not (List.mem s.by inside))
     in
+    let makes l t =
+      if lower (T.show l) = lower t then "which is an outcome of the plan"
+      else Printf.sprintf "which %s makes true" (quoted t)
+    in
     let ways_n = ref 0 in
     (* Graph of what waits on what, for the cycle check. Each edge says
        why the first waits on the second. *)
@@ -447,9 +460,8 @@ module Make (D : Domain.S) = struct
       List.iter
         (fun t ->
           edge o.name t
-            (Printf.sprintf
-               "%s is a step of a way that needs %s, which %s makes true"
-               (quoted o.name) (show l) (quoted t)))
+            (Printf.sprintf "%s is a step of a way that needs %s, %s"
+               (quoted o.name) (show l) (makes l t)))
         targets;
       match o.how with
       | Unplanned -> ()
@@ -536,9 +548,8 @@ module Make (D : Domain.S) = struct
                           List.iter
                             (fun t ->
                               edge o.name t
-                                (Printf.sprintf
-                                   "%s needs %s, which %s makes true"
-                                   (quoted w.wname) (show l) (quoted t)))
+                                (Printf.sprintf "%s needs %s, %s"
+                                   (quoted w.wname) (show l) (makes l t)))
                             targets;
                           List.iter (inherit_edges l targets) d.steps;
                           match
@@ -738,10 +749,916 @@ module Make (D : Domain.S) = struct
                (quoted t.name) t.kind))
       p.things;
     {
-      title = Printf.sprintf "%s (%s)" p.title D.name;
-      counts = (List.length p.goals, List.length entries, !ways_n);
-      items = List.rev !items;
+      report =
+        {
+          title = Printf.sprintf "%s (%s)" p.title D.name;
+          counts = (List.length p.goals, List.length entries, !ways_n);
+          items = List.rev !items;
+        };
+      outcomes = List.map fst entries;
+      reserve =
+        List.filter_map
+          (fun ((o : outcome), chain) ->
+            if chain = [] then None else Some o.name)
+          entries;
+      edges;
     }
+
+  let check p = (analyse p).report
+
+  (* ---- Questions about a plan ------------------------------------- *)
+
+  let rec find_outcome name (os : outcome list) : outcome option =
+    List.find_map
+      (fun (o : outcome) ->
+        if lower o.name = lower name then Some o
+        else
+          match o.how with
+          | Unplanned -> None
+          | Parts ps -> find_outcome name ps
+          | Ways (ws, _) ->
+              List.find_map (fun w -> find_outcome name (steps_of w)) ws)
+      os
+
+  let all_names a = List.map (fun (o : outcome) -> o.name) a.outcomes
+
+  let no_outcome a name =
+    Error
+      (Printf.sprintf "The plan has no outcome named %s. Its outcomes are: %s."
+         (quoted name)
+         (String.concat ", " (List.map quoted (all_names a))))
+
+  (** Everything reached from [start] by [next], nearest first. *)
+  let reach next start =
+    let seen = ref [ start ] and out = ref [] in
+    let rec go frontier =
+      let found =
+        List.concat_map next frontier
+        |> List.filter (fun n ->
+            if List.mem n !seen then false
+            else (
+              seen := n :: !seen;
+              true))
+      in
+      if found <> [] then (
+        out := !out @ found;
+        go found)
+    in
+    go [ start ];
+    !out
+
+  let direct a name = List.rev (Hashtbl.find_all a.edges name)
+
+  let reverse a name =
+    List.concat_map
+      (fun n ->
+        List.filter_map
+          (fun (m, why) -> if m = name then Some (n, why) else None)
+          (direct a n))
+      (all_names a)
+
+  let relation ~heading ~none ~further edges_of (p : plan) name =
+    let a = analyse p in
+    match find_outcome name (p.goals @ p.support) with
+    | None -> no_outcome a name
+    | Some o ->
+        let b = Buffer.create 256 in
+        let first = edges_of a o.name in
+        if first = [] then Printf.bprintf b "%s %s.\n" (quoted o.name) none
+        else (
+          Printf.bprintf b "%s %s\n" (quoted o.name) heading;
+          List.iter
+            (fun (n, why) -> Printf.bprintf b "  - %s: %s\n" (quoted n) why)
+            first;
+          let rest =
+            reach (fun n -> List.map fst (edges_of a n)) o.name
+            |> List.filter (fun n -> not (List.mem_assoc n first))
+          in
+          if rest <> [] then
+            Printf.bprintf b "\n%s\n  %s\n" further
+              (String.concat ", " (List.map quoted rest)));
+        Ok (Buffer.contents b)
+
+  let waits =
+    relation ~heading:"waits on" ~none:"waits on nothing"
+      ~further:"And, through those, on" direct
+
+  let holds =
+    relation ~heading:"holds up" ~none:"holds nothing up"
+      ~further:"And, through those" reverse
+
+  (** A piece of work that someone does: an outcome with no outcomes inside its
+      expected way. *)
+  let is_leaf (o : outcome) =
+    match o.how with
+    | Unplanned -> true
+    | Parts _ -> false
+    | Ways (w :: _, _) -> steps_of w = []
+    | Ways ([], _) -> true
+
+  let work_name (o : outcome) =
+    match o.how with
+    | Ways (w :: _, _) ->
+        Printf.sprintf "%s, for %s" (quoted w.wname) (quoted o.name)
+    | _ -> Printf.sprintf "%s (no way yet)" (quoted o.name)
+
+  (** The work in stages: everything in a stage can go on at once, after the
+      stages before it. *)
+  let order ?(finished = []) (p : plan) : string =
+    let a = analyse p in
+    let b = Buffer.create 256 in
+    let placed = Hashtbl.create 32 in
+    let expected =
+      List.filter
+        (fun (o : outcome) -> not (List.mem o.name a.reserve))
+        a.outcomes
+    in
+    let free (o : outcome) =
+      List.for_all
+        (fun (m, _) -> Hashtbl.mem placed m || List.mem m a.reserve)
+        (direct a o.name)
+    in
+    let place (o : outcome) = Hashtbl.replace placed o.name () in
+    (* The wholes that the work placed so far completes. *)
+    let rec completed remaining =
+      let now, later =
+        List.partition (fun o -> (not (is_leaf o)) && free o) remaining
+      in
+      if now = [] then ([], remaining)
+      else (
+        List.iter place now;
+        let more, later = completed later in
+        (now @ more, later))
+    in
+    let completes wholes =
+      if wholes <> [] then
+        Printf.bprintf b "  which completes: %s\n"
+          (String.concat ", "
+             (List.map (fun (o : outcome) -> quoted o.name) wholes))
+    in
+    let rec stages n remaining =
+      if remaining <> [] then
+        let now, later =
+          List.partition (fun o -> is_leaf o && free o) remaining
+        in
+        if now = [] then
+          Printf.bprintf b
+            "\n\
+             These wait on each other and cannot be ordered: %s. Run `vivace \
+             check` for the reasons.\n"
+            (String.concat ", "
+               (List.map (fun (o : outcome) -> quoted o.name) later))
+        else (
+          Printf.bprintf b "\nStage %d\n" n;
+          List.iter
+            (fun o ->
+              place o;
+              Printf.bprintf b "  - %s\n" (work_name o))
+            now;
+          let wholes, later = completed later in
+          completes wholes;
+          stages (n + 1) later)
+    in
+    let expected =
+      List.filter
+        (fun (o : outcome) ->
+          if List.mem o.name finished then (
+            place o;
+            false)
+          else not (List.mem o.name a.reserve))
+        expected
+    in
+    Printf.bprintf b
+      "%s: the order the plan allows. Work in one stage can go on at the same \
+       time.\n"
+      p.title;
+    if finished <> [] then
+      Printf.bprintf b "\nAlready done: %s\n"
+        (String.concat ", " (List.map quoted finished));
+    stages 1 expected;
+    if a.reserve <> [] then
+      Printf.bprintf b
+        "\nNot placed, because they belong to ways held in reserve: %s\n"
+        (String.concat ", " (List.map quoted a.reserve));
+    Buffer.contents b
+
+  (* ---- The history ------------------------------------------------ *)
+
+  type wayref = { way : string; of_outcome : string option }
+
+  type action =
+    | Started of wayref
+    | Finished of wayref
+    | Failed of wayref
+    | Cancelled of wayref
+    | Observed of literal list
+    | Chose of wayref
+
+  type event = {
+    eline : int;
+    date : string;
+    who : string;
+    action : action;
+    enote : string option;
+  }
+
+  type history = { of_plan : string; plan_file : string; events : event list }
+
+  let is_date s =
+    String.length s = 10
+    && s.[4] = '-'
+    && s.[7] = '-'
+    && (let digits = ref true in
+        String.iteri
+          (fun i c ->
+            if i <> 4 && i <> 7 && not (c >= '0' && c <= '9') then
+              digits := false)
+          s;
+        !digits)
+    &&
+    let m = int_of_string (String.sub s 5 2)
+    and d = int_of_string (String.sub s 8 2) in
+    m >= 1 && m <= 12 && d >= 1 && d <= 31
+
+  (** [quoted_name {|"A" for "B"|}] is [Some ("A", {| for "B"|})]. *)
+  let quoted_name s =
+    let s = String.trim s in
+    if String.length s < 2 || s.[0] <> '"' then None
+    else
+      match String.index_from_opt s 1 '"' with
+      | None -> None
+      | Some j ->
+          Some
+            ( String.sub s 1 (j - 1),
+              String.sub s (j + 1) (String.length s - j - 1) )
+
+  let event_forms =
+    "`started \"WAY\"`, `finished \"WAY\"`, `failed \"WAY\"`, `cancelled \
+     \"WAY\"`, `observed: FACT, FACT`, `chose \"WAY\" for \"OUTCOME\"`"
+
+  let read_history things text : (history, (int * string) list) result =
+    let errors = ref [] in
+    let err line msg = errors := (line, msg) :: !errors in
+    let nodes =
+      try Source.parse text
+      with Source.Error (line, msg) ->
+        err line msg;
+        []
+    in
+    let title = ref None and plan_file = ref None and events = ref [] in
+    let wayref line rest =
+      match quoted_name rest with
+      | None ->
+          err line
+            "Name the way in double quotes, as it is named in the plan: \
+             `started \"Pay by card\"`.";
+          None
+      | Some (way, rest) -> (
+          let rest = String.trim rest in
+          if rest = "" then Some { way; of_outcome = None }
+          else
+            match header "for" rest with
+            | Some o -> (
+                match quoted_name o with
+                | Some (o, "") -> Some { way; of_outcome = Some o }
+                | _ ->
+                    err line
+                      "After `for`, name the outcome in double quotes and \
+                       nothing more.";
+                    None)
+            | None ->
+                err line
+                  (Printf.sprintf
+                     "I don't understand %s after the way's name. Only `for \
+                      \"OUTCOME\"` can follow it."
+                     (quoted rest));
+                None)
+    in
+    List.iter
+      (fun (n : Source.node) ->
+        match (header "history of" n.text, key n.text) with
+        | Some t, _ -> title := Some t
+        | None, Some ("plan", f) -> plan_file := Some f
+        | None, _ -> (
+            let date, rest =
+              match String.index_opt n.text ' ' with
+              | Some i ->
+                  ( String.sub n.text 0 i,
+                    String.sub n.text i (String.length n.text - i) )
+              | None -> (n.text, "")
+            in
+            if not (is_date date) then
+              err n.line
+                (Printf.sprintf
+                   "An event starts with the date it happened, as YYYY-MM-DD; \
+                    %s is not one. An event reads `2027-01-04 Ana: started \
+                    \"Ask her manager\"`."
+                   (quoted date))
+            else
+              match String.index_opt rest ':' with
+              | None ->
+                  err n.line
+                    "After the date, say who and then what, with a colon \
+                     between: `2027-01-04 Ana: started \"Ask her manager\"`."
+              | Some i -> (
+                  let who = String.trim (String.sub rest 0 i) in
+                  let what =
+                    String.trim
+                      (String.sub rest (i + 1) (String.length rest - i - 1))
+                  in
+                  if who = "" then err n.line "Say who, before the colon.";
+                  let note = ref None in
+                  List.iter
+                    (fun (c : Source.node) ->
+                      match key c.text with
+                      | Some ("note", r) -> note := Some r
+                      | _ ->
+                          err c.line
+                            "Only `note: ...` can be indented under an event.")
+                    n.children;
+                  let verb, obj =
+                    match String.index_opt what ' ' with
+                    | Some i ->
+                        ( lower (String.sub what 0 i),
+                          String.sub what i (String.length what - i) )
+                    | None -> (lower what, "")
+                  in
+                  let push action =
+                    events :=
+                      { eline = n.line; date; who; action; enote = !note }
+                      :: !events
+                  in
+                  let of_way make =
+                    Option.iter (fun w -> push (make w)) (wayref n.line obj)
+                  in
+                  match verb with
+                  | "started" -> of_way (fun w -> Started w)
+                  | "finished" -> of_way (fun w -> Finished w)
+                  | "failed" -> of_way (fun w -> Failed w)
+                  | "cancelled" | "canceled" -> of_way (fun w -> Cancelled w)
+                  | "chose" -> (
+                      match wayref n.line obj with
+                      | Some { of_outcome = None; _ } ->
+                          err n.line
+                            "Say which outcome the way is chosen for: `chose \
+                             \"WAY\" for \"OUTCOME\"`."
+                      | Some w -> push (Chose w)
+                      | None -> ())
+                  | "observed:" | "observed" ->
+                      let written =
+                        commas
+                          (let o = String.trim obj in
+                           if o <> "" && o.[0] = ':' then
+                             String.sub o 1 (String.length o - 1)
+                           else o)
+                      in
+                      let facts =
+                        List.filter_map
+                          (fun s ->
+                            match T.parse things s with
+                            | Ok l -> Some l
+                            | Error m ->
+                                err n.line m;
+                                None)
+                          written
+                      in
+                      if written = [] then
+                        err n.line
+                          "Nothing is observed here. Write `observed: FACT, \
+                           FACT`."
+                      else if facts <> [] then push (Observed facts)
+                  | _ ->
+                      err n.line
+                        (Printf.sprintf
+                           "I don't understand %s as an event. An event is one \
+                            of: %s."
+                           (quoted what) event_forms))))
+      nodes;
+    if !title = None then
+      err 1
+        "The history does not say whose it is. Start with `history of NAME`.";
+    if !plan_file = None then
+      err 1 "The history does not name its plan. Add a line `plan: FILE`.";
+    if !errors <> [] then Error (List.sort compare !errors)
+    else
+      Ok
+        {
+          of_plan = Option.get !title;
+          plan_file = Option.get !plan_file;
+          events = List.rev !events;
+        }
+
+  (* ---- The state, worked out from the plan and the history -------- *)
+
+  type provenance =
+    | Known
+    | Seen of string * string  (** who, when *)
+    | Claimed of string * string * string  (** who, when, by finishing what *)
+
+  type ending = Fin | Fail | Cancel
+
+  type attempt = {
+    began : string;
+    starter : string;
+    ended : (ending * string * string option) option;
+        (** how, when, and the remark made *)
+  }
+
+  type state = {
+    plan : plan;  (** the plan in force, after the choices made *)
+    facts : (D.fact * (bool * provenance)) list;
+    attempts : ((string * string) * attempt list) list;
+        (** by (outcome, way); the latest attempt first *)
+    broken : string list;  (** events that broke the plan's rules *)
+    as_of : string option;
+  }
+
+  let initial (p : plan) : state =
+    {
+      plan = p;
+      facts = List.map (fun (f, v) -> (f, (v, Known))) p.known;
+      attempts = [];
+      broken = [];
+      as_of = None;
+    }
+
+  let holds_in st (f, pos) =
+    match List.assoc_opt f st.facts with
+    | Some (v, _) -> v = pos
+    | None -> false
+
+  let attempts_of st key =
+    Option.value (List.assoc_opt key st.attempts) ~default:[]
+
+  (** Every way in the plan: its outcome, itself, and the needs of the ways it
+      sits inside. *)
+  let ways_of (p : plan) : (outcome * way * literal list) list =
+    let rec go outer (o : outcome) =
+      match o.how with
+      | Unplanned -> []
+      | Parts ps -> List.concat_map (go outer) ps
+      | Ways (ws, _) ->
+          List.concat_map
+            (fun w ->
+              (o, w, outer)
+              ::
+              (match w.detail with
+              | Outline -> []
+              | Detailed d -> List.concat_map (go (outer @ d.needs)) d.steps))
+            ws
+    in
+    List.concat_map (go []) (p.goals @ p.support)
+
+  let needs_of w = match w.detail with Outline -> [] | Detailed d -> d.needs
+
+  let rec promote oname wname (o : outcome) : outcome =
+    let inside = List.map (promote oname wname) in
+    match o.how with
+    | Unplanned -> o
+    | Parts ps -> { o with how = Parts (inside ps) }
+    | Ways (ws, others) ->
+        let ws =
+          List.map
+            (fun w ->
+              match w.detail with
+              | Outline -> w
+              | Detailed d ->
+                  { w with detail = Detailed { d with steps = inside d.steps } })
+            ws
+        in
+        let ws =
+          if o.name = oname then
+            let chosen, rest = List.partition (fun w -> w.wname = wname) ws in
+            chosen @ rest
+          else ws
+        in
+        { o with how = Ways (ws, others) }
+
+  let replay (p : plan) (h : history) : (state, (int * string) list) result =
+    let errors = ref [] in
+    let err line msg = errors := (line, msg) :: !errors in
+    let resolve st line (r : wayref) =
+      let named =
+        List.filter
+          (fun ((o : outcome), w, _) ->
+            lower w.wname = lower r.way
+            &&
+            match r.of_outcome with
+            | Some n -> lower n = lower o.name
+            | None -> true)
+          (ways_of st.plan)
+      in
+      match named with
+      | [ x ] -> Some x
+      | [] ->
+          err line
+            (match r.of_outcome with
+            | Some n
+              when find_outcome n (st.plan.goals @ st.plan.support) = None ->
+                Printf.sprintf "The plan has no outcome named %s." (quoted n)
+            | Some n ->
+                Printf.sprintf "%s is not a way to %s in the plan."
+                  (quoted r.way) (quoted n)
+            | None ->
+                Printf.sprintf
+                  "The plan has no way named %s. An event names a way (what \
+                   follows `by`), not an outcome."
+                  (quoted r.way));
+          None
+      | several ->
+          err line
+            (Printf.sprintf "More than one way is named %s. Say which: %s."
+               (quoted r.way)
+               (String.concat " or "
+                  (List.map
+                     (fun ((o : outcome), _, _) ->
+                       Printf.sprintf "`%s for %s`" (quoted r.way)
+                         (quoted o.name))
+                     several)));
+          None
+    in
+    let step st (e : event) =
+      (match st.as_of with
+      | Some d when e.date < d ->
+          err e.eline
+            (Printf.sprintf
+               "This event is dated %s, before the event above it (%s). Events \
+                are written in the order they happened."
+               e.date d)
+      | _ -> ());
+      let st = { st with as_of = Some e.date } in
+      let set key list st =
+        { st with attempts = (key, list) :: List.remove_assoc key st.attempts }
+      in
+      let ending verb how r =
+        match resolve st e.eline r with
+        | None -> st
+        | Some ((o : outcome), w, _) -> (
+            let key = (o.name, w.wname) in
+            match attempts_of st key with
+            | ({ ended = None; _ } as a) :: rest ->
+                let st =
+                  set key
+                    ({ a with ended = Some (how, e.date, e.enote) } :: rest)
+                    st
+                in
+                if how <> Fin then st
+                else
+                  let unfinished =
+                    List.filter
+                      (fun (s : outcome) ->
+                        match s.done_when with
+                        | Some ls -> not (List.for_all (holds_in st) ls)
+                        | None -> false)
+                      (steps_of w)
+                  in
+                  let st =
+                    if unfinished = [] then st
+                    else
+                      {
+                        st with
+                        broken =
+                          Printf.sprintf
+                            "%s: %s finished %s while its %s not done: %s."
+                            e.date e.who (quoted w.wname)
+                            (match unfinished with
+                            | [ _ ] -> "step was"
+                            | _ -> "steps were")
+                            (String.concat ", "
+                               (List.map
+                                  (fun (s : outcome) -> quoted s.name)
+                                  unfinished))
+                          :: st.broken;
+                      }
+                  in
+                  let made =
+                    Option.value o.done_when ~default:[]
+                    @
+                    match w.detail with
+                    | Outline -> []
+                    | Detailed d -> d.gives
+                  in
+                  {
+                    st with
+                    facts =
+                      List.fold_left
+                        (fun facts (f, v) ->
+                          List.remove_assoc f facts
+                          @ [ (f, (v, Claimed (e.who, e.date, w.wname))) ])
+                        st.facts made;
+                  }
+            | _ ->
+                err e.eline
+                  (Printf.sprintf
+                     "%s is not under way, so it cannot be %s. A `started` \
+                      event comes first."
+                     (quoted w.wname) verb);
+                st)
+      in
+      match e.action with
+      | Started r -> (
+          match resolve st e.eline r with
+          | None -> st
+          | Some ((o : outcome), w, outer) -> (
+              let key = (o.name, w.wname) in
+              match attempts_of st key with
+              | { ended = None; began; _ } :: _ ->
+                  err e.eline
+                    (Printf.sprintf
+                       "%s is already under way (started %s). It ends with \
+                        `finished`, `failed` or `cancelled` before it can \
+                        start again."
+                       (quoted w.wname) began);
+                  st
+              | earlier ->
+                  let missing =
+                    List.filter
+                      (fun l -> not (holds_in st l))
+                      (outer @ needs_of w)
+                  in
+                  let st =
+                    if missing = [] then st
+                    else
+                      {
+                        st with
+                        broken =
+                          Printf.sprintf
+                            "%s: %s started %s before what it needs held: %s."
+                            e.date e.who (quoted w.wname)
+                            (String.concat ", "
+                               (List.map (fun l -> quoted (T.show l)) missing))
+                          :: st.broken;
+                      }
+                  in
+                  set key
+                    ({ began = e.date; starter = e.who; ended = None }
+                    :: earlier)
+                    st))
+      | Finished r -> ending "finished" Fin r
+      | Failed r -> ending "failed" Fail r
+      | Cancelled r -> ending "cancelled" Cancel r
+      | Observed ls ->
+          {
+            st with
+            facts =
+              List.fold_left
+                (fun facts (f, v) ->
+                  List.remove_assoc f facts @ [ (f, (v, Seen (e.who, e.date))) ])
+                st.facts ls;
+          }
+      | Chose r -> (
+          match resolve st e.eline r with
+          | None -> st
+          | Some ((o : outcome), w, _) ->
+              let move = List.map (promote o.name w.wname) in
+              {
+                st with
+                plan =
+                  {
+                    st.plan with
+                    goals = move st.plan.goals;
+                    support = move st.plan.support;
+                  };
+              })
+    in
+    let st = List.fold_left step (initial p) h.events in
+    if !errors <> [] then Error (List.sort compare !errors)
+    else Ok { st with broken = List.rev st.broken }
+
+  (** The plan in force with what is now true as what it knows: what `check` and
+      the questions about order are asked of. *)
+  let plan_now (st : state) : plan =
+    { st.plan with known = List.map (fun (f, (v, _)) -> (f, v)) st.facts }
+
+  type standing =
+    | Done
+    | Under_way of string  (** a remark *)
+    | Ready of string
+    | Waiting of string
+    | Stopped of string
+    | No_way
+    | Not_started
+
+  let word = function
+    | Done -> "done"
+    | Under_way _ -> "under way"
+    | Ready _ -> "ready"
+    | Waiting _ -> "waiting"
+    | Stopped _ -> "stopped"
+    | No_way -> "no way yet"
+    | Not_started -> "not started"
+
+  let remark = function
+    | Under_way r | Ready r | Waiting r | Stopped r -> r
+    | Done | No_way | Not_started -> ""
+
+  let rec standing st outer (o : outcome) : standing =
+    let facts_hold =
+      match o.done_when with
+      | Some (_ :: _ as ls) -> List.for_all (holds_in st) ls
+      | _ -> false
+    in
+    let children_standing outer cs = List.map (standing st outer) cs in
+    let of_children what cs =
+      if cs <> [] && List.for_all (fun s -> s = Done) cs then Done
+      else if
+        List.exists (function Done | Under_way _ -> true | _ -> false) cs
+      then
+        Under_way
+          (Printf.sprintf "%d of %d %s done"
+             (List.length (List.filter (fun s -> s = Done) cs))
+             (List.length cs) what)
+      else Not_started
+    in
+    if facts_hold then Done
+    else
+      match o.how with
+      | Unplanned -> No_way
+      | Ways ([], _) -> No_way
+      | Parts ps -> (
+          match
+            (of_children "parts" (children_standing outer ps), o.done_when)
+          with
+          | Done, Some _ ->
+              Under_way "its parts are done; its facts do not all hold"
+          | s, _ -> s)
+      | Ways (w :: reserve, _) -> (
+          let others =
+            if reserve = [] then ""
+            else
+              Printf.sprintf ", or another way chosen: %s"
+                (String.concat ", "
+                   (List.map (fun w -> quoted w.wname) reserve))
+          in
+          let missing =
+            List.filter (fun l -> not (holds_in st l)) (outer @ needs_of w)
+          in
+          match attempts_of st (o.name, w.wname) with
+          | { ended = None; began; starter } :: _ ->
+              Under_way
+                (Printf.sprintf "%s, started %s by %s" (quoted w.wname) began
+                   starter)
+          | { ended = Some (Fin, on, _); _ } :: _ when o.done_when = None ->
+              ignore on;
+              Done
+          | { ended = Some (((Fail | Cancel) as how), on, note); _ } :: _ as all
+            ->
+              let times =
+                List.length
+                  (List.filter
+                     (fun a ->
+                       match a.ended with
+                       | Some (h, _, _) -> h = how
+                       | None -> false)
+                     all)
+              in
+              Stopped
+                (Printf.sprintf "%s %s on %s%s%s. It can be started again%s."
+                   (quoted w.wname)
+                   (if how = Fail then "failed" else "was cancelled")
+                   on
+                   (if times > 1 then
+                      Printf.sprintf " (the %s time)" (nth times)
+                    else "")
+                   (match note with
+                   | Some n -> Printf.sprintf ": %s" n
+                   | None -> "")
+                   others)
+          | _ ->
+              let steps = steps_of w in
+              if steps <> [] then
+                match
+                  of_children "steps"
+                    (children_standing (outer @ needs_of w) steps)
+                with
+                | Not_started when missing <> [] ->
+                    Waiting (waiting_for w missing)
+                | Done ->
+                    Under_way
+                      (Printf.sprintf
+                         "the steps of %s are done; it is not yet finished"
+                         (quoted w.wname))
+                | s -> s
+              else if missing <> [] then Waiting (waiting_for w missing)
+              else
+                Ready
+                  (Printf.sprintf "%s can start%s" (quoted w.wname)
+                     (if w.detail = Outline then
+                        " (it is only outlined, so what it needs is not known)"
+                      else "")))
+
+  and waiting_for w missing =
+    Printf.sprintf "%s needs %s" (quoted w.wname)
+      (String.concat ", " (List.map (fun l -> quoted (T.show l)) missing))
+
+  and nth n =
+    match n with 2 -> "second" | 3 -> "third" | n -> string_of_int n ^ "th"
+
+  (** The outcomes that are done, by name. *)
+  let finished (st : state) : string list =
+    let rec go outer (o : outcome) =
+      (if standing st outer o = Done then [ o.name ] else [])
+      @
+      match o.how with
+      | Parts ps -> List.concat_map (go outer) ps
+      | Ways (w :: _, _) ->
+          List.concat_map (go (outer @ needs_of w)) (steps_of w)
+      | _ -> []
+    in
+    List.concat_map (go []) (st.plan.goals @ st.plan.support)
+
+  let as_of st =
+    match st.as_of with
+    | Some d -> Printf.sprintf "as of %s, the date of the last event" d
+    | None -> "before anything has happened"
+
+  let status (st : state) : string =
+    let b = Buffer.create 512 in
+    let p = st.plan in
+    Printf.bprintf b "%s (%s), %s\n" p.title D.name (as_of st);
+    let rec show depth outer (o : outcome) =
+      let s = standing st outer o in
+      Printf.bprintf b "  %-12s%s%s\n" (word s)
+        (String.make (2 * depth) ' ')
+        o.name;
+      if remark s <> "" then
+        Printf.bprintf b "  %-12s%s  %s\n" ""
+          (String.make (2 * depth) ' ')
+          (remark s);
+      if s <> Done then
+        match o.how with
+        | Parts ps -> List.iter (show (depth + 1) outer) ps
+        | Ways (w :: _, _) ->
+            List.iter (show (depth + 1) (outer @ needs_of w)) (steps_of w)
+        | _ -> ()
+    in
+    Printf.bprintf b "\nGoals\n";
+    List.iter (show 0 []) p.goals;
+    if p.support <> [] then (
+      Printf.bprintf b "\nOutcomes\n";
+      List.iter (show 0 []) p.support);
+    if st.facts <> [] then (
+      Printf.bprintf b "\nFacts\n";
+      List.iter
+        (fun (f, (v, how)) ->
+          Printf.bprintf b "  %s: %s\n"
+            (T.show (f, v))
+            (match how with
+            | Known -> "known from the plan"
+            | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
+            | Claimed (who, on, way) ->
+                Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on))
+        st.facts);
+    if st.broken <> [] then (
+      Printf.bprintf b "\nProblems in what happened (%d)\n"
+        (List.length st.broken);
+      List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.broken);
+    Buffer.contents b
+
+  let next (st : state) : string =
+    let b = Buffer.create 256 in
+    let ready = ref []
+    and going = ref []
+    and stopped = ref []
+    and open_ = ref [] in
+    let rec visit outer (o : outcome) =
+      let s = standing st outer o in
+      (match s with
+      | Ready r when is_leaf o -> ready := (o, r) :: !ready
+      | Under_way r when is_leaf o -> going := (o, r) :: !going
+      | Stopped r -> stopped := (o, r) :: !stopped
+      | No_way -> open_ := (o, "") :: !open_
+      | _ -> ());
+      if s <> Done then
+        match o.how with
+        | Parts ps -> List.iter (visit outer) ps
+        | Ways (w :: _, _) ->
+            List.iter (visit (outer @ needs_of w)) (steps_of w)
+        | _ -> ()
+    in
+    List.iter (visit []) (st.plan.goals @ st.plan.support);
+    Printf.bprintf b "%s (%s), %s\n" st.plan.title D.name (as_of st);
+    let section heading list line =
+      if list <> [] then (
+        Printf.bprintf b "\n%s\n" heading;
+        List.iter
+          (fun ((o : outcome), r) -> Printf.bprintf b "  - %s\n" (line o r))
+          (List.rev list))
+    in
+    section "Can start now" !ready (fun o _ -> work_name o);
+    section "Under way" !going (fun o r ->
+        Printf.sprintf "%s, for %s" r (quoted o.name));
+    section "Needs a decision" !stopped (fun o r ->
+        Printf.sprintf "%s: %s" (quoted o.name) r);
+    section "Needs a way" !open_ (fun o _ -> quoted o.name);
+    if !ready = [] && !going = [] && !stopped = [] && !open_ = [] then
+      Printf.bprintf b "\n%s\n"
+        (if List.for_all (fun o -> standing st [] o = Done) st.plan.goals then
+           "Nothing: every goal is done."
+         else
+           "Nothing can start, and nothing is under way. Run `vivace status` \
+            to see what each outcome waits for.");
+    Buffer.contents b
 end
 
 (* ---- Presenting ----------------------------------------------------- *)

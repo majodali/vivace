@@ -44,6 +44,14 @@ dune exec vivace -- check examples/trip/tokyo.plan
 ```
 
 ```bash
+dune exec vivace -- status examples/trip/tokyo.history
+```
+
+```bash
+dune exec vivace -- next examples/trip/tokyo.history
+```
+
+```bash
 dune exec vivace -- domain trip
 ```
 
@@ -51,8 +59,10 @@ The notation is described in [docs/reference/pex.md](docs/reference/pex.md).
 
 ## Status
 
-The Planning/Execution model's first two iterations are built: two
-subject domains, and plans over them that can be read and checked.
+Of the Planning/Execution model, built so far: two subject domains;
+plans over them that can be read and checked; and a history of what
+happened, from which where everything stands is worked out. Retries
+and dates are waiting on rulings.
 [docs/plan.md](docs/plan.md) says what is next.
 
 ## License

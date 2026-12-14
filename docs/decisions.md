@@ -134,3 +134,31 @@ Iterations 0 and 1 of [domains/pex.md](domains/pex.md) are accepted.
    maintainer's question and open to their correction.*
 
 Iteration 2 of P/Ex is accepted as outlined in [plan.md](plan.md).
+
+## D12. Events and the history (2026-12-14)
+
+The three recommendations of
+[domains/pex.md §8](domains/pex.md#8-events-and-the-history-as-ruled)
+are accepted.
+
+1. **Where the history is kept.** In a file of its own beside the
+   plan, which names the plan. The direction is the history alone:
+   from iteration 4 a change to the plan is an event too, worked out
+   by comparing the edited document with what the history says.
+2. **An event that breaks the plan's rules.** If it can have happened
+   (a way started before its needs held), it is recorded and reported
+   as a problem. If it cannot have happened (a finish with no start, a
+   way the plan does not have, time running backwards), the history is
+   refused.
+3. **What finishing a way establishes.** Its outcome's facts become
+   *claimed*. Claimed facts count for what may start next, and are
+   shown as claimed until validated (iteration 3).
+
+Raised by the maintainer with this ruling and **not yet decided**: how
+retries work and how a retriable failure is entered
+([§9](domains/pex.md#9-retries-proposed)); how results that depend on
+dates are recorded
+([§10](domains/pex.md#10-dates-and-results-that-depend-on-them-proposed)).
+Each has options and a recommendation. Until they are ruled, the build
+does the least that takes no side it cannot leave: a failure ends an
+attempt, and the way may be started again.

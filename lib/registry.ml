@@ -1,10 +1,26 @@
 (** The domains this build knows, and the commands that work on any of them. *)
 
+type question =
+  | Check
+  | Status
+  | Next
+  | Order
+  | Waits of string
+  | Holds of string
+
+let unreadable what errors =
+  ( 2,
+    Printf.sprintf "The %s could not be read (%s).\n\n%s" what
+      (Pex.plural (List.length errors) "error" "errors")
+      (String.concat ""
+         (List.map (fun (l, m) -> Printf.sprintf "  line %d: %s\n" l m) errors))
+  )
+
 module type RUNNER = sig
   val name : string
   val summary : string
   val describe : unit -> string
-  val check : string -> (Pex.report, (int * string) list) result
+  val answer : question -> plan:string -> history:string option -> int * string
 end
 
 let runner (module D : Domain.S) : (module RUNNER) =
@@ -14,7 +30,43 @@ let runner (module D : Domain.S) : (module RUNNER) =
     let name = D.name
     let summary = D.summary
     let describe = P.T.describe
-    let check text = Result.map P.check (P.read text)
+
+    let answer q ~plan ~history =
+      match P.read plan with
+      | Error errors -> unreadable "plan" errors
+      | Ok p -> (
+          let state =
+            match history with
+            | None -> Ok (P.initial p)
+            | Some text ->
+                Result.bind (P.read_history p.things text) (P.replay p)
+          in
+          match state with
+          | Error errors -> unreadable "history" errors
+          | Ok st -> (
+              (* With a history, questions are asked of the plan in force
+                 and of what is now true. *)
+              let now = if history = None then p else P.plan_now st in
+              let said = function
+                | Ok text -> (0, text)
+                | Error m -> (2, m ^ "\n")
+              in
+              match q with
+              | Check ->
+                  let r = P.check now in
+                  let r =
+                    {
+                      r with
+                      items =
+                        List.map (fun m -> (Pex.Problem, m)) st.broken @ r.items;
+                    }
+                  in
+                  ((if Pex.has_problems r then 1 else 0), Pex.render r)
+              | Status -> ((if st.broken = [] then 0 else 1), P.status st)
+              | Next -> (0, P.next st)
+              | Order -> (0, P.order ~finished:(P.finished st) now)
+              | Waits name -> said (P.waits now name)
+              | Holds name -> said (P.holds now name)))
   end)
 
 let domains : (module RUNNER) list =
@@ -28,43 +80,65 @@ let find name =
 
 let names () = List.map (fun (module R : RUNNER) -> R.name) domains
 
-(** The domain a plan's text names on its `domain:` line. *)
-let domain_of text =
+let starts_with prefix line =
+  let n = String.length prefix in
+  String.length line > n
+  && String.lowercase_ascii (String.sub line 0 n) = prefix
+
+let line_after prefix text =
   String.split_on_char '\n' text
   |> List.find_map (fun line ->
       let line = String.trim (Source.strip_comment line) in
-      if
-        String.length line > 7
-        && String.lowercase_ascii (String.sub line 0 7) = "domain:"
-      then Some (String.trim (String.sub line 7 (String.length line - 7)))
+      if starts_with prefix line then
+        let n = String.length prefix in
+        Some (String.trim (String.sub line n (String.length line - n)))
       else None)
 
-(** Check a plan's text. The exit code is 0 when the plan is sound, 1 when it
-    has problems, 2 when it could not be read. *)
-let check_text text : int * string =
-  match domain_of text with
-  | None ->
-      ( 2,
-        Printf.sprintf
-          "The plan does not say what it is about. Add a line `domain: NAME`; \
-           the domains are: %s.\n"
-          (String.concat ", " (names ())) )
-  | Some d -> (
-      match find d with
-      | None ->
-          ( 2,
-            Printf.sprintf
-              "There is no domain named \"%s\". The domains are: %s.\n" d
-              (String.concat ", " (names ())) )
-      | Some (module R) -> (
-          match R.check text with
-          | Ok report ->
-              ((if Pex.has_problems report then 1 else 0), Pex.render report)
-          | Error errors ->
+(** Answer a question about the plan or the history in a file. A history names
+    its plan, which is read from beside it. The exit code is 0 when all is well,
+    1 when there are problems, 2 when something could not be read. *)
+let run ~(read_file : string -> (string, string) result) q path : int * string =
+  match read_file path with
+  | Error m -> (2, m ^ "\n")
+  | Ok text -> (
+      let loaded =
+        if line_after "history of " text = None then Ok (text, None)
+        else
+          match line_after "plan:" text with
+          | None ->
+              Error
+                "The history does not name its plan. Add a line `plan: FILE`."
+          | Some file -> (
+              let file =
+                if Filename.is_relative file then
+                  Filename.concat (Filename.dirname path) file
+                else file
+              in
+              match read_file file with
+              | Ok plan -> Ok (plan, Some text)
+              | Error m ->
+                  Error
+                    (Printf.sprintf
+                       "The history names the plan %s, which could not be \
+                        opened: %s"
+                       file m))
+      in
+      match loaded with
+      | Error m -> (2, m ^ "\n")
+      | Ok (plan, history) -> (
+          match line_after "domain:" plan with
+          | None ->
               ( 2,
-                Printf.sprintf "The plan could not be read (%s).\n\n%s"
-                  (Pex.plural (List.length errors) "error" "errors")
-                  (String.concat ""
-                     (List.map
-                        (fun (l, m) -> Printf.sprintf "  line %d: %s\n" l m)
-                        errors)) )))
+                Printf.sprintf
+                  "The plan does not say what it is about. Add a line `domain: \
+                   NAME`; the domains are: %s.\n"
+                  (String.concat ", " (names ())) )
+          | Some d -> (
+              match find d with
+              | None ->
+                  ( 2,
+                    Printf.sprintf
+                      "There is no domain named \"%s\". The domains are: %s.\n"
+                      d
+                      (String.concat ", " (names ())) )
+              | Some (module R) -> R.answer q ~plan ~history)))

@@ -30,6 +30,7 @@ listed here until a model replaces it.
 |---|---|---|
 | H1 | Each domain's facts are an OCaml type, and each form of fact is written out again as two phrases, a constructor and a destructor (`lib/trip.ml`, `lib/website.ml`). The two domains differ only in this data | The kinds of thing; each form of fact with its slots and their kinds; the phrase that states it and the phrase that denies it |
 | H2 | A plan's notation is read by hand-written code that knows each key and where it may appear, and repeats that knowledge in its error messages (`lib/pex.ml`, `read`) | The elements of the plan model, which may sit inside which, and the key that writes each |
+| H4 | Where an outcome stands and what each event does are OCaml functions (`lib/pex.ml`, `standing` and `replay`), and the words for each state are strings beside them | The states an element can be in, what moves it between them, and what each kind of event changes |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 
 ## Entries
@@ -64,7 +65,9 @@ it.
 *Consequence for Allegro.* Bears on "A tool reads a phase's result and
 adds no analysis of its own": the result of checking must hold the
 derived relations (what waits on what), not only verdicts.
-*Status.* Open; planned for iteration 2.
+*Status.* Acted on in iteration 2: `next`, `order`, `waits` and
+`holds`. Still unanswered by a command: what follows if a way proves
+unsuitable (iteration 4), and what a person's absence holds up (F3).
 
 ### F3. Who does the work has no place in the model
 
@@ -103,7 +106,8 @@ should be able to state.
 *Consequence for Allegro.* Supports "A system is described in the
 language of its domain, and that language grows with the
 understanding".
-*Status.* Open; descriptions are cheap and can come with iteration 2.
+*Status.* Descriptions are built (the `about` of a fact form). Relations
+between facts are open.
 
 ### F6. The same phrase template works in two domains with no shared code about either
 
@@ -132,3 +136,53 @@ learnt from messages that list what may be written at that place.
 *Consequence for Allegro.* Agrees with the planning loop's own
 finding, that the loops converged from the refusal text alone.
 *Status.* Acted on (the messages were completed in this commit).
+
+### F8. Deriving state from facts made retries and corrections cost nothing
+
+*Found.* An outcome is done when its facts hold, not when a way is
+marked finished. Three behaviours then needed no code of their own: a
+fact observed to be true finishes an outcome nobody worked on; a later
+observation corrects an earlier claim; a second attempt at a way
+repeats only the steps whose facts do not hold.
+*Evidence.* `test/history.t`, the cases "What is observed is true from
+then on" and "He tries again"; no branch in `lib/pex.ml` for any of
+the three.
+*Consequence for Vivace.* Keep bookkeeping about ways (attempts, who,
+when) apart from truth about the world (facts), and derive the first
+kind of state from the second wherever possible.
+*Consequence for Allegro.* Supports "A change to a model is a mapping
+from the old one" read as: the stored thing is the changes, and every
+standing is a question asked of them.
+*Status.* Recorded.
+
+### F9. Which additions kept old texts valid, and which did not
+
+*Found.* D10 asks what makes a notation grow without breaking what was
+written. Iteration 2 gives a first sample. Kept every earlier text
+valid: a new kind of document that points at the old one (the
+history); new commands over the same model. Broke something: a new
+required field on a fact form (`about`), which touched every form of
+both domains, in host code; and two improved messages, which changed
+pinned output.
+*Evidence.* The diff of iteration 2: no line of either example plan
+changed; `lib/trip.ml` and `lib/website.ml` changed on every form.
+*Consequence for Vivace.* A new concern is cheapest as a new document
+or a new optional key. A new required property of an existing element
+needs a default or it is a rework; a model of the domain (H1) would
+have to say which properties may be absent.
+*Consequence for Allegro.* Bears on how a language "grows with the
+understanding": growth by addition is free only for what is optional.
+*Status.* Recorded; to be added to at each iteration.
+
+### F10. Constraints over dates and amounts need facts with values
+
+*Found.* Working through the maintainer's question on date-dependent
+constraints: the inputs such constraints need ("the passport expires
+on 2029-03-01", "the fee is 95") cannot be stated. A fact is true,
+false or unknown.
+*Evidence.* [domains/pex.md §10](domains/pex.md#10-dates-and-results-that-depend-on-them-proposed).
+*Consequence for Vivace.* Facts need values before iteration 5. That
+is the first real dependence of P/Ex on the data model domain, and
+argues for interleaving a first iteration of it before constraints.
+*Consequence for Allegro.* None yet.
+*Status.* Open; to be placed when iteration 5 is planned.

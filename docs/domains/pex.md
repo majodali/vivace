@@ -177,11 +177,25 @@ their variants pinned in `test/trip.t` and `test/website.t`; the trial
 in `usability/pex-1/`. A plan is still a document here: iteration 2
 reads it as the first events of a history (question 2).
 
-**Iteration 2. History and state.** Events, the history as the stored
-form, state derived from it, lifecycles; `vivace status`, `vivace next`
-and `vivace log`; the check *consistent* for events.
+**Iteration 2. History and state.** *(built, less what §9 and §10
+leave open)* Events, the history as the stored form, state derived
+from it, lifecycles; `vivace status` and `vivace next`; questions of a
+plan (`order`, `waits`, `holds`); the check *consistent* for events.
 Validated by: a trip taken through a recorded history, with the status
-pinned after each event; an event the state does not permit, refused.
+pinned at several points of it; an event the state does not permit,
+refused or reported (D12).
+
+As built: `examples/trip/tokyo.history` and the variants pinned in
+`test/history.t`. Every command takes a plan or a history; given a
+history it answers for the plan in force after the events, with what
+is now true as what the plan knows. A fact is *known* (from the plan),
+*observed* or *claimed*, and the status says which, by whom and when.
+An outcome is done when its facts hold, however that came about; so a
+fact observed to be true finishes an outcome nobody worked on, and a
+way tried again repeats only the steps whose facts do not hold. Not
+built: `vivace log`, since the history file is the log; and the plan
+document as events, which moves to iteration 4, where a change to a
+plan first has to be an event.
 
 **Iteration 3. Validation.** Formal and ad hoc validations; observed
 facts; the difference between claimed and achieved shown in every
@@ -231,9 +245,10 @@ Ruled 2026-12-14 (D10).
 | 4 | Which domain first | Trip and Website, both inside iteration 1 |
 | 5 | When notation arrives | Iteration 1. It is extended in every iteration and sometimes reworked, and earlier tests change with it. How to design a notation in increments so that old texts stay valid is itself something to learn |
 
-## 8. Events and the history: proposed
+## 8. Events and the history: as ruled
 
-For iteration 2. Three questions, each with a recommendation.
+For iteration 2. Three questions; every recommendation was accepted
+(D12).
 
 **What a history looks like.** One event to a line: when, who, what.
 A remark may be indented beneath it.
@@ -262,3 +277,77 @@ is not.
 | 1 | **Where the history is kept** | (a) A file of its own beside the plan, which names the plan. (b) One file: the plan, then its history. (c) The history only, the plan document being generated from it | **(a) now, toward (c).** The plan document is read as the first events. From iteration 4 a change to the plan is an event too, worked out by comparing the edited document with what the history says, so authors go on editing a document and never write "add" events by hand |
 | 2 | **An event that breaks the plan's rules** | (a) Refused: the history cannot be read. (b) Recorded and reported as a problem. | **(b) for what can really happen**, such as a way started before its needs held: the history records what happened, and the state reports it. **(a) only for what cannot have happened**: a finish with no start, a way the plan does not have, time running backwards |
 | 3 | **What finishing a way establishes** | (a) Its outcome's facts become true. (b) They become *claimed*; they count for what may start next, and are shown as claimed until validated (iteration 3) | **(b).** It is the distinction of vision commitment 5, and costs nothing before iteration 3 except the word |
+
+## 9. Retries: proposed
+
+The maintainer's question: Ben failed "Renew by post". Does the way
+allow another try, and how is a failure that can be retried entered?
+
+**What is built, pending this ruling.** A `failed` or `cancelled`
+event ends an *attempt*, not the way. The way may be `started` again,
+which is a second attempt; attempts are counted by the reader and
+never written. The outcome then stands as *stopped* and `vivace next`
+lists it under "Needs a decision", with both exits: start it again, or
+choose a reserve way.
+
+```
+2027-01-06 Ben: started "Renew by post"
+2027-01-20 Ben: failed "Renew by post"
+  note: the form came back, photo rejected
+2027-01-22 Ben: started "Renew by post"
+```
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| R1 | **May a failed way be tried again?** | (a) Never: failure closes the way, and another try is another way in the plan. (b) Always, unless something says otherwise. (c) Only where the plan says the way can be retried | **(b).** Whether a failure is final is mostly learned when it happens (a rejected photo; a refused application), not when the plan is written. (a) fills plans with copies of ways; (c) makes authors predict failures |
+| R2 | **How a failure that can be retried is entered** | (a) `failed`, then later `started`: nothing more. (b) A `retried` event. (c) The failure carries its verdict: `failed` or `failed for good` | **(a), with one new event: `ruled out "WAY"`**, with a note saying why. It closes the way, and may stand with no attempt at all (the office has shut). A separate event because the verdict often comes later than the failure, and from someone else |
+| R3 | **A limit in the plan** | (a) None. (b) A key on a way: `tries: 2` | **(b).** A limit is policy or cost known in advance (an exam may be sat three times). A try beyond it can still happen, so by D12 it is recorded and reported as a problem. When the last try allowed fails, the way is ruled out without anyone saying so |
+| R4 | **What a failed attempt leaves** | (a) Nothing. (b) Whatever its steps finished | **(b), by the rule already built:** facts claimed by finished steps stay; the failed way claims nothing; anything the failure changed is entered as `observed:`. A new attempt repeats only the steps whose facts do not hold |
+| R5 | **`cancelled` beside `failed`** | (a) One event. (b) Two | **(b).** Cancelled is stopped by choice, failed is tried and did not work. Both end an attempt; only failures count against `tries:` |
+
+A way that is ruled out, when it was the expected one, leaves its
+outcome needing a decision among the reserve ways; with none left the
+outcome is open again, and `check` reports it as it reports any outcome
+without a way.
+
+## 10. Dates, and results that depend on them: proposed
+
+The maintainer's question: a way may have constraints that depend on
+the date, which cannot be rebuilt from the log unless the entry's date
+counts as the date of the action. How are constraint results recorded?
+
+**The rule proposed.** The state is worked out from the plan and the
+history and from nothing else. No command reads the clock, and nothing
+that can be worked out again is stored. What the history cannot
+supply, because it depends on the world at the time, enters the
+history as an event.
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| T1 | **What the date on an event means** | (a) When it happened, written by whoever records it. (b) When it was entered, stamped by the tool. (c) Both, the second written only when they differ | **(a) now; (c) when it is first needed.** The date is the action's date, as the maintainer suggests, and it is written, not stamped, so an entry made late still carries the day of the action. The cost of (a) alone: a late entry is put in at its place, so the file is not append-only, and it cannot be asked what was known when a choice was made. Replanning (iteration 4) is likely to need that, and (c) adds it without changing any line already written |
+| T2 | **What "now" is** | (a) The clock. (b) The date of the last event, unless a date is given | **(b).** Whether three weeks of processing still fit before the flight depends on today. A command takes `--as-of DATE` and otherwise uses the last event's date; either way the report's first line says which. Built so far: the first line |
+| T3 | **How a constraint's result is recorded** | (a) Every result is stored when its event is entered. (b) No result is stored: every input is a fact. (c) By what the result depends on, as below | **(c)** |
+
+T3 (c), by what a result depends on:
+
+| The result depends on | For example | What is recorded |
+|---|---|---|
+| The plan, and the facts, order and dates in the history | "Posted at least three weeks before the flight"; "nothing is paid before the dates are agreed" | Nothing. It is worked out at every reading, under the rules in force on the event's date; a change of rule is itself an event from iteration 4 |
+| The world at the time, in a form a fact can state | The fee that day; the passport's expiry date; whether the office was open | The *input*, as an observation with its date. The result is worked out from it |
+| A judgement | "Safe to go ahead"; a lawyer's opinion; a policy sign-off | The *verdict*, as an event with its author, date and reason. This is the ad hoc validation of iteration 3, applied to a constraint |
+
+Every result in a report says which of the three it is: worked out,
+worked out from what X observed, or judged by X on a date. A recorded
+verdict that disagrees with a result that can be worked out is a
+problem.
+
+The costs of the other two. (a) keeps an audit trail that no change of
+rule can disturb, and creates two sources of truth: a stored result
+goes stale when a late entry or a corrected fact arrives. (b) is the
+simplest model and demands that every judgement be made formal before
+it can be recorded.
+
+What (c) needs that the model lacks: facts with values. A fact today
+is true, false or unknown; "the passport expires on 2029-03-01" and
+"the fee is 95" are not sayable. They arrive with constraints
+(iteration 5) and lean on the data model domain (finding F10).

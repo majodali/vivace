@@ -1,0 +1,353 @@
+A history names its plan, and every command answers for the plan as it
+stands after the events.
+
+  $ cp ../examples/trip/tokyo.plan ../examples/trip/tokyo.history .
+  $ vivace status tokyo.history
+  Two weeks in Tokyo (trip), as of 2027-01-21, the date of the last event
+  
+  Goals
+    waiting     Both arrive in Tokyo
+                  "Fly and take the train" needs "Flight out is paid for", "Ana has packed", "Ben has packed", "Ben has a valid passport", "Hotel in Shinjuku is reserved"
+  
+  Outcomes
+    under way   Everything is ready to leave
+                  2 of 8 parts done
+    under way     The plan is settled
+                    1 of 2 parts done
+    done            Dates fixed
+    ready           Itinerary fixed
+                      "Draft and review together" can start
+    done          Ana has leave from work
+    done          Ben has leave from work
+    ready         Ben has a valid passport
+                    "Renew in person" can start (it is only outlined, so what it needs is not known)
+    waiting       Travel is booked
+                    "Book direct with the airline" needs "Ben has a valid passport"
+    waiting         Seats held
+                      "Reserve on the airline site" needs "Ben has a valid passport"
+    waiting         Flights paid
+                      "Pay by card" needs "Ben has a valid passport", "Flight out is booked", "Flight home is booked"
+    under way     Somewhere to stay
+                    "Reserve with free cancellation", started 2027-01-11 by Ana
+    waiting       Both are insured
+                    "Buy a joint policy" needs "Flight out is booked", "Flight home is booked"
+    waiting       Bags are packed
+                    "Pack the night before" needs "the itinerary is agreed"
+  
+  Facts
+    Ana has a valid passport: known from the plan
+    Ben has no valid passport: known from the plan
+    Ana has leave from work: claimed: Ana finished "Ask her manager", 2027-01-06
+    Ben has leave from work: claimed: Ben finished "Ask his manager", 2027-01-08
+    the dates are agreed: claimed: Ana finished "Agree dates around work", 2027-01-10
+  $ vivace next tokyo.history
+  Two weeks in Tokyo (trip), as of 2027-01-21, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+    - "Renew in person", for "Ben has a valid passport"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
+  $ vivace order tokyo.history
+  Two weeks in Tokyo: the order the plan allows. Work in one stage can go on at the same time.
+  
+  Already done: "Dates fixed", "Ana has leave from work", "Ben has leave from work"
+  
+  Stage 1
+    - "Draft and review together", for "Itinerary fixed"
+    - "Renew in person", for "Ben has a valid passport"
+    - "Reserve with free cancellation", for "Somewhere to stay"
+    which completes: "The plan is settled"
+  
+  Stage 2
+    - "Reserve on the airline site", for "Seats held"
+    - "Pack the night before", for "Bags are packed"
+  
+  Stage 3
+    - "Pay by card", for "Flights paid"
+    - "Buy a joint policy", for "Both are insured"
+    which completes: "Travel is booked", "Everything is ready to leave"
+  
+  Stage 4
+    - "Fly and take the train", for "Both arrive in Tokyo"
+  $ vivace check tokyo.history
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
+  
+  Still open (1)
+    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 47]
+  
+  Alternatives not detailed (2)
+    - "Ben has a valid passport": other ways are said to exist and are not described.
+    - "Use a travel agent" (another way to "Travel is booked") is only outlined.
+  
+  Sound so far: 1 thing is still open.
+
+A way that failed can be started again, or another chosen. Before Ben
+chooses, his passport needs a decision.
+
+  $ sed '$d' tokyo.history > failed.history
+  $ vivace next failed.history
+  Two weeks in Tokyo (trip), as of 2027-01-20, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
+  
+  Needs a decision
+    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again, or another way chosen: "Renew in person".
+  $ vivace status failed.history | grep -A1 stopped
+    stopped       Ben has a valid passport
+                    "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again, or another way chosen: "Renew in person".
+
+He tries again, and fails again.
+
+  $ cat >> failed.history <<END
+  > 2027-01-22 Ben: started "Renew by post"
+  > 2027-01-30 Ben: failed "Renew by post"
+  > END
+  $ vivace status failed.history | grep -A1 stopped
+    stopped       Ben has a valid passport
+                    "Renew by post" failed on 2027-01-30 (the second time). It can be started again, or another way chosen: "Renew in person".
+
+What is observed is true from then on, whoever finished what.
+
+  $ cat > seen.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-05 Ben: observed: Ben has a valid passport, the dates are agreed
+  >   note: the old passport runs to 2029 after all
+  > END
+  $ vivace next seen.history
+  Two weeks in Tokyo (trip), as of 2027-01-05, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+    - "Ask her manager", for "Ana has leave from work"
+    - "Ask his manager", for "Ben has leave from work"
+    - "Reserve on the airline site", for "Seats held"
+    - "Reserve with free cancellation", for "Somewhere to stay"
+
+An event that breaks the plan's rules, and can have happened, is recorded
+and reported.
+
+  $ cat > early.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-05 Ana: started "Reserve with free cancellation"
+  > 2027-01-06 Ana: finished "Reserve with free cancellation"
+  > END
+  $ vivace status early.history | sed -n '/^Facts/,$p'
+  Facts
+    Ana has a valid passport: known from the plan
+    Ben has no valid passport: known from the plan
+    Hotel in Shinjuku is reserved: claimed: Ana finished "Reserve with free cancellation", 2027-01-06
+  
+  Problems in what happened (1)
+    - 2027-01-05: Ana started "Reserve with free cancellation" before what it needs held: "the dates are agreed".
+  $ vivace check early.history | head -4
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
+  
+  Problems (1)
+    - 2027-01-05: Ana started "Reserve with free cancellation" before what it needs held: "the dates are agreed".
+
+An event that cannot have happened is refused.
+
+  $ cat > impossible.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-05 Ana: started "Ask her manager"
+  > 2027-01-06 Ana: started "Ask her manager"
+  > 2027-01-06 Ben: finished "Ask his manager"
+  > 2027-01-04 Ben: started "Ask his manager"
+  > 2027-01-07 Ben: started "Ask the manager"
+  > 2027-01-07 Ben: started "Ben has leave from work"
+  > 2027-01-07 Ben: chose "Renew in person" for "Bags are packed"
+  > END
+  $ vivace status impossible.history
+  The history could not be read (6 errors).
+  
+    line 5: "Ask her manager" is already under way (started 2027-01-05). It ends with `finished`, `failed` or `cancelled` before it can start again.
+    line 6: "Ask his manager" is not under way, so it cannot be finished. A `started` event comes first.
+    line 7: This event is dated 2027-01-04, before the event above it (2027-01-06). Events are written in the order they happened.
+    line 8: The plan has no way named "Ask the manager". An event names a way (what follows `by`), not an outcome.
+    line 9: The plan has no way named "Ben has leave from work". An event names a way (what follows `by`), not an outcome.
+    line 10: "Renew in person" is not a way to "Bags are packed" in the plan.
+  [2]
+
+A history that cannot be read says where.
+
+  $ cat > unread.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-05 Ana: begun "Ask her manager"
+  > 2027-01-05 Ana: observed: Ben has a passport
+  > 2027-01-05 Ana: chose "Renew in person"
+  > Ana started something
+  > 2027-01-05 Ana: started Ask her manager
+  >   because: she was in
+  > END
+  $ vivace status unread.history
+  The history could not be read (6 errors).
+  
+    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`.
+    line 5: The trip domain has no fact like "Ben has a passport". Closest: {traveller} has a valid passport; {traveller} has no valid passport. Run `vivace domain trip` to see every fact it has.
+    line 6: Say which outcome the way is chosen for: `chose "WAY" for "OUTCOME"`.
+    line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
+    line 8: Name the way in double quotes, as it is named in the plan: `started "Pay by card"`.
+    line 9: Only `note: ...` can be indented under an event.
+  [2]
+  $ cat > lost.history <<END
+  > history of Two weeks in Tokyo
+  > plan: kyoto.plan
+  > END
+  $ vivace status lost.history
+  The history names the plan ./kyoto.plan, which could not be opened: ./kyoto.plan: No such file or directory
+  [2]
+
+Questions of a plan: what an outcome waits on, what it holds up, the
+order, and what can start. They take a plan or a history.
+
+  $ vivace order tokyo.plan
+  Two weeks in Tokyo: the order the plan allows. Work in one stage can go on at the same time.
+  
+  Stage 1
+    - "Ask her manager", for "Ana has leave from work"
+    - "Ask his manager", for "Ben has leave from work"
+    - "Renew by post", for "Ben has a valid passport"
+  
+  Stage 2
+    - "Agree dates around work", for "Dates fixed"
+  
+  Stage 3
+    - "Draft and review together", for "Itinerary fixed"
+    - "Reserve on the airline site", for "Seats held"
+    - "Reserve with free cancellation", for "Somewhere to stay"
+    which completes: "The plan is settled"
+  
+  Stage 4
+    - "Pay by card", for "Flights paid"
+    - "Buy a joint policy", for "Both are insured"
+    - "Pack the night before", for "Bags are packed"
+    which completes: "Travel is booked", "Everything is ready to leave"
+  
+  Stage 5
+    - "Fly and take the train", for "Both arrive in Tokyo"
+  $ vivace next tokyo.plan
+  Two weeks in Tokyo (trip), before anything has happened
+  
+  Can start now
+    - "Ask her manager", for "Ana has leave from work"
+    - "Ask his manager", for "Ben has leave from work"
+    - "Renew by post", for "Ben has a valid passport"
+  $ vivace waits tokyo.plan "Travel is booked"
+  "Travel is booked" waits on
+    - "Seats held": "Travel is booked" includes "Seats held"
+    - "Flights paid": "Travel is booked" includes "Flights paid"
+    - "Dates fixed": "Book direct with the airline" needs "the dates are agreed", which "Dates fixed" makes true
+    - "Ben has a valid passport": "Book direct with the airline" needs "Ben has a valid passport", which is an outcome of the plan
+  
+  And, through those, on
+    "Ana has leave from work", "Ben has leave from work"
+  $ vivace holds tokyo.plan "Dates fixed"
+  "Dates fixed" holds up
+    - "The plan is settled": "The plan is settled" includes "Dates fixed"
+    - "Itinerary fixed": "Draft and review together" needs "the dates are agreed", which "Dates fixed" makes true
+    - "Travel is booked": "Book direct with the airline" needs "the dates are agreed", which "Dates fixed" makes true
+    - "Seats held": "Seats held" is a step of a way that needs "the dates are agreed", which "Dates fixed" makes true
+    - "Flights paid": "Flights paid" is a step of a way that needs "the dates are agreed", which "Dates fixed" makes true
+    - "Somewhere to stay": "Reserve with free cancellation" needs "the dates are agreed", which "Dates fixed" makes true
+  
+  And, through those
+    "Everything is ready to leave", "Bags are packed", "Both are insured", "Both arrive in Tokyo"
+  $ vivace waits tokyo.plan "Ana has leave from work"
+  "Ana has leave from work" waits on nothing.
+  $ vivace holds tokyo.history "Ben has a valid passport"
+  "Ben has a valid passport" holds up
+    - "Both arrive in Tokyo": "Fly and take the train" needs "Ben has a valid passport", which is an outcome of the plan
+    - "Everything is ready to leave": "Everything is ready to leave" includes "Ben has a valid passport"
+    - "Travel is booked": "Book direct with the airline" needs "Ben has a valid passport", which is an outcome of the plan
+    - "Seats held": "Seats held" is a step of a way that needs "Ben has a valid passport", which is an outcome of the plan
+    - "Flights paid": "Flights paid" is a step of a way that needs "Ben has a valid passport", which is an outcome of the plan
+  
+  And, through those
+    "Both are insured"
+  $ vivace waits tokyo.plan "Travel booked"
+  The plan has no outcome named "Travel booked". Its outcomes are: "Both arrive in Tokyo", "Everything is ready to leave", "The plan is settled", "Dates fixed", "Itinerary fixed", "Ana has leave from work", "Ben has leave from work", "Ben has a valid passport", "Travel is booked", "Seats held", "Flights paid", "Somewhere to stay", "Both are insured", "Bags are packed".
+  [2]
+  $ vivace next ../examples/website/bakery.plan
+  A website for the bakery (website), before anything has happened
+  
+  Can start now
+    - "Add a privacy-friendly counter", for "We can see who visits"
+    - "Workshop with Rosa", for "the brief is agreed"
+  
+  Needs a way
+    - "Customers can order online"
+  $ vivace order ../examples/website/bakery.plan
+  A website for the bakery: the order the plan allows. Work in one stage can go on at the same time.
+  
+  Stage 1
+    - "Customers can order online" (no way yet)
+    - "Add a privacy-friendly counter", for "We can see who visits"
+    - "Workshop with Rosa", for "the brief is agreed"
+  
+  Stage 2
+    - "Two rounds of mock-ups with Rosa", for "Design signed off"
+    - "Use a static host", for "Somewhere to run"
+    - "Rosa writes, the editor tidies", for "Pages written"
+  
+  Stage 3
+    - "Code the approved design", for "Template ready"
+  
+  Stage 4
+    - "Fill the template", for "Pages built"
+  
+  Stage 5
+    - "Review on a preview link", for "Pages checked"
+  
+  Stage 6
+    - "Publish to the host", for "Pages published"
+  
+  Stage 7
+    - "Run the checker and fix what it finds", for "Accessible"
+  
+  Stage 8
+    - "Point the domain at the host", for "Switched on"
+    which completes: "The site is launched"
+
+The questions of the first read trial that a command now answers: what
+must be true before the pages are published (1), what can start today
+(2, above), whether the site can be switched on before the
+accessibility check (5), what is held up if nobody reviews (6), and an
+order (7, above).
+
+  $ vivace waits ../examples/website/bakery.plan "Pages published"
+  "Pages published" waits on
+    - "the brief is agreed": "Pages published" is a step of a way that needs "the brief is agreed", which is an outcome of the plan
+    - "Somewhere to run": "Publish to the host" needs "hosting is set up", which "Somewhere to run" makes true
+    - "Pages checked": "Publish to the host" needs "Rosa has reviewed Home", which "Pages checked" makes true
+  
+  And, through those, on
+    "Pages built", "Template ready", "Pages written", "Design signed off"
+  $ vivace waits ../examples/website/bakery.plan "Switched on"
+  "Switched on" waits on
+    - "the brief is agreed": "Switched on" is a step of a way that needs "the brief is agreed", which is an outcome of the plan
+    - "Pages published": "Point the domain at the host" needs "Home is published", which "Pages published" makes true
+    - "Accessible": "Point the domain at the host" needs "the site passes the accessibility check", which "Accessible" makes true
+  
+  And, through those, on
+    "Somewhere to run", "Pages checked", "Pages built", "Template ready", "Pages written", "Design signed off"
+  $ vivace holds ../examples/website/bakery.plan "Pages checked"
+  "Pages checked" holds up
+    - "The site is launched": "The site is launched" includes "Pages checked"
+    - "Pages published": "Publish to the host" needs "Rosa has reviewed Home", which "Pages checked" makes true
+  
+  And, through those
+    "Switched on", "Accessible"

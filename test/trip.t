@@ -87,7 +87,7 @@ Outcomes that wait on each other.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - These outcomes wait on each other, so none of them can start: "Dates fixed" waits on "Ana has leave from work" waits on "Itinerary fixed" waits on "Dates fixed". The reasons: "Agree dates around work" needs "Ana has leave from work", which "Ana has leave from work" makes true; "Ask her manager" needs "the itinerary is agreed", which "Itinerary fixed" makes true; "Draft and review together" needs "the dates are agreed", which "Dates fixed" makes true. One of these needs has to go, or be met some other way.
+    - These outcomes wait on each other, so none of them can start: "Dates fixed" waits on "Ana has leave from work" waits on "Itinerary fixed" waits on "Dates fixed". The reasons: "Agree dates around work" needs "Ana has leave from work", which is an outcome of the plan; "Ask her manager" needs "the itinerary is agreed", which "Itinerary fixed" makes true; "Draft and review together" needs "the dates are agreed", which "Dates fixed" makes true. One of these needs has to go, or be met some other way.
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.

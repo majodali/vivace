@@ -163,3 +163,62 @@ needs a fact waits for the outcome that makes it true.
 
 A message ends with the line it is about, as `[line 12]`, where it is
 about one place.
+
+## What has happened: the history
+
+A history is a file of its own beside the plan. It names the plan and
+then lists events, one to a line, in the order they happened: the date
+it happened, who, a colon, what. A remark may be indented under an
+event as `note:`.
+
+```
+history of Two weeks in Tokyo
+plan: tokyo.plan
+
+2027-01-04 Ana: started "Ask her manager"
+2027-01-06 Ana: finished "Ask her manager"
+2027-01-06 Ben: started "Renew by post"
+2027-01-20 Ben: failed "Renew by post"
+  note: the form came back, photo rejected
+2027-01-21 Ana: observed: the dates are agreed
+2027-01-21 Ben: chose "Renew in person" for "Ben has a valid passport"
+```
+
+| Event | Meaning |
+|---|---|
+| `started "WAY"` | Work on the way began |
+| `finished "WAY"` | It ended well. The facts its outcome is done when, and its `also gives:`, are now *claimed* |
+| `failed "WAY"` | It was tried and did not work. It may be started again |
+| `cancelled "WAY"` | It was stopped by choice. It may be started again |
+| `observed: FACT, FACT` | Someone saw that these hold. Write a denial (`Ben has no valid passport`) for what was seen not to hold |
+| `chose "WAY" for "OUTCOME"` | A reserve way becomes the expected one |
+
+An event names a way, the name after `by`, not an outcome. Where two
+ways share a name, add the outcome: `started "Pay by card" for
+"Flights paid"`.
+
+An outcome is done when its facts hold, whether a way was finished or
+the facts were observed.
+
+An event that cannot have happened makes the history unreadable: a
+finish with no start, a start of what is already under way, a way the
+plan does not have, a date earlier than the line above. An event that
+breaks the plan's rules and can have happened, such as a way started
+before its needs held, is kept and reported as a problem.
+
+## Asking questions
+
+Each command takes a plan, or a history. Given a history it answers
+for the plan as it stands after the events.
+
+| Command | Answers |
+|---|---|
+| `vivace status FILE` | Where each outcome stands (`done`, `under way`, `ready`, `waiting`, `stopped`, `no way yet`, `not started`) and why; every fact, and whether it is known from the plan, observed or claimed; problems in what happened |
+| `vivace next FILE` | What can start now, what is under way, what needs a decision, what needs a way |
+| `vivace order FILE` | The work in stages. Work in one stage can go on at the same time |
+| `vivace waits FILE "OUTCOME"` | What the outcome waits on, with the reason for each |
+| `vivace holds FILE "OUTCOME"` | What the outcome holds up, with the reason for each |
+| `vivace check FILE` | As above; for a history, problems in what happened are included |
+
+`status` exits with 1 when what happened has problems. Every command
+exits with 2 when a file could not be read.

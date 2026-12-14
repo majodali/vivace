@@ -6,6 +6,8 @@ type kind = { singular : string; plural : string }
 type 'f form = {
   yes : string;
   no : string;
+  about : string;
+      (** what the fact means, for someone choosing between facts *)
   make : string list -> 'f;
   args : 'f -> string list option;
 }
@@ -168,9 +170,9 @@ module Tools (D : S) = struct
       D.kinds;
     Printf.bprintf b "\nFacts, and how each is denied\n";
     List.iter
-      (fun (_, yes, no) ->
-        Printf.bprintf b "  %s\n      not so: %s\n" (Phrase.to_string yes)
-          (Phrase.to_string no))
+      (fun ((form : D.fact form), yes, no) ->
+        Printf.bprintf b "  %s\n      %s\n      not so: %s\n"
+          (Phrase.to_string yes) form.about (Phrase.to_string no))
       compiled;
     Buffer.contents b
 end

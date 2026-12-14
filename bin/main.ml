@@ -1,31 +1,43 @@
 open Vivace
 
 let usage =
-  "vivace: check plans written in the Planning/Execution notation\n\n\
-  \  vivace check FILE     read a plan and report what is wrong and what is open\n\
-  \  vivace domains        list the domains a plan can be about\n\
-  \  vivace domain NAME    show a domain's kinds of thing and its facts\n\
+  "vivace: plans, and what has happened to them, in the Planning/Execution \
+   notation\n\n\
+  \  vivace check FILE          report what is wrong and what is open\n\
+  \  vivace status FILE         where every outcome stands, and what is true\n\
+  \  vivace next FILE           what can start now, and what needs a decision\n\
+  \  vivace order FILE          the work in stages\n\
+  \  vivace waits FILE OUTCOME  what an outcome waits on, and why\n\
+  \  vivace holds FILE OUTCOME  what an outcome holds up, and why\n\
+  \  vivace domains             list the domains a plan can be about\n\
+  \  vivace domain NAME         show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
-   check exits with 0 when the plan is sound (it may still have open parts),\n\
-   1 when it has problems, 2 when it could not be read.\n"
+   FILE is a plan, or a history that names its plan. Given a history, every\n\
+   command answers for the plan as it stands after the events.\n\n\
+   Exit codes: 0 when all is well (a plan may still have open parts), 1 when\n\
+   there are problems, 2 when something could not be read.\n"
 
 let read_file path =
-  let ic = open_in_bin path in
-  let s = really_input_string ic (in_channel_length ic) in
-  close_in ic;
-  s
+  match open_in_bin path with
+  | exception Sys_error m -> Error m
+  | ic ->
+      let s = really_input_string ic (in_channel_length ic) in
+      close_in ic;
+      Ok s
+
+let ask question file =
+  let code, out = Registry.run ~read_file question file in
+  print_string out;
+  exit code
 
 let () =
   match List.tl (Array.to_list Sys.argv) with
-  | [ "check"; file ] -> (
-      match read_file file with
-      | exception Sys_error m ->
-          prerr_endline m;
-          exit 2
-      | text ->
-          let code, out = Registry.check_text text in
-          print_string out;
-          exit code)
+  | [ "check"; file ] -> ask Registry.Check file
+  | [ "status"; file ] -> ask Registry.Status file
+  | [ "next"; file ] -> ask Registry.Next file
+  | [ "order"; file ] -> ask Registry.Order file
+  | [ "waits"; file; name ] -> ask (Registry.Waits name) file
+  | [ "holds"; file; name ] -> ask (Registry.Holds name) file
   | [ "domains" ] ->
       List.iter
         (fun (module R : Registry.RUNNER) ->
