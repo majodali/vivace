@@ -773,3 +773,99 @@ Rules that cannot be read, and a strict outcome with nothing to check.
   Problems (1)
     - "Dates fixed" is `strict`, so what needs it waits for its check, but it does not say how it is checked. Add `check:`. [line 26]
   
+
+When a fact stops holding, what was finished on it is in doubt, and so
+is what was finished on that. Ben's leave is withdrawn after the dates
+were agreed around it and the hotel reserved for them.
+
+  $ cat > doubt.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-04 Ana: started "Ask her manager"
+  > 2027-01-04 Ben: started "Ask his manager"
+  > 2027-01-06 Ana: finished "Ask her manager"
+  > 2027-01-08 Ben: finished "Ask his manager"
+  > 2027-01-09 Ana: started "Agree dates around work"
+  > 2027-01-10 Ana: finished "Agree dates around work"
+  > 2027-01-11 Ana: started "Reserve with free cancellation"
+  > 2027-01-12 Ana: finished "Reserve with free cancellation"
+  > 2027-01-13 Ben: confirmed "Somewhere to stay"
+  > 2027-01-25 Ben: observed: Ben has no leave from work
+  >   note: his manager withdrew it
+  > END
+  $ vivace status doubt.history | sed -n '/^Outcomes/,/^$/p'
+  Outcomes
+    under way   Everything is ready to leave
+                  1 of 8 parts done
+    under way     The plan is settled
+                    0 of 2 parts done
+    in doubt        Dates fixed
+                      It was done, on ground that has since gone: "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+    ready           Itinerary fixed
+                      "Draft and review together" can start
+    done          Ana has leave from work
+                    claimed: Ana finished "Ask her manager", 2027-01-06
+    stopped       Ben has leave from work
+                    "Ask his manager" was finished on 2027-01-08, but since then: "Ben has no leave from work" (observed by Ben, 2027-01-25). It can be started again.
+    ready         Ben has a valid passport
+                    "Renew by post" can start
+    waiting       Travel is booked
+                    "Book direct with the airline" needs "Ben has a valid passport"
+    waiting         Seats held
+                      "Reserve on the airline site" needs "Ben has a valid passport"
+    waiting         Flights paid
+                      "Pay by card" needs "Ben has a valid passport", "Flight out is booked", "Flight home is booked"
+    in doubt      Somewhere to stay
+                    It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+    waiting       Both are insured
+                    "Buy a joint policy" needs "Flight out is booked", "Flight home is booked"
+    waiting       Bags are packed
+                    "Pack the night before" needs "the itinerary is agreed"
+  
+  $ vivace next doubt.history
+  Two weeks in Tokyo (trip), as of 2027-01-25, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+    - "Renew by post", for "Ben has a valid passport"
+  
+  In doubt
+    - "Dates fixed": It was done, on ground that has since gone: "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+    - "Somewhere to stay": It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+  
+  Needs a decision
+    - "Ben has leave from work": "Ask his manager" was finished on 2027-01-08, but since then: "Ben has no leave from work" (observed by Ben, 2027-01-25). It can be started again.
+
+Looking again settles it. The dates still stand; the hotel is then no
+longer in doubt either.
+
+  $ cat >> doubt.history <<END
+  > 2027-01-26 Ana: confirmed "Dates fixed"
+  >   note: Ben will take unpaid leave for the same dates
+  > END
+  $ vivace status doubt.history | grep -B1 -A1 "in doubt"
+  [1]
+  $ vivace status doubt.history | grep -A1 "Dates fixed\|Somewhere to stay"
+    done            Dates fixed
+                      checked: Ana confirmed "Dates fixed", 2027-01-26
+    ready           Itinerary fixed
+  --
+    done          Somewhere to stay
+                    checked: Ben confirmed "Somewhere to stay", 2027-01-13
+    waiting       Both are insured
+  --
+    Hotel in Shinjuku is reserved: checked: Ben confirmed "Somewhere to stay", 2027-01-13
+    Ben has no leave from work: observed by Ben, 2027-01-25
+    the dates are agreed: checked: Ana confirmed "Dates fixed", 2027-01-26
+  
+  --
+    - 2027-01-26: Ana confirmed "Dates fixed", having finished the work. Nothing forbids it; a check by someone else is worth more.
+
+Under `strict`, what needs a fact in doubt waits until it is looked at.
+
+  $ sed 's/^domain: trip/&\nrules: strict/' tokyo.plan > strict.plan
+  $ sed 's/tokyo.plan/strict.plan/; $d' doubt.history | sed '$d' > strict-doubt.history
+  $ vivace status strict-doubt.history | grep -A1 "Itinerary fixed"
+    waiting         Itinerary fixed
+                      "Draft and review together" needs "the dates are agreed" (in doubt, and strict: it waits to be looked at again)

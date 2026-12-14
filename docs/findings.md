@@ -206,9 +206,10 @@ neither done nor undone.
 *Consequence for Allegro.* Bears on "A change to a model is a mapping
 from the old one": the consequences of a change must be derivable, not
 only the new state.
-*Status.* Partly acted on in iteration 3: a finished way whose facts
-no longer hold stops its outcome and says why. Putting in doubt what
-was built on the lost fact is for iteration 4.
+*Status.* Acted on. Iteration 3: a finished way whose facts no longer
+hold stops its outcome and says why. Iteration 4: what was finished on
+the lost fact, to any depth, is in doubt until looked at again. A
+fact's own history is still not kept: `story` shows it for an outcome.
 
 ### F12. Readers want the story of an outcome, not only where it stands
 

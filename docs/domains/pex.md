@@ -461,3 +461,72 @@ are the first *constraints on how work may be done* (vision commitment
 6), written as fixed words because there is not yet a way to state a
 constraint. Iteration 5 has to replace fixed words with stated
 constraints, and should be able to restate these two (finding F15).
+
+## 12. Replanning
+
+Iteration 4, in three slices. The first is built; the second waits on
+a ruling.
+
+### 12.1 In doubt: as built
+
+Finding F11: a fact that stops holding changed nothing that was built
+on it. Now, when a way is finished, the state keeps what it rested on:
+its needs, and those of the ways it sits inside. If one of those later
+stops holding, the facts the way made are *in doubt*, and so are facts
+made by work that rested on them, to any depth. The outcome stands as
+`in doubt`, with the chain of reasons:
+
+```
+in doubt  Somewhere to stay
+          It was done, on ground that has since gone: "Reserve with
+          free cancellation" rested on "the dates are agreed", which
+          "Agree dates around work" rested on "Ben has leave from
+          work", and now "Ben has no leave from work" (observed by
+          Ben, 2027-01-25).
+```
+
+Doubt is not falsehood. The fact still holds; nobody knows whether it
+should. It ends when someone looks again, by `confirmed`, `rejected`
+or an observation dated on or after the loss, or when the work is
+redone. Settling one outcome settles what rested on it alone.
+
+Built on the recommendations below; all three are the maintainer's to
+change.
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| P1 | **Does a fact in doubt still meet a need?** | (a) Yes. (b) No. (c) Yes, unless the outcome that made it is `strict` | **(c).** The same shape as D15 for unchecked claims: by default work goes on and the report shows the doubt; under `strict` it waits to be looked at |
+| P2 | **What ends doubt** | (a) Only redoing the work. (b) Any later look: a verdict or an observation. (c) Only a verdict | **(b).** Most lost ground turns out not to matter (the dates still suit); a look should be enough to say so, and it is recorded with its author |
+| P3 | **A check made before the ground was lost** | (a) Still counts: a checked fact is never in doubt. (b) Is in doubt like a claim | **(b).** The hotel confirmed for dates that are then reopened is exactly the case to catch |
+
+### 12.2 A change to the plan: proposed
+
+D12 set the direction: authors go on editing a document, and a change
+to the plan becomes an event without anyone writing "add" events by
+hand. The question is how the history comes to know of the change.
+
+| Option | How it reads | Cost |
+|---|---|---|
+| **(a) The history names each version of the plan.** An event says the plan changed and names the new document; the tool compares the two and works out what was added, removed and changed | `2027-01-21 Ana: changed the plan to tokyo-2.plan` with a `note:` for why | One file per version, kept beside the history (or, later, a revision in version control). The history stays a text anyone can write and nothing is rewritten |
+| (b) The tool writes the change into the history: a command compares the edited plan with the state and appends the events it finds | `vivace amend tokyo.history` adds lines such as `added outcome "..."` | The tool becomes a writer of the history, and the plan document stops being the record: the history is, and the document must be regenerable from it |
+| (c) The author writes change events by hand | `added way "Go by train" to "Both arrive"` with its content indented | No comparing; but the plan is then written twice, and D12 ruled this out |
+
+**Recommended: (a).** It keeps the two properties that have worked so
+far: a plan is a document one edits, and a history is a list of what
+happened that a person can write. It also gives the date and author of
+each change for free, and "the rules in force at the time" (D13) is
+then a lookup of the version in force on a date. Option (b) is where
+"the history alone is stored" finally leads, and (a) does not close
+it: the comparison (a) needs is the one (b) would record.
+
+Whatever the option, the consequences reported are the same: work
+under way or finished on a way that is gone or changed; outcomes whose
+`done when:` changed after they were done (in doubt, by 12.1); needs
+that the new plan no longer meets.
+
+### 12.3 A proposal checked before it is accepted: outlined
+
+A changed plan offered for an open or stopped outcome is checked
+against the state before it becomes the plan in force: sound, and
+consistent with what has already happened. It follows from 12.2 and is
+planned once that is ruled.

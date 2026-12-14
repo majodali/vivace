@@ -256,6 +256,13 @@ plan does not have, a date earlier than the line above. An event that
 breaks the plan's rules and can have happened, such as a way started
 before its needs held, is kept and reported as a problem.
 
+An outcome is `in doubt` when it was done on the strength of a fact
+that has since stopped holding, directly or through other work. Its
+facts still hold; nobody knows whether they should. It is settled by
+looking again and recording `confirmed` or `rejected`, by observing its
+facts, or by redoing the work. Under `strict`, what needs it waits
+until then.
+
 ## Asking questions
 
 Each command takes a plan, or a history. Given a history it answers
@@ -263,7 +270,7 @@ for the plan as it stands after the events.
 
 | Command | Answers |
 |---|---|
-| `vivace status FILE` | Where each outcome stands (`done`, `to check`, `under way`, `ready`, `waiting`, `stopped`, `no way yet`, `not started`) and why; every fact, and whether it is known from the plan, observed or claimed; problems in what happened |
+| `vivace status FILE` | Where each outcome stands (`done`, `to check`, `in doubt`, `under way`, `ready`, `waiting`, `stopped`, `no way yet`, `not started`) and why; every fact, and whether it is known from the plan, observed or claimed; problems in what happened |
 | `vivace next FILE` | What can start now, what is under way, what is to be checked, what needs a decision, what needs a way |
 | `vivace order FILE` | The work in stages. Work in one stage can go on at the same time |
 | `vivace story FILE "OUTCOME"` | What has happened for the outcome and everything inside it, in order, with the notes |

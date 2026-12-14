@@ -55,8 +55,12 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** nothing blocks. The notation of
-`rules:` (D15) is open to correction.
+**Waiting on the maintainer:** how the history comes to know that the
+plan changed
+([domains/pex.md §12.2](domains/pex.md#122-a-change-to-the-plan-proposed)),
+which blocks the rest of iteration 4. Open to correction without
+blocking: the three choices behind "in doubt" (§12.1) and the notation
+of `rules:` (D15).
 
 **Built: P/Ex iteration 3, validation** (approved D14; questions ruled
 D15). Its trial runs with iteration 4's.
@@ -74,7 +78,7 @@ D15). Its trial runs with iteration 4's.
 
 | Outcome | Validated by |
 |---|---|
-| A fact that stops holding puts in doubt whatever was finished or started on it | Ben's leave withdrawn: the dates and the hotel shown as in doubt, with the chain of reasons |
+| A fact that stops holding puts in doubt whatever was finished on it | Ben's leave withdrawn: the dates and the hotel shown as in doubt, with the chain of reasons; settled by a later look. Pinned in `test/history.t`. **Done**, except work only *started* on the lost fact, which is not yet marked |
 | A change to the plan is an event, worked out by comparing the edited plan with the history | The Tokyo plan edited mid-way; the same state from the edited document and from its events |
 | A proposal for an open outcome is checked before it is accepted | A cancelled flight repaired; an agent trial of the propose kind |
 

@@ -1298,6 +1298,9 @@ module Make (D : Domain.S) = struct
     attempts : ((string * string) * attempt list) list;
         (** by (outcome, way); the latest attempt first *)
     log : event list;  (** the events taken in, the latest first *)
+    relied : (D.fact * (literal list * string * string)) list;
+        (** what the work that made a fact rested on: its needs, the way, when
+        *)
     ruled : ((string * string) * (string * string * string option)) list;
         (** ways ruled out: by whom, when, and the remark made *)
     broken : string list;  (** events that broke the plan's rules *)
@@ -1313,6 +1316,7 @@ module Make (D : Domain.S) = struct
       facts = List.map (fun (f, v) -> (f, (v, Known))) p.known;
       attempts = [];
       log = [];
+      relied = [];
       ruled = [];
       broken = [];
       remarks = [];
@@ -1325,6 +1329,69 @@ module Make (D : Domain.S) = struct
     match List.assoc_opt f st.facts with
     | Some (v, _) -> v = pos
     | None -> false
+
+  let source = function
+    | Known -> "known from the plan"
+    | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
+    | Claimed (who, on, way) ->
+        Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on
+    | Checked (who, on, o) ->
+        Printf.sprintf "checked: %s confirmed %s, %s" who (quoted o) on
+    | Refuted (who, on, o) ->
+        Printf.sprintf "checked: %s rejected %s, %s" who (quoted o) on
+
+  (** When a fact was last established, if an event did it. *)
+  let dated = function
+    | Known -> None
+    | Seen (_, on) | Claimed (_, on, _) | Checked (_, on, _) | Refuted (_, on, _)
+      ->
+        Some on
+
+  (** Why a fact that holds is in doubt, if it is: the work that made it rested
+      on something that has since stopped holding, directly or through other
+      work, and nobody has looked at it again since. The date the ground was
+      lost, and the chain of reasons. *)
+  let doubt st f : (string * string list) option =
+    let rec go seen f =
+      if List.mem f seen then None
+      else
+        match List.assoc_opt f st.relied with
+        | None -> None
+        | Some (needs, way, _) -> (
+            let found =
+              List.find_map
+                (fun ((g, pos) as l) ->
+                  match List.assoc_opt g st.facts with
+                  | Some (v, how) when v <> pos ->
+                      Some
+                        ( Option.value (dated how) ~default:"",
+                          [
+                            Printf.sprintf "%s rested on %s, and now %s (%s)"
+                              (quoted way)
+                              (quoted (T.show l))
+                              (quoted (T.show (g, v)))
+                              (source how);
+                          ] )
+                  | _ ->
+                      Option.map
+                        (fun (on, why) ->
+                          ( on,
+                            Printf.sprintf "%s rested on %s" (quoted way)
+                              (quoted (T.show l))
+                            :: why ))
+                        (go (f :: seen) g))
+                needs
+            in
+            match (found, List.assoc_opt f st.facts) with
+            | Some (lost, _), Some (_, (Seen (_, on) | Checked (_, on, _)))
+              when on >= lost ->
+                (* Someone has looked since. *)
+                None
+            | found, _ -> found)
+    in
+    go [] f
+
+  let in_doubt st f = doubt st f <> None
 
   (** Every outcome with the rules in force for it: strict, independent. A rule
       said on an outcome holds for everything inside it. *)
@@ -1360,14 +1427,27 @@ module Make (D : Domain.S) = struct
            strict && o.check <> None && makes o f)
          (rules_in_force st.plan)
 
-  (** Whether a need is met: the fact holds, and is not waiting for a check. *)
-  let met st ((f, _) as l) = holds_in st l && not (awaits_check st f)
+  (** A fact in doubt, made by a strict outcome: what needs it waits until
+      someone has looked at it again. *)
+  let awaits_review st f =
+    in_doubt st f
+    && List.exists
+         (fun ((o : outcome), strict, _) -> strict && makes o f)
+         (rules_in_force st.plan)
+
+  (** Whether a need is met: the fact holds, and under strict rules is neither
+      waiting for a check nor in doubt. *)
+  let met st ((f, _) as l) =
+    holds_in st l && (not (awaits_check st f)) && not (awaits_review st f)
 
   let need st ((f, _) as l) =
     quoted (T.show l)
     ^
-    if holds_in st l && awaits_check st f then
+    if not (holds_in st l) then ""
+    else if awaits_check st f then
       " (claimed, and strict: it waits for its check)"
+    else if awaits_review st f then
+      " (in doubt, and strict: it waits to be looked at again)"
     else ""
 
   (** Whether [who] finished the work behind a claimed fact that an independent
@@ -1520,7 +1600,7 @@ module Make (D : Domain.S) = struct
       let ending verb how r =
         match resolve st e.eline r with
         | None -> st
-        | Some ((o : outcome), w, _) -> (
+        | Some ((o : outcome), w, outer) -> (
             let key = (o.name, w.wname) in
             match attempts_of st key with
             | ({ ended = None; _ } as a) :: rest ->
@@ -1565,6 +1645,7 @@ module Make (D : Domain.S) = struct
                     | Outline -> []
                     | Detailed d -> d.gives
                   in
+                  let rested = outer @ needs_of w in
                   {
                     st with
                     facts =
@@ -1573,6 +1654,12 @@ module Make (D : Domain.S) = struct
                           List.remove_assoc f facts
                           @ [ (f, (v, Claimed (e.who, e.date, w.wname))) ])
                         st.facts made;
+                    relied =
+                      List.fold_left
+                        (fun relied (f, _) ->
+                          (f, (rested, w.wname, e.date))
+                          :: List.remove_assoc f relied)
+                        st.relied made;
                   }
             | _ ->
                 err e.eline
@@ -1825,16 +1912,6 @@ module Make (D : Domain.S) = struct
       support = List.map live st.plan.support;
     }
 
-  let source = function
-    | Known -> "known from the plan"
-    | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
-    | Claimed (who, on, way) ->
-        Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on
-    | Checked (who, on, o) ->
-        Printf.sprintf "checked: %s confirmed %s, %s" who (quoted o) on
-    | Refuted (who, on, o) ->
-        Printf.sprintf "checked: %s rejected %s, %s" who (quoted o) on
-
   let only_claimed st (f, _) =
     match List.assoc_opt f st.facts with
     | Some (_, Claimed _) -> true
@@ -1843,6 +1920,7 @@ module Make (D : Domain.S) = struct
   type standing =
     | Done
     | To_check of string  (** its facts are claimed; how to check them *)
+    | In_doubt of string  (** its facts hold; what they rested on does not *)
     | Under_way of string  (** a remark *)
     | Ready of string
     | Waiting of string
@@ -1853,6 +1931,7 @@ module Make (D : Domain.S) = struct
   let word = function
     | Done -> "done"
     | To_check _ -> "to check"
+    | In_doubt _ -> "in doubt"
     | Under_way _ -> "under way"
     | Ready _ -> "ready"
     | Waiting _ -> "waiting"
@@ -1862,7 +1941,14 @@ module Make (D : Domain.S) = struct
     | Not_started -> "not started"
 
   let remark = function
-    | To_check r | Under_way r | Ready r | Waiting r | Stopped r | No_way r -> r
+    | To_check r
+    | In_doubt r
+    | Under_way r
+    | Ready r
+    | Waiting r
+    | Stopped r
+    | No_way r ->
+        r
     | Done | Not_started -> ""
 
   let rec standing st outer (o : outcome) : standing =
@@ -1876,7 +1962,8 @@ module Make (D : Domain.S) = struct
       if cs <> [] && List.for_all (fun s -> s = Done) cs then Done
       else if
         List.exists
-          (function Done | To_check _ | Under_way _ -> true | _ -> false)
+          (function
+            | Done | To_check _ | In_doubt _ | Under_way _ -> true | _ -> false)
           cs
       then
         Under_way
@@ -1885,7 +1972,22 @@ module Make (D : Domain.S) = struct
              (List.length cs) what)
       else Not_started
     in
-    if facts_hold then
+    let doubts =
+      List.filter_map
+        (fun (f, _) -> doubt st f)
+        (Option.value o.done_when ~default:[])
+    in
+    if facts_hold && doubts <> [] then
+      In_doubt
+        (Printf.sprintf
+           "It was done, on ground that has since gone: %s. Look again and \
+            record `confirmed` or `rejected`, or redo it."
+           (String.concat "; "
+              (List.sort_uniq compare
+                 (List.map
+                    (fun (_, why) -> String.concat ", which " why)
+                    doubts))))
+    else if facts_hold then
       match o.check with
       | Some how
         when List.exists (only_claimed st)
@@ -2047,7 +2149,7 @@ module Make (D : Domain.S) = struct
     | None, Some d -> Printf.sprintf "as of %s, the date of the last event" d
     | None, None -> "before anything has happened"
 
-  let settled = function Done | To_check _ -> true | _ -> false
+  let settled = function Done | To_check _ | In_doubt _ -> true | _ -> false
 
   (** Every outcome on the expected route with where it stands, stopping at what
       is settled. *)
@@ -2247,7 +2349,7 @@ module Make (D : Domain.S) = struct
     and going = ref []
     and stopped = ref []
     and open_ = ref [] in
-    let to_check = ref [] in
+    let to_check = ref [] and doubtful = ref [] in
     List.iter
       (fun ((o : outcome), s) ->
         match s with
@@ -2257,6 +2359,7 @@ module Make (D : Domain.S) = struct
         | No_way r -> open_ := (o, r) :: !open_
         | To_check _ ->
             to_check := (o, Option.value o.check ~default:"") :: !to_check
+        | In_doubt r -> doubtful := (o, r) :: !doubtful
         | _ -> ())
       (survey st);
     Printf.bprintf b "%s (%s), %s\n" st.plan.title D.name (as_of st);
@@ -2269,12 +2372,15 @@ module Make (D : Domain.S) = struct
     in
     if
       !ready = []
-      && (!going <> [] || !stopped <> [] || !open_ <> [] || !to_check <> [])
+      && (!going <> [] || !stopped <> [] || !open_ <> [] || !to_check <> []
+        || !doubtful <> [])
     then Printf.bprintf b "\nCan start now\n  nothing\n";
     section "Can start now" !ready (fun o _ -> work_name o);
     section "Under way" !going (fun o r ->
         Printf.sprintf "%s, for %s" r (quoted o.name));
     section "To check" !to_check (fun o r ->
+        Printf.sprintf "%s: %s" (quoted o.name) r);
+    section "In doubt" !doubtful (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
     section "Needs a decision" !stopped (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
