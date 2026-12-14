@@ -560,8 +560,8 @@ left until a trial shows the whole-plan form is not enough.
 
 ## 13. Limits and due dates: the notation, proposed
 
-> **Status: proposed 2026-12-14 for iteration 5 (D21); nothing here is
-> built.** Four questions at the end.
+> **Status: accepted 2026-12-14 (D22) and built.** The questions at
+> the end were ruled as recommended. "As built" follows them.
 
 A need belongs to one way. A limit belongs to the plan or to an
 outcome, and holds whichever way is taken.
@@ -665,3 +665,29 @@ to the data model (iteration 3) and would replace this.
   on`, `must: be checked by someone else`. One notation. Cost: fixed
   sentences that look like the domain's facts and are not; `not
   strict` needs a way to lift a limit.
+
+### As built
+
+`must:`, `should:` and `due:` are read on an outcome, and `must:` and
+`should:` at the top of a plan. A `must:` is added to the needs of
+every detailed way beneath it when the plan is read, so `waits`,
+`order` and `check` see it with no change of their own; an outlined
+way is held by the standing of its outcome. A limit does not bind the
+work that settles it. What an outcome made true cannot be relied on
+while a limit on it is broken (`relied_on` in `lib/pex.ml`).
+
+The rules and the limits are scoped by one function (`in_force`):
+what is said on an outcome holds for everything inside it. That is as
+far as finding F15 is met. A rule's meaning is still OCaml (debt H5),
+and a breach of a rule is reported as a problem in what happened,
+where a broken `must:` is a problem to fix: they differ because a rule
+is about how work was done and a `must:` about what is true.
+
+Differences from the proposal: `status` lists limits and dates in a
+section of their own, not beside each outcome; "limits broken" also
+shows in `next` beside "needs a decision", which repeats it for an
+outcome that was done.
+
+Not built: a change to `must:`, `should:` or `due:` is not listed
+among the differences between two versions of a plan; a limit cannot
+be lifted for one outcome inside another.

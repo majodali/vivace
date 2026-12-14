@@ -639,6 +639,14 @@ let domain (m : t) : (module Domain.S) =
           Some (n.base, take n.pos keys @ [ v ] @ drop n.pos keys)
       | _ -> None
 
+    let value truths (i, args) =
+      match role i with
+      | Is_known n -> Option.map fst (value truths n args)
+      | _ -> None
+
+    let value_kind (i, _) =
+      match role i with Is_known n -> Some n.vkind | _ -> None
+
     let settled_by (i, args) =
       let known n keys =
         let rec find j =

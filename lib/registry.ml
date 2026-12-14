@@ -115,14 +115,26 @@ let runner (module D : Domain.S) : (module RUNNER) =
                         List.map
                           (fun m -> (Pex.Problem, m))
                           (P.stranded_notes st)
+                        @ List.map
+                            (fun m -> (Pex.Problem, m))
+                            (P.limits_to_fix st)
                         @ List.map (fun m -> (Pex.Happened, m)) st.broken
+                        @ List.map
+                            (fun m -> (Pex.Happened, m))
+                            (P.limits st).done_late
                         @ List.map (fun m -> (Pex.Open, m)) (P.decisions st)
                         @ r.items
+                        @ List.map
+                            (fun m -> (Pex.Suggestion, m))
+                            (P.limits st).wishes
                         @ List.map (fun m -> (Pex.Suggestion, m)) st.remarks;
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
-              | Status -> ((if P.stranded st = [] then 0 else 1), P.status st)
+              | Status ->
+                  ( (if P.stranded st = [] && P.limits_to_fix st = [] then 0
+                     else 1),
+                    P.status st )
               | Next -> (0, P.next st)
               | Order -> (0, if plain then P.order p else P.order_now st)
               | Waits name ->

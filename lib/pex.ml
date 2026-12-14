@@ -34,7 +34,18 @@ module Make (D : Domain.S) = struct
         (** what needs its facts waits for its check; unsaid, as its parent *)
     independent : bool option;
         (** whoever finished its way may not check it; unsaid, as its parent *)
+    must : literal list;  (** limits that hold whichever way is taken *)
+    should : literal list;  (** limits that are wanted and block nothing *)
+    due : due option;
     how : how;
+  }
+
+  and due = {
+    dline : int;
+    base : [ `Date of string | `Value of D.fact ];
+        (** a date, or the fact that a named date is known *)
+    days : int;  (** days after the base; before, when negative *)
+    written : string;
   }
 
   and how =
@@ -68,6 +79,16 @@ module Make (D : Domain.S) = struct
     goals : outcome list;  (** what the plan exists for *)
     support : outcome list;  (** top-level outcomes that serve the goals *)
   }
+
+  (** The limits that bind an outcome, of those said on it and above it. A limit
+      does not bind the work that settles it: the outcome that makes it true, or
+      that finds out a value it reads. *)
+  let bind_limits (limits : literal list) (o : outcome) : literal list =
+    let made = List.map fst (Option.value o.done_when ~default:[]) in
+    List.filter
+      (fun (f, _) ->
+        not (List.exists (fun g -> g = f || List.mem g (D.settled_by f)) made))
+      limits
 
   (* ---- Reading ---------------------------------------------------- *)
 
@@ -175,10 +196,47 @@ module Make (D : Domain.S) = struct
       if n.children <> [] then
         err n.line "Nothing can be indented under this line."
     in
+    let read_due line text : due option =
+      let text = String.trim text in
+      let days, rest =
+        match String.split_on_char ' ' text with
+        | n :: ("days" | "day") :: (("before" | "after") as dir) :: rest
+          when int_of_string_opt n <> None ->
+            let n = int_of_string n in
+            ((if dir = "before" then -n else n), String.concat " " rest)
+        | _ -> (0, text)
+      in
+      let whole_date =
+        match D.scan "date" with
+        | Some scan -> scan rest 0 = Some (String.length rest)
+        | None -> false
+      in
+      if whole_date then
+        Some { dline = line; base = `Date rest; days; written = text }
+      else
+        match T.parse things (rest ^ " is known") with
+        | Ok (f, true) when D.value_kind f = Some "date" ->
+            Some { dline = line; base = `Value f; days; written = text }
+        | Ok (f, true) when D.value_kind f <> None ->
+            err line
+              (Printf.sprintf "%s is a %s, and `due:` takes a date."
+                 (quoted rest)
+                 (Option.get (D.value_kind f)));
+            None
+        | _ ->
+            err line
+              (Printf.sprintf
+                 "I can't read %s as when this is due. After `due:` comes a \
+                  date (2027-05-01), a date the domain names (run `vivace \
+                  domain %s`), or `N days before` or `N days after` either."
+                 (quoted text) D.name);
+            None
+    in
     let rec outcome (n : Source.node) name : outcome =
       if name = "" then err n.line "This outcome has no name.";
       let note = ref None and done_when = ref None and check = ref None in
       let strict = ref None and independent = ref None in
+      let must = ref [] and should = ref [] and due = ref None in
       let parts = ref [] and ways = ref [] and others = ref false in
       List.iter
         (fun (c : Source.node) ->
@@ -221,13 +279,18 @@ module Make (D : Domain.S) = struct
                 | Some ("rules", rest) ->
                     no_children c;
                     rules c.line rest strict independent
+                | Some ("must", rest) -> must := !must @ facts c rest
+                | Some ("should", rest) -> should := !should @ facts c rest
+                | Some ("due", rest) ->
+                    no_children c;
+                    due := read_due c.line rest
                 | _ ->
                     err c.line
                       (Printf.sprintf
                          "I don't understand %s inside an outcome. An outcome \
-                          can hold: `done when:`, `check:`, `rules:`, `note:`, \
-                          `outcome NAME`, `by NAME`, `or by NAME`, `or \
-                          others`."
+                          can hold: `done when:`, `check:`, `must:`, \
+                          `should:`, `due:`, `rules:`, `note:`, `outcome \
+                          NAME`, `by NAME`, `or by NAME`, `or others`."
                          (quoted c.text))))
         n.children;
       let parts = List.rev !parts and ways = List.rev !ways in
@@ -256,6 +319,9 @@ module Make (D : Domain.S) = struct
         check = !check;
         strict = !strict;
         independent = !independent;
+        must = !must;
+        should = !should;
+        due = !due;
         how =
           (if ways <> [] then Ways (ways, !others)
            else if parts <> [] then Parts parts
@@ -317,6 +383,7 @@ module Make (D : Domain.S) = struct
       }
     in
     let title = ref None and known = ref [] and goals = ref [] in
+    let must_plan = ref [] and should_plan = ref [] in
     let strict = ref None and independent = ref None in
     let support = ref [] in
     List.iter
@@ -336,13 +403,16 @@ module Make (D : Domain.S) = struct
             | Some ("rules", rest) ->
                 no_children n;
                 rules n.line rest strict independent
+            | Some ("must", rest) -> must_plan := !must_plan @ facts n rest
+            | Some ("should", rest) ->
+                should_plan := !should_plan @ facts n rest
             | Some (k, _) when T.kind_of_plural k <> None -> ()
             | _ ->
                 err n.line
                   (Printf.sprintf
                      "I don't understand %s at the top of a plan. The top can \
                       hold: `plan NAME`, `domain: %s`, %s, `known:`, `rules:`, \
-                      `goal NAME`, `outcome NAME`."
+                      `must:`, `should:`, `goal NAME`, `outcome NAME`."
                      (quoted n.text) D.name
                      (String.concat ", "
                         (List.map
@@ -350,6 +420,52 @@ module Make (D : Domain.S) = struct
                            D.kinds)))))
       nodes;
     let goals = List.rev !goals and support = List.rev !support in
+    (* A limit said at the top holds for every goal. *)
+    let goals =
+      List.map
+        (fun (g : outcome) ->
+          {
+            g with
+            must = !must_plan @ g.must;
+            should = !should_plan @ g.should;
+          })
+        goals
+    in
+    (* A `must:` gates every way beneath it: each way needs it. *)
+    let rec gate above (o : outcome) : outcome =
+      let above = bind_limits (above @ o.must) o in
+      let add needs =
+        needs @ List.filter (fun l -> not (List.mem l needs)) above
+      in
+      match o.how with
+      | Unplanned -> o
+      | Parts ps -> { o with how = Parts (List.map (gate above) ps) }
+      | Ways (ws, more) ->
+          {
+            o with
+            how =
+              Ways
+                ( List.map
+                    (fun w ->
+                      match w.detail with
+                      | Outline -> w
+                      | Detailed d ->
+                          {
+                            w with
+                            detail =
+                              Detailed
+                                {
+                                  d with
+                                  needs = add d.needs;
+                                  steps = List.map (gate above) d.steps;
+                                };
+                          })
+                    ws,
+                  more );
+          }
+    in
+    let goals = List.map (gate []) goals
+    and support = List.map (gate []) support in
     if !title = None && nodes <> [] then
       err 1 "The plan has no name. Start with a line `plan NAME`.";
     if goals = [] && !errors = [] then
@@ -1560,25 +1676,55 @@ module Make (D : Domain.S) = struct
 
   let in_doubt st f = doubt st f <> None
 
-  (** Every outcome with the rules in force for it: strict, independent. A rule
-      said on an outcome holds for everything inside it. *)
-  let rules_in_force (p : plan) : (outcome * bool * bool) list =
-    let rec go strict independent (o : outcome) =
-      let strict = Option.value o.strict ~default:strict
-      and independent = Option.value o.independent ~default:independent in
-      (o, strict, independent)
+  type force = {
+    waits_for_check : bool;  (** `strict` *)
+    checked_by_another : bool;  (** `independent` *)
+    musts : literal list;
+  }
+  (** What is in force for an outcome: the limits and rules said on it and on
+      everything it sits inside. A rule is a limit the model defines; a `must:`
+      is one the plan's author writes. Both are scoped here, in one place
+      (finding F15). *)
+
+  let in_force (p : plan) : (outcome * force) list =
+    let rec go above (o : outcome) =
+      let here =
+        {
+          waits_for_check = Option.value o.strict ~default:above.waits_for_check;
+          checked_by_another =
+            Option.value o.independent ~default:above.checked_by_another;
+          musts = bind_limits (above.musts @ o.must) o;
+        }
+      in
+      (o, here)
       ::
       (match o.how with
       | Unplanned -> []
-      | Parts ps -> List.concat_map (go strict independent) ps
+      | Parts ps -> List.concat_map (go here) ps
       | Ways (ws, _) ->
           List.concat_map
             (fun w ->
-              List.concat_map (go strict independent)
+              List.concat_map (go here)
                 (match w.detail with Outline -> [] | Detailed d -> d.steps))
             ws)
     in
-    List.concat_map (go p.strict_plan p.independent_plan) (p.goals @ p.support)
+    List.concat_map
+      (go
+         {
+           waits_for_check = p.strict_plan;
+           checked_by_another = p.independent_plan;
+           musts = [];
+         })
+      (p.goals @ p.support)
+
+  let rules_in_force (p : plan) : (outcome * bool * bool) list =
+    List.map
+      (fun (o, f) -> (o, f.waits_for_check, f.checked_by_another))
+      (in_force p)
+
+  (** Each outcome with the `must:` limits in force for it. *)
+  let gates (p : plan) : (string * literal list) list =
+    List.map (fun ((o : outcome), f) -> (o.name, f.musts)) (in_force p)
 
   let makes (o : outcome) f =
     List.exists (fun (g, _) -> g = f) (Option.value o.done_when ~default:[])
@@ -1606,7 +1752,7 @@ module Make (D : Domain.S) = struct
       fact waiting for its check, or in doubt, is neither true nor false. Every
       view asks this one question: the standing of an outcome, and the analysis
       of what waits on what. *)
-  let relied_on st (f, pos) : Tri.t =
+  let relied_plainly st (f, pos) : Tri.t =
     match List.assoc_opt f st.facts with
     | None ->
         (* Another value stands where at most one can. *)
@@ -1615,6 +1761,24 @@ module Make (D : Domain.S) = struct
         else Tri.Unknown
     | Some _ when awaits_check st f || awaits_review st f -> Tri.Unknown
     | Some (v, _) -> if v = pos then Tri.True else Tri.False
+
+  (** As above, and: what an outcome made true cannot be relied on while a limit
+      on that outcome is broken. *)
+  let relied_on st ((f, _) as l) : Tri.t =
+    let under_broken_limit =
+      List.exists
+        (fun ((o : outcome), _, _) ->
+          makes o f
+          && List.exists
+               (fun m -> relied_plainly st m = Tri.False)
+               (Option.value
+                  (List.assoc_opt o.name (gates st.plan))
+                  ~default:[]))
+        (rules_in_force st.plan)
+    in
+    match relied_plainly st l with
+    | Tri.True when under_broken_limit -> Tri.Unknown
+    | t -> t
 
   (** Whether a need is met. *)
   let met st l = relied_on st l = Tri.True
@@ -1626,6 +1790,8 @@ module Make (D : Domain.S) = struct
       match D.missing (truths st) f with
       | [] -> ""
       | ms -> Printf.sprintf " (not known: %s)" (String.concat ", " ms)
+    else if relied_plainly st l = Tri.True && relied_on st l <> Tri.True then
+      " (made by work whose limit is now broken)"
     else if awaits_check st f then
       " (claimed, and strict: it waits for its check)"
     else if awaits_review st f then
@@ -2575,6 +2741,41 @@ module Make (D : Domain.S) = struct
   and nth n =
     match n with 2 -> "second" | 3 -> "third" | n -> string_of_int n ^ "th"
 
+  (** What a fact now is, with where that comes from. *)
+  let now_says st (f, pos) =
+    match List.assoc_opt f st.facts with
+    | Some (v, how) ->
+        Printf.sprintf "%s (%s)" (quoted (T.show (f, v))) (source how)
+    | None -> (
+        match List.find_opt (fun (g, (v, _)) -> v && D.rivals g f) st.facts with
+        | Some (g, (_, how)) ->
+            Printf.sprintf "%s (%s)" (quoted (T.show (g, true))) (source how)
+        | None -> quoted (T.show (f, not pos)))
+
+  (** Where an outcome stands, limits included: nothing starts until every
+      `must:` in force holds, and nothing is done while one is broken. *)
+  let standing st outer (o : outcome) : standing =
+    let limits =
+      Option.value (List.assoc_opt o.name (gates st.plan)) ~default:[]
+    in
+    let broken = List.filter (fun l -> relied_on st l = Tri.False) limits in
+    match standing st outer o with
+    | (Done | To_check _ | In_doubt _) when broken <> [] ->
+        Stopped
+          (Printf.sprintf
+             "It was done, and a limit on it is now broken: it must have %s, \
+              and now %s. Change what broke it, or change the plan."
+             (String.concat ", " (List.map (fun l -> quoted (T.show l)) broken))
+             (String.concat "; " (List.map (now_says st) broken)))
+    | Ready _ as s -> (
+        match List.filter (fun l -> not (met st l)) limits with
+        | [] -> s
+        | unmet ->
+            Waiting
+              (Printf.sprintf "it must first have %s"
+                 (String.concat ", " (List.map (need st) unmet))))
+    | s -> s
+
   (** The outcomes that are done, by name. *)
   let finished (st : state) : string list =
     let rec go outer (o : outcome) =
@@ -2667,6 +2868,222 @@ module Make (D : Domain.S) = struct
   let holds_now st name =
     let r = reading st in
     holds ~known:r.fact ~undecided:r.to_decide r.plan_in_force name
+
+  (* ---- Limits and due dates ---------------------------------------- *)
+
+  (** Days since a fixed day, for a date written YYYY-MM-DD, and back. *)
+  let day_number s =
+    let part i n = int_of_string (String.sub s i n) in
+    let y = part 0 4 and m = part 5 2 and d = part 8 2 in
+    let y = if m <= 2 then y - 1 else y in
+    let era = (if y >= 0 then y else y - 399) / 400 in
+    let yoe = y - (era * 400) in
+    let doy = (((153 * if m > 2 then m - 3 else m + 9) + 2) / 5) + d - 1 in
+    (era * 146097) + (yoe * 365) + (yoe / 4) - (yoe / 100) + doy - 719468
+
+  let date_of_day n =
+    let z = n + 719468 in
+    let era = (if z >= 0 then z else z - 146096) / 146097 in
+    let doe = z - (era * 146097) in
+    let yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365 in
+    let doy = doe - ((365 * yoe) + (yoe / 4) - (yoe / 100)) in
+    let mp = ((5 * doy) + 2) / 153 in
+    let d = doy - (((153 * mp) + 2) / 5) + 1 in
+    let m = if mp < 10 then mp + 3 else mp - 9 in
+    let y = yoe + (era * 400) + if m <= 2 then 1 else 0 in
+    Printf.sprintf "%04d-%02d-%02d" y m d
+
+  (** The date a report is for: the one asked for, or the last event's. A plan
+      alone has none. *)
+  let today st = match st.asked with Some d -> Some d | None -> st.as_of
+
+  (** When an outcome is due, or which value must be known before that can be
+      told. *)
+  let due_on st (o : outcome) =
+    Option.map
+      (fun (d : due) ->
+        let shift date = date_of_day (day_number date + d.days) in
+        match d.base with
+        | `Date date -> Ok (shift date)
+        | `Value f -> (
+            match D.value (truths st) f with
+            | Some date -> Ok (shift date)
+            | None -> Error (String.concat ", " (D.missing (truths st) f))))
+      o.due
+
+  type limits = {
+    broken : string list;  (** a `must:` that fails *)
+    late : string list;  (** due, and not done *)
+    held : string list;  (** waiting on something late *)
+    done_late : string list;
+    wishes : string list;  (** a `should:` that does not hold *)
+    coming : string list;  (** what is due, soonest first *)
+  }
+
+  let limits (st : state) : limits =
+    let all = List.concat_map every (st.plan.goals @ st.plan.support) in
+    let fin = finished st in
+    let now = today st in
+    let days n =
+      let n = abs n in
+      Printf.sprintf "%d %s" n (if n = 1 then "day" else "days")
+    in
+    let broken =
+      List.concat_map
+        (fun (o : outcome) ->
+          List.filter_map
+            (fun l ->
+              if relied_on st l = Tri.False then
+                Some
+                  (Printf.sprintf
+                     "%s must have %s, and now %s. Change what broke it, or \
+                      change the plan. [line %d]"
+                     (quoted o.name)
+                     (quoted (T.show l))
+                     (now_says st l) o.line)
+              else None)
+            o.must)
+        all
+    in
+    let wishes =
+      List.concat_map
+        (fun (o : outcome) ->
+          List.filter_map
+            (fun ((f, _) as l) ->
+              match relied_on st l with
+              | Tri.True -> None
+              | Tri.False ->
+                  Some
+                    (Printf.sprintf "%s should have %s, and now %s."
+                       (quoted o.name)
+                       (quoted (T.show l))
+                       (now_says st l))
+              | Tri.Unknown ->
+                  Some
+                    (Printf.sprintf
+                       "%s should have %s, and that is not known to be so \
+                        yet%s."
+                       (quoted o.name)
+                       (quoted (T.show l))
+                       (match D.missing (truths st) f with
+                       | [] -> ""
+                       | ms -> " (not known: " ^ String.concat ", " ms ^ ")")))
+            o.should)
+        all
+    in
+    let said (o : outcome) date =
+      match o.due with
+      | Some d when d.written <> date -> Printf.sprintf "%s (%s)" date d.written
+      | _ -> date
+    in
+    let done_on (o : outcome) =
+      List.fold_left
+        (fun best (f, _) ->
+          match List.assoc_opt f st.facts with
+          | Some (_, how) -> max best (dated how)
+          | None -> best)
+        None
+        (Option.value o.done_when ~default:[])
+    in
+    let late_ones =
+      List.filter_map
+        (fun (o : outcome) ->
+          match (due_on st o, now) with
+          | Some (Ok date), Some now
+            when (not (List.mem o.name fin)) && now > date ->
+              Some (o, date, day_number now - day_number date)
+          | _ -> None)
+        all
+    in
+    let late =
+      List.map
+        (fun ((o : outcome), date, n) ->
+          Printf.sprintf "%s was due on %s and is not done: %s late."
+            (quoted o.name) (said o date) (days n))
+        late_ones
+    in
+    let done_late =
+      List.filter_map
+        (fun (o : outcome) ->
+          match (due_on st o, done_on o) with
+          | Some (Ok date), Some finished
+            when List.mem o.name fin && finished > date ->
+              Some
+                (Printf.sprintf "%s was due on %s and was done on %s: %s late."
+                   (quoted o.name) (said o date) finished
+                   (days (day_number finished - day_number date)))
+          | _ -> None)
+        all
+    in
+    let held =
+      if late_ones = [] then []
+      else
+        let r = reading st in
+        let a = analyse ~known:r.fact ~undecided:r.to_decide r.plan_in_force in
+        let rec reach seen = function
+          | [] -> seen
+          | n :: rest when List.mem n seen -> reach seen rest
+          | n :: rest -> reach (n :: seen) (List.map fst (direct a n) @ rest)
+        in
+        List.filter_map
+          (fun (o : outcome) ->
+            if
+              List.mem o.name fin
+              || List.exists (fun (l, _, _) -> l == o) late_ones
+            then None
+            else
+              let behind = reach [] (List.map fst (direct a o.name)) in
+              match
+                List.filter
+                  (fun ((l : outcome), _, _) -> List.mem l.name behind)
+                  late_ones
+              with
+              | [] -> None
+              | ls ->
+                  Some
+                    (Printf.sprintf "%s waits on %s, which %s late."
+                       (quoted o.name)
+                       (String.concat ", "
+                          (List.map
+                             (fun ((l : outcome), _, _) -> quoted l.name)
+                             ls))
+                       (match ls with [ _ ] -> "is" | _ -> "are")))
+          all
+    in
+    let coming =
+      List.filter_map
+        (fun (o : outcome) ->
+          if List.mem o.name fin then None
+          else
+            match (due_on st o, now) with
+            | Some (Ok date), Some now when now <= date ->
+                Some
+                  ( date,
+                    Printf.sprintf "%s: %s, %s" (said o date) (quoted o.name)
+                      (match day_number date - day_number now with
+                      | 0 -> "today"
+                      | n -> "in " ^ days n) )
+            | Some (Ok date), None ->
+                Some
+                  (date, Printf.sprintf "%s: %s" (said o date) (quoted o.name))
+            | Some (Error missing), _ ->
+                Some
+                  ( "9999",
+                    Printf.sprintf
+                      "%s is due %s, which cannot be told until %s is known."
+                      (quoted o.name)
+                      (match o.due with Some d -> d.written | None -> "")
+                      missing )
+            | _ -> None)
+        all
+      |> List.stable_sort compare |> List.map snd
+    in
+    { broken; late; held; done_late; wishes; coming }
+
+  (** Whether a limit is broken or something is late: things to act on. *)
+  let limits_to_fix st =
+    let l = limits st in
+    l.broken @ l.late
 
   (** What else needs a decision, for `check`. *)
   let decisions (st : state) : string list =
@@ -2862,6 +3279,22 @@ module Make (D : Domain.S) = struct
     in
     list "Facts given, observed or checked" given;
     list "Facts claimed, and checked by nobody" claimed;
+    (let l = limits st in
+     let lines =
+       l.broken @ l.late @ l.held @ l.done_late @ l.wishes @ l.coming
+     in
+     if lines <> [] then (
+       Printf.bprintf b "\nLimits and due dates\n";
+       let part heading ls =
+         if ls <> [] then (
+           Printf.bprintf b "  %s\n" heading;
+           List.iter (fun m -> Printf.bprintf b "    - %s\n" m) ls)
+       in
+       part "Broken" l.broken;
+       part "Late" (l.late @ l.held);
+       part "Done late" l.done_late;
+       part "Wanted" l.wishes;
+       part "Due" l.coming));
     let problems = st.broken @ stranded_notes st in
     if problems <> [] then (
       Printf.bprintf b "\nProblems in what happened (%d)\n"
@@ -2923,6 +3356,15 @@ module Make (D : Domain.S) = struct
         Printf.sprintf "%s: %s" (quoted o.name) r);
     section "Needs a decision" !stopped (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
+    (let l = limits st in
+     let part heading ls =
+       if ls <> [] then (
+         Printf.bprintf b "\n%s\n" heading;
+         List.iter (fun m -> Printf.bprintf b "  - %s\n" m) ls)
+     in
+     part "Limits broken" l.broken;
+     part "Late" (l.late @ l.held);
+     part "Due" l.coming);
     section "Needs a way" !open_ (fun o r ->
         if r = "" then quoted o.name
         else Printf.sprintf "%s: %s" (quoted o.name) r);

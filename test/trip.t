@@ -149,7 +149,7 @@ A plan that cannot be read reports every fault it finds, by line.
   $ vivace check bad.plan
   The plan could not be read (6 errors).
   
-    line 5: I don't understand "task Book the cabin" at the top of a plan. The top can hold: `plan NAME`, `domain: trip`, `travellers:`, `places:`, `journeys:`, `stays:`, `known:`, `rules:`, `goal NAME`, `outcome NAME`.
+    line 5: I don't understand "task Book the cabin" at the top of a plan. The top can hold: `plan NAME`, `domain: trip`, `travellers:`, `places:`, `journeys:`, `stays:`, `known:`, `rules:`, `must:`, `should:`, `goal NAME`, `outcome NAME`.
     line 6: "Ready" has both parts and ways. Put the outcomes that belong to one way under that way, or remove the ways.
     line 7: "Carl" is not one of this plan's travellers (Ana). Correct the name, or add it to the `travellers:` line near the top of the plan.
     line 9: I don't understand "need: Ana has a passport" inside a way. A way can hold: `needs:`, `also gives:`, `tries:`, `note:`, `outcome NAME`.

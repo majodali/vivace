@@ -160,6 +160,42 @@ history, or observes its facts. Without `check:`, it is done on the
 claim, and reports list its facts as checked by nobody. Give every
 goal a `check:`.
 
+## Limits and due dates
+
+A need belongs to one way. A limit belongs to an outcome, or to the
+whole plan, and holds whichever way is taken.
+
+```
+outcome Ryokan is reserved
+  must: the nightly rate of Ryokan is at most 150
+  should: Ryokan is paid for
+  due: 60 days before the departure
+  by Reserve online
+    needs: the departure is known
+  or by Ask an agent
+```
+
+| Line | Meaning |
+|---|---|
+| `must: FACTS` | No way of the outcome, or of anything inside it, can start until these hold. If one stops holding after the outcome is done, the outcome is no longer done, what needs it waits, and the reports say what broke it |
+| `should: FACTS` | Wanted. Blocks nothing; reported under "Suggestions" and "Wanted" while it does not hold |
+| `due: WHEN` | When the outcome should be done by: a date (`2027-05-01`), a date the domain names (`the departure`), or `N days before` or `N days after` either |
+
+`must:` and `should:` take what `needs:` takes. At the top of a plan
+they hold for every goal. A `must:` that cannot yet be told blocks
+like one that fails, so put it on the smallest outcome it concerns. It
+never blocks the work that settles it: the outcome that makes it true
+or finds out a value it reads.
+
+Lateness is judged as of the date the report is for (the last event,
+or `--as-of`). An outcome not done after its due date is **late**; one
+that waits on it is listed with it; one finished after its due date is
+**done late**, kept as part of the record. `next` lists what is due,
+soonest first. Nothing is forecast: the notation has no durations.
+
+A broken `must:` and a late outcome are problems to act on: `check`
+lists them under "Problems", and `check` and `status` exit with 1.
+
 ## Rules
 
 By default, work may start on a claim, and whoever finished some work

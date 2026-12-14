@@ -55,6 +55,12 @@ module type S = sig
   (** Where a derived fact says outright what a value is, the fact that states
       it: "the departure is 2027-04-03" says "the trip leaves on 2027-04-03". *)
 
+  val value : fact list -> fact -> string option
+  (** For a fact that says a named value is known: the value. *)
+
+  val value_kind : fact -> string option
+  (** For a fact that says a named value is known: the kind of value. *)
+
   val settled_by : fact -> fact list
   (** The facts that, once true, settle a derived fact one way or the other:
       that each value it reads is known. *)

@@ -325,3 +325,18 @@ The maintainer: "I agree with all three recommendations, go ahead".
    built.
 
 The maintainer: "I agree with both recommendations, go ahead".
+
+## D22. The notation of limits and due dates
+
+2026-12-14. On [domains/pex.md §13](domains/pex.md#13-limits-and-due-dates-the-notation-proposed).
+
+1. A `must:` gates and keeps holding: no way beneath it starts until
+   it holds, and the outcome is not done while it fails. Rejected: a
+   limit that is only watched.
+2. `should:` stands beside `must:`: wanted, reported, never blocking.
+3. `due:` takes `N days before` and `N days after`, there only.
+   General date arithmetic waits for the data model.
+4. `rules: strict, independent` keep their notation; they and the
+   limits share one machinery of scope.
+
+The maintainer: "I agree with all four recommendations, go ahead."
