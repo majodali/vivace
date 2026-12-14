@@ -13,7 +13,7 @@ The plan in force is [plan.md](../plan.md).
 | **Planning/Execution (P/Ex)** | A model that is parametric over another. Planning, execution and replanning in one model; state derived from a history; outcomes apart from actions; constraints; validation; unknowns and proposals; search with a solver whose answer is checked | [pex.md](pex.md) (proposed) |
 | **Software system** | Incremental specification from informal to formal. Decomposition and refinement. Goals and what guarantees them. A model that is valid but flagged | To write, starting from Allegro's `next/models/specs/software-system.md` |
 | **Plans deliver a system** | The first mapping between two independent models | To write |
-| **Data modelling and transformation** | A schema derived from a model by a transformation that is itself a model. A new version of a model related to the old | To write |
+| **Data modelling and transformation** | A schema derived from a model by a transformation that is itself a model. A new version of a model related to the old. The first model written as a document and read by another | [data.md](data.md) (proposed) |
 
 P/Ex is first. The order of the rest is decided at the close of P/Ex's
 early iterations, when its needs of other domains are known.

@@ -60,14 +60,13 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer: what comes next.** Recommended: a first
-iteration of the data model domain (facts with values: F10, F14),
-planned as P/Ex was, before P/Ex iteration 5. The alternative is the
-software system model.
+**Waiting on the maintainer:** the outline of the data model domain,
+[domains/data.md](domains/data.md): its vision, its increments, its
+first iteration (§6) and four questions (§7). Nothing is built until
+it is accepted.
 
-The choice in full: a first iteration
-of the data model domain (facts with values: F10, F14) before P/Ex
-iteration 5; or the software system model.
+After it: data model iteration 1, then 2 (values), then P/Ex
+iteration 5 (constraints).
 
 ## 3. Done
 
