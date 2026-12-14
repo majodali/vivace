@@ -37,6 +37,7 @@ module Make (D : Domain.S) = struct
     wname : string;
     wline : int;
     wnote : string option;
+    tries : int option;  (** how many failed attempts the plan allows *)
     detail : detail;
   }
 
@@ -218,6 +219,7 @@ module Make (D : Domain.S) = struct
       let note = ref None
       and needs = ref None
       and gives = ref None
+      and tries = ref None
       and steps = ref [] in
       List.iter
         (fun (c : Source.node) ->
@@ -230,6 +232,15 @@ module Make (D : Domain.S) = struct
                     needs := Some []
                   else needs := Some (facts c rest)
               | Some ("also gives", rest) -> gives := Some (facts c rest)
+              | Some ("tries", rest) -> (
+                  no_children c;
+                  match int_of_string_opt rest with
+                  | Some k when k >= 1 -> tries := Some k
+                  | _ ->
+                      err c.line
+                        "`tries:` takes a whole number, 1 or more, as in \
+                         `tries: 2`: how many times the way may fail before it \
+                         is ruled out.")
               | Some ("note", rest) ->
                   no_children c;
                   note := Some rest
@@ -237,7 +248,8 @@ module Make (D : Domain.S) = struct
                   err c.line
                     (Printf.sprintf
                        "I don't understand %s inside a way. A way can hold: \
-                        `needs:`, `also gives:`, `note:`, `outcome NAME`."
+                        `needs:`, `also gives:`, `tries:`, `note:`, `outcome \
+                        NAME`."
                        (quoted c.text))))
         n.children;
       let steps = List.rev !steps in
@@ -245,6 +257,7 @@ module Make (D : Domain.S) = struct
         wname;
         wline = n.line;
         wnote = !note;
+        tries = !tries;
         detail =
           (if !needs = None && !gives = None && steps = [] then Outline
            else
@@ -951,6 +964,7 @@ module Make (D : Domain.S) = struct
     | Finished of wayref
     | Failed of wayref
     | Cancelled of wayref
+    | Ruled_out of wayref
     | Observed of literal list
     | Chose of wayref
 
@@ -994,7 +1008,8 @@ module Make (D : Domain.S) = struct
 
   let event_forms =
     "`started \"WAY\"`, `finished \"WAY\"`, `failed \"WAY\"`, `cancelled \
-     \"WAY\"`, `observed: FACT, FACT`, `chose \"WAY\" for \"OUTCOME\"`"
+     \"WAY\"`, `ruled out \"WAY\"`, `observed: FACT, FACT`, `chose \"WAY\" for \
+     \"OUTCOME\"`"
 
   let read_history things text : (history, (int * string) list) result =
     let errors = ref [] in
@@ -1096,6 +1111,12 @@ module Make (D : Domain.S) = struct
                   | "finished" -> of_way (fun w -> Finished w)
                   | "failed" -> of_way (fun w -> Failed w)
                   | "cancelled" | "canceled" -> of_way (fun w -> Cancelled w)
+                  | "ruled" when header "out" (String.trim obj) <> None ->
+                      let rest = String.trim obj in
+                      Option.iter
+                        (fun w -> push (Ruled_out w))
+                        (wayref n.line
+                           (String.sub rest 3 (String.length rest - 3)))
                   | "chose" -> (
                       match wayref n.line obj with
                       | Some { of_outcome = None; _ } ->
@@ -1169,8 +1190,12 @@ module Make (D : Domain.S) = struct
     facts : (D.fact * (bool * provenance)) list;
     attempts : ((string * string) * attempt list) list;
         (** by (outcome, way); the latest attempt first *)
+    ruled : ((string * string) * (string * string * string option)) list;
+        (** ways ruled out: by whom, when, and the remark made *)
     broken : string list;  (** events that broke the plan's rules *)
-    as_of : string option;
+    as_of : string option;  (** the date of the last event taken in *)
+    asked : string option;  (** the date the state was asked for, if any *)
+    left_out : int;  (** events later than the date asked for *)
   }
 
   let initial (p : plan) : state =
@@ -1178,8 +1203,11 @@ module Make (D : Domain.S) = struct
       plan = p;
       facts = List.map (fun (f, v) -> (f, (v, Known))) p.known;
       attempts = [];
+      ruled = [];
       broken = [];
       as_of = None;
+      asked = None;
+      left_out = 0;
     }
 
   let holds_in st (f, pos) =
@@ -1189,6 +1217,34 @@ module Make (D : Domain.S) = struct
 
   let attempts_of st key =
     Option.value (List.assoc_opt key st.attempts) ~default:[]
+
+  let failures st key =
+    List.length
+      (List.filter
+         (fun a -> match a.ended with Some (Fail, _, _) -> true | _ -> false)
+         (attempts_of st key))
+
+  let times n =
+    if n = 1 then "once"
+    else if n = 2 then "twice"
+    else Printf.sprintf "%d times" n
+
+  (** Why a way can no longer be used, if it cannot. *)
+  let closed st (o : outcome) (w : way) : string option =
+    let key = (o.name, w.wname) in
+    match List.assoc_opt key st.ruled with
+    | Some (who, on, note) ->
+        Some
+          (Printf.sprintf "%s was ruled out on %s by %s%s" (quoted w.wname) on
+             who
+             (match note with Some n -> ": " ^ n | None -> ""))
+    | None -> (
+        match w.tries with
+        | Some n when failures st key >= n ->
+            Some
+              (Printf.sprintf "%s has failed %s, which is all the plan allows"
+                 (quoted w.wname) (times n))
+        | _ -> None)
 
   (** Every way in the plan: its outcome, itself, and the needs of the ways it
       sits inside. *)
@@ -1234,7 +1290,8 @@ module Make (D : Domain.S) = struct
         in
         { o with how = Ways (ws, others) }
 
-  let replay (p : plan) (h : history) : (state, (int * string) list) result =
+  let replay ?as_of (p : plan) (h : history) :
+      (state, (int * string) list) result =
     let errors = ref [] in
     let err line msg = errors := (line, msg) :: !errors in
     let resolve st line (r : wayref) =
@@ -1371,6 +1428,18 @@ module Make (D : Domain.S) = struct
                        (quoted w.wname) began);
                   st
               | earlier ->
+                  let st =
+                    match closed st o w with
+                    | None -> st
+                    | Some why ->
+                        {
+                          st with
+                          broken =
+                            Printf.sprintf "%s: %s started %s, though %s."
+                              e.date e.who (quoted w.wname) why
+                            :: st.broken;
+                        }
+                  in
                   let missing =
                     List.filter
                       (fun l -> not (holds_in st l))
@@ -1397,6 +1466,29 @@ module Make (D : Domain.S) = struct
       | Finished r -> ending "finished" Fin r
       | Failed r -> ending "failed" Fail r
       | Cancelled r -> ending "cancelled" Cancel r
+      | Ruled_out r -> (
+          match resolve st e.eline r with
+          | None -> st
+          | Some ((o : outcome), w, _) -> (
+              let key = (o.name, w.wname) in
+              match (attempts_of st key, List.assoc_opt key st.ruled) with
+              | { ended = None; _ } :: _, _ ->
+                  err e.eline
+                    (Printf.sprintf
+                       "%s is under way. End it with `failed` or `cancelled` \
+                        before ruling it out."
+                       (quoted w.wname));
+                  st
+              | _, Some (_, on, _) ->
+                  err e.eline
+                    (Printf.sprintf "%s was already ruled out on %s."
+                       (quoted w.wname) on);
+                  st
+              | _ ->
+                  {
+                    st with
+                    ruled = (key, (e.who, e.date, e.enote)) :: st.ruled;
+                  }))
       | Observed ls ->
           {
             st with
@@ -1411,6 +1503,18 @@ module Make (D : Domain.S) = struct
           | None -> st
           | Some ((o : outcome), w, _) ->
               let move = List.map (promote o.name w.wname) in
+              let st =
+                match closed st o w with
+                | None -> st
+                | Some why ->
+                    {
+                      st with
+                      broken =
+                        Printf.sprintf "%s: %s chose %s, though %s." e.date
+                          e.who (quoted w.wname) why
+                        :: st.broken;
+                    }
+              in
               {
                 st with
                 plan =
@@ -1423,12 +1527,48 @@ module Make (D : Domain.S) = struct
     in
     let st = List.fold_left step (initial p) h.events in
     if !errors <> [] then Error (List.sort compare !errors)
-    else Ok { st with broken = List.rev st.broken }
+    else
+      match as_of with
+      | None -> Ok { st with broken = List.rev st.broken }
+      | Some d ->
+          let before, after = List.partition (fun e -> e.date <= d) h.events in
+          let st = List.fold_left step (initial p) before in
+          Ok
+            {
+              st with
+              broken = List.rev st.broken;
+              asked = Some d;
+              left_out = List.length after;
+            }
 
   (** The plan in force with what is now true as what it knows: what `check` and
       the questions about order are asked of. *)
   let plan_now (st : state) : plan =
-    { st.plan with known = List.map (fun (f, (v, _)) -> (f, v)) st.facts }
+    (* A way that is ruled out is no longer part of the plan. *)
+    let rec live (o : outcome) : outcome =
+      match o.how with
+      | Unplanned -> o
+      | Parts ps -> { o with how = Parts (List.map live ps) }
+      | Ways (ws, more) ->
+          let ws =
+            List.filter (fun w -> closed st o w = None) ws
+            |> List.map (fun w ->
+                match w.detail with
+                | Outline -> w
+                | Detailed d ->
+                    {
+                      w with
+                      detail = Detailed { d with steps = List.map live d.steps };
+                    })
+          in
+          { o with how = (if ws = [] then Unplanned else Ways (ws, more)) }
+    in
+    {
+      st.plan with
+      known = List.map (fun (f, (v, _)) -> (f, v)) st.facts;
+      goals = List.map live st.plan.goals;
+      support = List.map live st.plan.support;
+    }
 
   type standing =
     | Done
@@ -1436,7 +1576,7 @@ module Make (D : Domain.S) = struct
     | Ready of string
     | Waiting of string
     | Stopped of string
-    | No_way
+    | No_way of string
     | Not_started
 
   let word = function
@@ -1445,12 +1585,13 @@ module Make (D : Domain.S) = struct
     | Ready _ -> "ready"
     | Waiting _ -> "waiting"
     | Stopped _ -> "stopped"
-    | No_way -> "no way yet"
+    | No_way "" -> "no way yet"
+    | No_way _ -> "no way left"
     | Not_started -> "not started"
 
   let remark = function
-    | Under_way r | Ready r | Waiting r | Stopped r -> r
-    | Done | No_way | Not_started -> ""
+    | Under_way r | Ready r | Waiting r | Stopped r | No_way r -> r
+    | Done | Not_started -> ""
 
   let rec standing st outer (o : outcome) : standing =
     let facts_hold =
@@ -1473,8 +1614,8 @@ module Make (D : Domain.S) = struct
     if facts_hold then Done
     else
       match o.how with
-      | Unplanned -> No_way
-      | Ways ([], _) -> No_way
+      | Unplanned -> No_way ""
+      | Ways ([], _) -> No_way ""
       | Parts ps -> (
           match
             (of_children "parts" (children_standing outer ps), o.done_when)
@@ -1482,28 +1623,35 @@ module Make (D : Domain.S) = struct
           | Done, Some _ ->
               Under_way "its parts are done; its facts do not all hold"
           | s, _ -> s)
-      | Ways (w :: reserve, _) -> (
-          let others =
-            if reserve = [] then ""
-            else
-              Printf.sprintf ", or another way chosen: %s"
-                (String.concat ", "
-                   (List.map (fun w -> quoted w.wname) reserve))
+      | Ways (w :: reserve, more) -> (
+          let live = List.filter (fun r -> closed st o r = None) reserve in
+          let names =
+            String.concat ", " (List.map (fun w -> quoted w.wname) live)
           in
+          let key = (o.name, w.wname) in
           let missing =
             List.filter (fun l -> not (holds_in st l)) (outer @ needs_of w)
           in
-          match attempts_of st (o.name, w.wname) with
-          | { ended = None; began; starter } :: _ ->
+          match (attempts_of st key, closed st o w) with
+          | { ended = None; began; starter } :: _, _ ->
               Under_way
                 (Printf.sprintf "%s, started %s by %s" (quoted w.wname) began
                    starter)
-          | { ended = Some (Fin, on, _); _ } :: _ when o.done_when = None ->
-              ignore on;
+          | { ended = Some (Fin, _, _); _ } :: _, _ when o.done_when = None ->
               Done
-          | { ended = Some (((Fail | Cancel) as how), on, note); _ } :: _ as all
-            ->
-              let times =
+          | _, Some why ->
+              if live = [] then
+                No_way
+                  (Printf.sprintf "%s. %s Add a way to the plan." why
+                     (if more then
+                        "The plan says other ways exist and describes none."
+                      else "No other way is in the plan."))
+              else
+                Stopped (Printf.sprintf "%s. Choose another way: %s." why names)
+          | ( ({ ended = Some (((Fail | Cancel) as how), on, note); _ } :: _ as
+               all),
+              None ) ->
+              let count =
                 List.length
                   (List.filter
                      (fun a ->
@@ -1513,17 +1661,23 @@ module Make (D : Domain.S) = struct
                      all)
               in
               Stopped
-                (Printf.sprintf "%s %s on %s%s%s. It can be started again%s."
+                (Printf.sprintf "%s %s on %s%s%s. It can be started again%s%s."
                    (quoted w.wname)
                    (if how = Fail then "failed" else "was cancelled")
                    on
-                   (if times > 1 then
-                      Printf.sprintf " (the %s time)" (nth times)
+                   (if count > 1 then
+                      Printf.sprintf " (the %s time)" (nth count)
                     else "")
                    (match note with
                    | Some n -> Printf.sprintf ": %s" n
                    | None -> "")
-                   others)
+                   (match w.tries with
+                   | Some n ->
+                       Printf.sprintf " (the plan allows it to fail %s)"
+                         (times n)
+                   | None -> "")
+                   (if live = [] then ""
+                    else ", or another way chosen: " ^ names))
           | _ ->
               let steps = steps_of w in
               if steps <> [] then
@@ -1568,9 +1722,35 @@ module Make (D : Domain.S) = struct
     List.concat_map (go []) (st.plan.goals @ st.plan.support)
 
   let as_of st =
-    match st.as_of with
-    | Some d -> Printf.sprintf "as of %s, the date of the last event" d
-    | None -> "before anything has happened"
+    match (st.asked, st.as_of) with
+    | Some d, _ ->
+        Printf.sprintf "as of %s, the date asked for%s" d
+          (if st.left_out = 0 then ""
+           else
+             Printf.sprintf " (%s left out)"
+               (if st.left_out = 1 then "1 later event is"
+                else Printf.sprintf "%d later events are" st.left_out))
+    | None, Some d -> Printf.sprintf "as of %s, the date of the last event" d
+    | None, None -> "before anything has happened"
+
+  (** What needs a decision, for `check`. *)
+  let decisions (st : state) : string list =
+    let rec go outer (o : outcome) =
+      let s = standing st outer o in
+      (match s with
+        | Stopped r ->
+            [ Printf.sprintf "%s needs a decision. %s" (quoted o.name) r ]
+        | _ -> [])
+      @
+      if s = Done then []
+      else
+        match o.how with
+        | Parts ps -> List.concat_map (go outer) ps
+        | Ways (w :: _, _) ->
+            List.concat_map (go (outer @ needs_of w)) (steps_of w)
+        | _ -> []
+    in
+    List.concat_map (go []) (st.plan.goals @ st.plan.support)
 
   let status (st : state) : string =
     let b = Buffer.create 512 in
@@ -1627,7 +1807,7 @@ module Make (D : Domain.S) = struct
       | Ready r when is_leaf o -> ready := (o, r) :: !ready
       | Under_way r when is_leaf o -> going := (o, r) :: !going
       | Stopped r -> stopped := (o, r) :: !stopped
-      | No_way -> open_ := (o, "") :: !open_
+      | No_way r -> open_ := (o, r) :: !open_
       | _ -> ());
       if s <> Done then
         match o.how with
@@ -1650,7 +1830,9 @@ module Make (D : Domain.S) = struct
         Printf.sprintf "%s, for %s" r (quoted o.name));
     section "Needs a decision" !stopped (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
-    section "Needs a way" !open_ (fun o _ -> quoted o.name);
+    section "Needs a way" !open_ (fun o r ->
+        if r = "" then quoted o.name
+        else Printf.sprintf "%s: %s" (quoted o.name) r);
     if !ready = [] && !going = [] && !stopped = [] && !open_ = [] then
       Printf.bprintf b "\n%s\n"
         (if List.for_all (fun o -> standing st [] o = Done) st.plan.goals then

@@ -124,6 +124,7 @@ outcome's `done when:` facts true.
 |---|---|
 | `needs: FACTS` | What must be true before the way can start. `needs: nothing` when nothing |
 | `also gives: FACTS` | Facts the way makes true beyond its outcome's `done when:` |
+| `tries: N` | How many times the way may fail before it is ruled out. Leave it out when there is no limit |
 | `note: TEXT` | A remark |
 | `outcome NAME` | A step: an outcome achieved as part of this way |
 
@@ -188,8 +189,9 @@ plan: tokyo.plan
 |---|---|
 | `started "WAY"` | Work on the way began |
 | `finished "WAY"` | It ended well. The facts its outcome is done when, and its `also gives:`, are now *claimed* |
-| `failed "WAY"` | It was tried and did not work. It may be started again |
-| `cancelled "WAY"` | It was stopped by choice. It may be started again |
+| `failed "WAY"` | It was tried and did not work. It may be started again, unless the plan's `tries:` for it are used up |
+| `cancelled "WAY"` | It was stopped by choice. It may be started again; this does not count against `tries:` |
+| `ruled out "WAY"` | The way is closed for good, whether or not it was ever tried. Say why in a `note:` |
 | `observed: FACT, FACT` | Someone saw that these hold. Write a denial (`Ben has no valid passport`) for what was seen not to hold |
 | `chose "WAY" for "OUTCOME"` | A reserve way becomes the expected one |
 
@@ -199,6 +201,15 @@ ways share a name, add the outcome: `started "Pay by card" for
 
 An outcome is done when its facts hold, whether a way was finished or
 the facts were observed.
+
+Trying again is written as another `started`; attempts are counted for
+you. When the expected way has failed, or is ruled out, its outcome
+needs a decision: start the way again if that is still allowed, or
+`chose` a reserve way. When no way is left, the outcome needs a new one
+in the plan.
+
+The date on an event is the day it happened, even if you write it down
+later. Put a late entry where it belongs in the order.
 
 An event that cannot have happened makes the history unreadable: a
 finish with no start, a start of what is already under way, a way the
@@ -219,6 +230,10 @@ for the plan as it stands after the events.
 | `vivace waits FILE "OUTCOME"` | What the outcome waits on, with the reason for each |
 | `vivace holds FILE "OUTCOME"` | What the outcome holds up, with the reason for each |
 | `vivace check FILE` | As above; for a history, problems in what happened are included |
+
+No command reads the clock: "now" is the date of the last event. Add
+`--as-of YYYY-MM-DD` to any command to have the answer as things stood
+on that date; the first line of every report says which date it used.
 
 `status` exits with 1 when what happened has problems. Every command
 exits with 2 when a file could not be read.

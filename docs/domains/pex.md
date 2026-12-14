@@ -177,8 +177,7 @@ their variants pinned in `test/trip.t` and `test/website.t`; the trial
 in `usability/pex-1/`. A plan is still a document here: iteration 2
 reads it as the first events of a history (question 2).
 
-**Iteration 2. History and state.** *(built, less what §9 and §10
-leave open)* Events, the history as the stored form, state derived
+**Iteration 2. History and state.** *(built)* Events, the history as the stored form, state derived
 from it, lifecycles; `vivace status` and `vivace next`; questions of a
 plan (`order`, `waits`, `holds`); the check *consistent* for events.
 Validated by: a trip taken through a recorded history, with the status
@@ -192,7 +191,9 @@ is now true as what the plan knows. A fact is *known* (from the plan),
 *observed* or *claimed*, and the status says which, by whom and when.
 An outcome is done when its facts hold, however that came about; so a
 fact observed to be true finishes an outcome nobody worked on, and a
-way tried again repeats only the steps whose facts do not hold. Not
+way tried again repeats only the steps whose facts do not hold. A way
+may be tried again after it fails, up to its `tries:`, and may be
+ruled out (§9); `--as-of` answers for an earlier date (§10). Not
 built: `vivace log`, since the history file is the log; and the plan
 document as events, which moves to iteration 4, where a change to a
 plan first has to be an event.
@@ -278,12 +279,14 @@ is not.
 | 2 | **An event that breaks the plan's rules** | (a) Refused: the history cannot be read. (b) Recorded and reported as a problem. | **(b) for what can really happen**, such as a way started before its needs held: the history records what happened, and the state reports it. **(a) only for what cannot have happened**: a finish with no start, a way the plan does not have, time running backwards |
 | 3 | **What finishing a way establishes** | (a) Its outcome's facts become true. (b) They become *claimed*; they count for what may start next, and are shown as claimed until validated (iteration 3) | **(b).** It is the distinction of vision commitment 5, and costs nothing before iteration 3 except the word |
 
-## 9. Retries: proposed
+## 9. Retries: as ruled
+
+All five recommendations were accepted (D13), and are built.
 
 The maintainer's question: Ben failed "Renew by post". Does the way
 allow another try, and how is a failure that can be retried entered?
 
-**What is built, pending this ruling.** A `failed` or `cancelled`
+**The base.** A `failed` or `cancelled`
 event ends an *attempt*, not the way. The way may be `started` again,
 which is a second attempt; attempts are counted by the reader and
 never written. The outcome then stands as *stopped* and `vivace next`
@@ -310,13 +313,17 @@ outcome needing a decision among the reserve ways; with none left the
 outcome is open again, and `check` reports it as it reports any outcome
 without a way.
 
-## 10. Dates, and results that depend on them: proposed
+## 10. Dates, and results that depend on them: as ruled
+
+All three recommendations were accepted (D13). Built: T1 (a) and T2.
+T3 has nothing to build until there are constraints (iteration 5); it
+is the rule they will be built to.
 
 The maintainer's question: a way may have constraints that depend on
 the date, which cannot be rebuilt from the log unless the entry's date
 counts as the date of the action. How are constraint results recorded?
 
-**The rule proposed.** The state is worked out from the plan and the
+**The rule.** The state is worked out from the plan and the
 history and from nothing else. No command reads the clock, and nothing
 that can be worked out again is stored. What the history cannot
 supply, because it depends on the world at the time, enters the
@@ -325,7 +332,7 @@ history as an event.
 | # | Question | Options | Recommended |
 |---|---|---|---|
 | T1 | **What the date on an event means** | (a) When it happened, written by whoever records it. (b) When it was entered, stamped by the tool. (c) Both, the second written only when they differ | **(a) now; (c) when it is first needed.** The date is the action's date, as the maintainer suggests, and it is written, not stamped, so an entry made late still carries the day of the action. The cost of (a) alone: a late entry is put in at its place, so the file is not append-only, and it cannot be asked what was known when a choice was made. Replanning (iteration 4) is likely to need that, and (c) adds it without changing any line already written |
-| T2 | **What "now" is** | (a) The clock. (b) The date of the last event, unless a date is given | **(b).** Whether three weeks of processing still fit before the flight depends on today. A command takes `--as-of DATE` and otherwise uses the last event's date; either way the report's first line says which. Built so far: the first line |
+| T2 | **What "now" is** | (a) The clock. (b) The date of the last event, unless a date is given | **(b).** Whether three weeks of processing still fit before the flight depends on today. A command takes `--as-of DATE` and otherwise uses the last event's date; either way the report's first line says which. A date before the last event answers for the state as it stood then, and says how many later events it left out |
 | T3 | **How a constraint's result is recorded** | (a) Every result is stored when its event is entered. (b) No result is stored: every input is a fact. (c) By what the result depends on, as below | **(c)** |
 
 T3 (c), by what a result depends on:

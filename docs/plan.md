@@ -55,14 +55,10 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** two rulings on P/Ex, each with options
-and a recommendation: retries
-([domains/pex.md §9](domains/pex.md#9-retries-proposed)) and dates and
-the results that depend on them
-([§10](domains/pex.md#10-dates-and-results-that-depend-on-them-proposed)).
+**Waiting on the maintainer:** nothing.
 
 **In progress: P/Ex iteration 2, history and state** (accepted D11;
-events ruled D12). Built except for what the two rulings decide.
+events ruled D12, retries and dates D13).
 
 | Outcome | Validated by | State |
 |---|---|---|
@@ -71,7 +67,8 @@ events ruled D12). Built except for what the two rulings decide.
 | An event that breaks the rules is reported if it can have happened and refused if it cannot | A way started before its needs held; six impossible events | Done |
 | Readers can ask the plan questions (F2): what can start now, in what order, what an outcome waits on and holds up | Five of the read trial's seven questions answered by commands, pinned | Done; the other two are in F2 |
 | Fact forms carry a description (F5) | `vivace domain` output, pinned | Done |
-| A failed way can be tried again, limited or ruled out | To be set by the ruling on §9 | Waiting |
+| A failed way can be tried again, limited by `tries:`, or ruled out | Pinned in `test/history.t`: a second failure at the limit, a third try reported, a way ruled out with and without a reserve | Done |
+| The state can be asked for as of a date, and no command reads the clock | `--as-of` pinned for an earlier date, a later one, and two misuses | Done |
 | The iteration is closed by an agent trial of the history: record events, read a status, decide what is next | `usability/pex-2/` | Not started; after the ruling on §9 |
 
 Changed from the plan: the plan document is not yet read as events. It

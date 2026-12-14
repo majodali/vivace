@@ -162,3 +162,41 @@ dates are recorded
 Each has options and a recommendation. Until they are ruled, the build
 does the least that takes no side it cannot leave: a failure ends an
 attempt, and the way may be started again.
+
+## D13. Retries, and dates and the results that depend on them (2026-12-14)
+
+The recommendations of
+[domains/pex.md §9](domains/pex.md#9-retries-as-ruled) and
+[§10](domains/pex.md#10-dates-and-results-that-depend-on-them-as-ruled)
+are accepted.
+
+**Retries.**
+
+1. A failed way may be tried again unless something says otherwise.
+2. A failure that can be retried is entered as `failed`, and the retry
+   as a later `started`. Attempts are counted, never written. A way is
+   closed for good by a separate event, `ruled out "WAY"`, which may
+   stand with no attempt.
+3. A way may carry a limit, `tries: N`. A try beyond it is recorded
+   and reported as a problem (D12); when the last try allowed fails,
+   the way is ruled out.
+4. A failed attempt keeps what its finished steps established.
+5. `cancelled` and `failed` are two events. Only failures count
+   against `tries:`.
+
+**Dates.**
+
+1. The date on an event is the date of the action, written by whoever
+   records it. A second date, when it was recorded, is added when it
+   is first needed.
+2. No command reads the clock. "Now" is the date of the last event
+   unless a date is given with `--as-of`, and the report says which.
+3. A constraint's result is recorded according to what it depends on:
+   nothing, where it can be worked out from the plan and the history;
+   the input, as a dated observation, where it depends on the world at
+   the time; the verdict, as an event with its author, where it is a
+   judgement.
+
+*An interpretation of mine, open to correction:* `--as-of DATE` with a
+date before the last event answers for the state as it stood then, and
+says how many later events it left out.

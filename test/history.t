@@ -75,7 +75,7 @@ stands after the events.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Still open (1)
-    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 47]
+    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 48]
   
   Alternatives not detailed (2)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -97,10 +97,10 @@ chooses, his passport needs a decision.
     - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
   
   Needs a decision
-    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again, or another way chosen: "Renew in person".
+    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
   $ vivace status failed.history | grep -A1 stopped
     stopped       Ben has a valid passport
-                    "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again, or another way chosen: "Renew in person".
+                    "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
 
 He tries again, and fails again.
 
@@ -110,7 +110,140 @@ He tries again, and fails again.
   > END
   $ vivace status failed.history | grep -A1 stopped
     stopped       Ben has a valid passport
-                    "Renew by post" failed on 2027-01-30 (the second time). It can be started again, or another way chosen: "Renew in person".
+                    "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+
+The plan allows "Renew by post" to fail twice, so it is now ruled out,
+and `check` says a decision is needed.
+
+  $ vivace next failed.history
+  Two weeks in Tokyo (trip), as of 2027-01-30, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
+  
+  Needs a decision
+    - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+  $ vivace check failed.history
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
+  
+  Still open (2)
+    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 48]
+  
+  Alternatives not detailed (2)
+    - "Ben has a valid passport": other ways are said to exist and are not described.
+    - "Use a travel agent" (another way to "Travel is booked") is only outlined.
+  
+  Sound so far: 2 things are still open.
+
+A third try can still happen. It is kept, and reported.
+
+  $ cat >> failed.history <<END
+  > 2027-02-01 Ben: started "Renew by post"
+  > END
+  $ vivace status failed.history | sed -n '/^Problems/,$p'
+  Problems in what happened (1)
+    - 2027-02-01: Ben started "Renew by post", though "Renew by post" has failed twice, which is all the plan allows.
+
+A way can be ruled out by saying so, with or without an attempt. With
+no way left, the outcome needs one.
+
+  $ sed '$d' tokyo.history > ruled.history
+  $ cat >> ruled.history <<END
+  > 2027-01-21 Ben: ruled out "Renew by post"
+  >   note: the postal service has stopped taking applications
+  > END
+  $ vivace next ruled.history
+  Two weeks in Tokyo (trip), as of 2027-01-21, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
+  
+  Needs a decision
+    - "Ben has a valid passport": "Renew by post" was ruled out on 2027-01-21 by Ben: the postal service has stopped taking applications. Choose another way: "Renew in person".
+  $ cat >> ruled.history <<END
+  > 2027-01-22 Ben: ruled out "Renew in person"
+  >   note: no appointments before March
+  > END
+  $ vivace next ruled.history
+  Two weeks in Tokyo (trip), as of 2027-01-22, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
+  
+  Needs a way
+    - "Ben has a valid passport": "Renew by post" was ruled out on 2027-01-21 by Ben: the postal service has stopped taking applications. The plan says other ways exist and describes none. Add a way to the plan.
+  $ vivace check ruled.history
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 12 ways
+  
+  Still open (1)
+    - "Ben has a valid passport" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 43]
+  
+  Alternatives not detailed (1)
+    - "Use a travel agent" (another way to "Travel is booked") is only outlined.
+  
+  Sound so far: 1 thing is still open.
+  $ cat >> ruled.history <<END
+  > 2027-01-23 Ben: chose "Renew in person" for "Ben has a valid passport"
+  > END
+  $ vivace status ruled.history | sed -n '/^Problems/,$p'
+  Problems in what happened (1)
+    - 2027-01-23: Ben chose "Renew in person", though "Renew in person" was ruled out on 2027-01-22 by Ben: no appointments before March.
+  $ cat >> ruled.history <<END
+  > 2027-01-24 Ben: ruled out "Renew in person"
+  > END
+  $ vivace status ruled.history
+  The history could not be read (1 error).
+  
+    line 19: "Renew in person" was already ruled out on 2027-01-22.
+  [2]
+
+A cancelled attempt does not count against the tries the plan allows.
+
+  $ cat > cancelled.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-06 Ben: started "Renew by post"
+  > 2027-01-07 Ben: cancelled "Renew by post"
+  > 2027-01-08 Ben: started "Renew by post"
+  > 2027-01-09 Ben: cancelled "Renew by post"
+  > END
+  $ vivace status cancelled.history | grep -A1 stopped
+    stopped       Ben has a valid passport
+                    "Renew by post" was cancelled on 2027-01-09 (the second time). It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
+
+The state as it stood on an earlier date. No command reads the clock:
+without a date, it is the date of the last event.
+
+  $ vivace next tokyo.history --as-of 2027-01-07
+  Two weeks in Tokyo (trip), as of 2027-01-07, the date asked for (6 later events are left out)
+  
+  Under way
+    - "Ask his manager", started 2027-01-04 by Ben, for "Ben has leave from work"
+    - "Renew by post", started 2027-01-06 by Ben, for "Ben has a valid passport"
+  $ vivace status --as-of 2027-01-07 tokyo.history | sed -n '/^Facts/,$p'
+  Facts
+    Ana has a valid passport: known from the plan
+    Ben has no valid passport: known from the plan
+    Ana has leave from work: claimed: Ana finished "Ask her manager", 2027-01-06
+  $ vivace next tokyo.history --as-of 2027-03-01 | head -1
+  Two weeks in Tokyo (trip), as of 2027-03-01, the date asked for
+  $ vivace next tokyo.history --as-of yesterday
+  `--as-of` takes a date as YYYY-MM-DD; "yesterday" is not one.
+  [2]
+  $ vivace next tokyo.plan --as-of 2027-01-07
+  `--as-of` needs a history: a plan alone has no dates. Give the history file.
+  [2]
 
 What is observed is true from then on, whoever finished what.
 
@@ -196,7 +329,7 @@ A history that cannot be read says where.
   $ vivace status unread.history
   The history could not be read (6 errors).
   
-    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`.
+    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`.
     line 5: The trip domain has no fact like "Ben has a passport". Closest: {traveller} has a valid passport; {traveller} has no valid passport. Run `vivace domain trip` to see every fact it has.
     line 6: Say which outcome the way is chosen for: `chose "WAY" for "OUTCOME"`.
     line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.

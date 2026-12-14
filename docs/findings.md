@@ -180,7 +180,7 @@ understanding": growth by addition is free only for what is optional.
 constraints: the inputs such constraints need ("the passport expires
 on 2029-03-01", "the fee is 95") cannot be stated. A fact is true,
 false or unknown.
-*Evidence.* [domains/pex.md §10](domains/pex.md#10-dates-and-results-that-depend-on-them-proposed).
+*Evidence.* [domains/pex.md §10](domains/pex.md#10-dates-and-results-that-depend-on-them-as-ruled).
 *Consequence for Vivace.* Facts need values before iteration 5. That
 is the first real dependence of P/Ex on the data model domain, and
 argues for interleaving a first iteration of it before constraints.

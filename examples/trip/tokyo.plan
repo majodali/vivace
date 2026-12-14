@@ -44,6 +44,7 @@ outcome Everything is ready to leave
     by Renew by post
       needs: nothing
       note: about three weeks
+      tries: 2
     or by Renew in person
       note: one day, costs more
     or others

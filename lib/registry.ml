@@ -20,7 +20,13 @@ module type RUNNER = sig
   val name : string
   val summary : string
   val describe : unit -> string
-  val answer : question -> plan:string -> history:string option -> int * string
+
+  val answer :
+    question ->
+    as_of:string option ->
+    plan:string ->
+    history:string option ->
+    int * string
 end
 
 let runner (module D : Domain.S) : (module RUNNER) =
@@ -31,15 +37,23 @@ let runner (module D : Domain.S) : (module RUNNER) =
     let summary = D.summary
     let describe = P.T.describe
 
-    let answer q ~plan ~history =
-      match P.read plan with
-      | Error errors -> unreadable "plan" errors
-      | Ok p -> (
+    let answer q ~as_of ~plan ~history =
+      match (P.read plan, as_of) with
+      | _, Some d when not (P.is_date d) ->
+          ( 2,
+            Printf.sprintf
+              "`--as-of` takes a date as YYYY-MM-DD; \"%s\" is not one.\n" d )
+      | _, Some _ when history = None ->
+          ( 2,
+            "`--as-of` needs a history: a plan alone has no dates. Give the \
+             history file.\n" )
+      | Error errors, _ -> unreadable "plan" errors
+      | Ok p, _ -> (
           let state =
             match history with
             | None -> Ok (P.initial p)
             | Some text ->
-                Result.bind (P.read_history p.things text) (P.replay p)
+                Result.bind (P.read_history p.things text) (P.replay ?as_of p)
           in
           match state with
           | Error errors -> unreadable "history" errors
@@ -58,7 +72,9 @@ let runner (module D : Domain.S) : (module RUNNER) =
                     {
                       r with
                       items =
-                        List.map (fun m -> (Pex.Problem, m)) st.broken @ r.items;
+                        List.map (fun m -> (Pex.Problem, m)) st.broken
+                        @ List.map (fun m -> (Pex.Open, m)) (P.decisions st)
+                        @ r.items;
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
@@ -97,7 +113,8 @@ let line_after prefix text =
 (** Answer a question about the plan or the history in a file. A history names
     its plan, which is read from beside it. The exit code is 0 when all is well,
     1 when there are problems, 2 when something could not be read. *)
-let run ~(read_file : string -> (string, string) result) q path : int * string =
+let run ~(read_file : string -> (string, string) result) ?as_of q path :
+    int * string =
   match read_file path with
   | Error m -> (2, m ^ "\n")
   | Ok text -> (
@@ -141,4 +158,4 @@ let run ~(read_file : string -> (string, string) result) q path : int * string =
                       "There is no domain named \"%s\". The domains are: %s.\n"
                       d
                       (String.concat ", " (names ())) )
-              | Some (module R) -> R.answer q ~plan ~history)))
+              | Some (module R) -> R.answer q ~as_of ~plan ~history)))

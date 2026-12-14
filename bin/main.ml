@@ -13,7 +13,8 @@ let usage =
   \  vivace domain NAME         show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
    FILE is a plan, or a history that names its plan. Given a history, every\n\
-   command answers for the plan as it stands after the events.\n\n\
+   command answers for the plan as it stands after the events; add\n\
+   `--as-of YYYY-MM-DD` to answer as things stood on that date.\n\n\
    Exit codes: 0 when all is well (a plan may still have open parts), 1 when\n\
    there are problems, 2 when something could not be read.\n"
 
@@ -25,13 +26,23 @@ let read_file path =
       close_in ic;
       Ok s
 
+let as_of = ref None
+
 let ask question file =
-  let code, out = Registry.run ~read_file question file in
+  let code, out = Registry.run ~read_file ?as_of:!as_of question file in
   print_string out;
   exit code
 
+(** Take `--as-of DATE` out of the arguments, wherever it stands. *)
+let rec without_as_of = function
+  | "--as-of" :: date :: rest ->
+      as_of := Some date;
+      without_as_of rest
+  | x :: rest -> x :: without_as_of rest
+  | [] -> []
+
 let () =
-  match List.tl (Array.to_list Sys.argv) with
+  match without_as_of (List.tl (Array.to_list Sys.argv)) with
   | [ "check"; file ] -> ask Registry.Check file
   | [ "status"; file ] -> ask Registry.Status file
   | [ "next"; file ] -> ask Registry.Next file

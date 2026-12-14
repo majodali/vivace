@@ -70,7 +70,7 @@ Steps that do not add up to the outcome of their way.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - "Travel is booked" is done when "Flight home is paid for", but the steps of "Book direct with the airline" do not make that true. Add a step that is done when it holds, widen the `done when:` of a step that nearly does, or state it under `also gives:`. [line 51]
+    - "Travel is booked" is done when "Flight home is paid for", but the steps of "Book direct with the airline" do not make that true. Add a step that is done when it holds, widen the `done when:` of a step that nearly does, or state it under `also gives:`. [line 52]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -104,7 +104,7 @@ A way that needs what only its own step makes true.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - "Book direct with the airline" (the way to "Travel is booked") needs "Flight out is booked" before it starts, but that is only made true by "Seats held", which is part of it. Move the need to the step that has it, or make it true elsewhere. [line 54]
+    - "Book direct with the airline" (the way to "Travel is booked") needs "Flight out is booked" before it starts, but that is only made true by "Seats held", which is part of it. Move the need to the step that has it, or make it true elsewhere. [line 55]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -152,7 +152,7 @@ A plan that cannot be read reports every fault it finds, by line.
     line 5: I don't understand "task Book the cabin" at the top of a plan. The top can hold: `plan NAME`, `domain: trip`, `travellers:`, `places:`, `journeys:`, `stays:`, `known:`, `goal NAME`, `outcome NAME`.
     line 6: "Ready" has both parts and ways. Put the outcomes that belong to one way under that way, or remove the ways.
     line 7: "Carl" is not one of this plan's travellers (Ana). Correct the name, or add it to the `travellers:` line near the top.
-    line 9: I don't understand "need: Ana has a passport" inside a way. A way can hold: `needs:`, `also gives:`, `note:`, `outcome NAME`.
+    line 9: I don't understand "need: Ana has a passport" inside a way. A way can hold: `needs:`, `also gives:`, `tries:`, `note:`, `outcome NAME`.
     line 10: An outcome has one expected way, written `by`. Write further ways as `or by`.
     line 12: The trip domain has no fact like "Ana is happy". Run `vivace domain trip` to see every fact it has.
   [2]
