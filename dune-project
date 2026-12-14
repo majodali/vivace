@@ -2,8 +2,6 @@
 
 (cram enable)
 
-(using menhir 3.0)
-
 (name vivace)
 
 (generate_opam_files true)
@@ -19,5 +17,4 @@
  (depends
   (ocaml
    (>= 5.3))
-  menhir
   (alcotest :with-test)))

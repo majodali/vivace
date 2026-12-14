@@ -1,5 +1,83 @@
-let version () = Alcotest.(check string) "version" "0.0.0" Vivace.version
+open Vivace
+
+let tri =
+  Alcotest.testable
+    (Fmt.of_to_string (function
+      | Tri.True -> "true"
+      | False -> "false"
+      | Unknown -> "unknown"))
+    ( = )
+
+let logic () =
+  let lookup = function
+    | "a", true -> Tri.True
+    | "a", false -> Tri.False
+    | _ -> Tri.Unknown
+  in
+  let lit f = Condition.Lit (f, true) in
+  Alcotest.check tri "all with an unknown" Tri.Unknown
+    (Condition.eval lookup (All [ lit "a"; lit "b" ]));
+  Alcotest.check tri "any with a true" Tri.True
+    (Condition.eval lookup (Any [ lit "a"; lit "b" ]));
+  Alcotest.check tri "denied" Tri.False
+    (Condition.eval lookup (Lit ("a", false)));
+  Alcotest.(check (list (pair string bool)))
+    "what blocks"
+    [ ("b", true) ]
+    (Condition.blocking lookup (All [ lit "a"; lit "b" ]))
+
+let phrases () =
+  let t = Phrase.of_string "{traveller} has a visa for {place}" in
+  let names = function
+    | "traveller" -> [ "Ana"; "Ana Maria" ]
+    | "place" -> [ "Tokyo" ]
+    | _ -> []
+  in
+  Alcotest.(check (option (list string)))
+    "longest name wins, case ignored"
+    (Some [ "Ana Maria"; "Tokyo" ])
+    (Phrase.match_strict t ~names "ana maria  has a visa for tokyo");
+  Alcotest.(check (option (list string)))
+    "no match" None
+    (Phrase.match_strict t ~names "Ana has a visa");
+  Alcotest.(check string)
+    "render" "Ben has a visa for Oslo"
+    (Phrase.render t [ "Ben"; "Oslo" ])
+
+(** Every form of every domain reads back what it writes. *)
+let round_trip (module D : Domain.S) () =
+  let module T = Domain.Tools (D) in
+  let things =
+    List.map
+      (fun (k : Domain.kind) ->
+        Domain.{ kind = k.singular; name = "Some " ^ k.singular })
+      D.kinds
+  in
+  List.iter
+    (fun (form : D.fact Domain.form) ->
+      List.iter
+        (fun phrase ->
+          let slots = Phrase.slots (Phrase.of_string phrase) in
+          let text =
+            Phrase.render (Phrase.of_string phrase)
+              (List.map (fun k -> "Some " ^ k) slots)
+          in
+          match T.parse things text with
+          | Ok l -> Alcotest.(check string) phrase text (T.show l)
+          | Error m -> Alcotest.fail m)
+        [ form.yes; form.no ])
+    D.forms
 
 let () =
   Alcotest.run "vivace"
-    [ ("set-up", [ Alcotest.test_case "version" `Quick version ]) ]
+    [
+      ("logic", [ Alcotest.test_case "three values" `Quick logic ]);
+      ("phrases", [ Alcotest.test_case "matching" `Quick phrases ]);
+      ( "domains",
+        [
+          Alcotest.test_case "trip reads what it writes" `Quick
+            (round_trip (module Trip));
+          Alcotest.test_case "website reads what it writes" `Quick
+            (round_trip (module Website));
+        ] );
+    ]

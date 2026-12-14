@@ -3,4 +3,6 @@
  (libraries vivace alcotest))
 
 (cram
- (deps %{bin:vivace}))
+ (deps
+  %{bin:vivace}
+  (source_tree ../examples)))

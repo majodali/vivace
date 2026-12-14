@@ -7,7 +7,6 @@ bug-reports: "https://github.com/majodali/vivace/issues"
 depends: [
   "dune" {>= "3.16"}
   "ocaml" {>= "5.3"}
-  "menhir" {>= "20180523"}
   "alcotest" {with-test}
   "odoc" {with-doc}
 ]

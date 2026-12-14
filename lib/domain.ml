@@ -1,0 +1,168 @@
+(** A domain: the kinds of thing a plan can be about, and the facts that can
+    hold of them. Under decision D7 a domain is an OCaml module. *)
+
+type kind = { singular : string; plural : string }
+
+type 'f form = {
+  yes : string;
+  no : string;
+  make : string list -> 'f;
+  args : 'f -> string list option;
+}
+(** One form of fact, with the phrase that states it and the phrase that denies
+    it. [make] and [args] convert between the fact and the names that fill the
+    phrase's slots. *)
+
+module type S = sig
+  val name : string
+  val summary : string
+  val kinds : kind list
+
+  type fact
+
+  val forms : fact form list
+end
+
+type thing = { kind : string; name : string }
+(** A thing declared by a plan: its kind (singular) and its name. *)
+
+let quoted s = "\"" ^ s ^ "\""
+
+module Tools (D : S) = struct
+  type literal = D.fact Condition.literal
+
+  let compiled =
+    List.map
+      (fun f -> (f, Phrase.of_string f.yes, Phrase.of_string f.no))
+      D.forms
+
+  let kind_of_plural p =
+    List.find_opt
+      (fun k -> String.lowercase_ascii k.plural = String.lowercase_ascii p)
+      D.kinds
+
+  let plural k =
+    match List.find_opt (fun x -> x.singular = k) D.kinds with
+    | Some x -> x.plural
+    | None -> k ^ "s"
+
+  let show ((f, positive) : literal) =
+    let rec find = function
+      | [] -> "(a fact the domain cannot state)"
+      | (form, yes, no) :: rest -> (
+          match form.args f with
+          | Some args -> Phrase.render (if positive then yes else no) args
+          | None -> find rest)
+    in
+    find compiled
+
+  let names things k =
+    List.filter_map (fun t -> if t.kind = k then Some t.name else None) things
+
+  let parse (things : thing list) text : (literal, string) result =
+    let strict =
+      List.find_map
+        (fun (form, yes, no) ->
+          match Phrase.match_strict yes ~names:(names things) text with
+          | Some args -> Some (form.make args, true)
+          | None -> (
+              match Phrase.match_strict no ~names:(names things) text with
+              | Some args -> Some (form.make args, false)
+              | None -> None))
+        compiled
+    in
+    match strict with
+    | Some l -> Ok l
+    | None -> (
+        let loose =
+          List.find_map
+            (fun (_, yes, no) ->
+              match Phrase.match_loose yes text with
+              | Some r -> Some r
+              | None -> Phrase.match_loose no text)
+            compiled
+        in
+        match loose with
+        | Some slots ->
+            let bad =
+              List.find
+                (fun (k, written) ->
+                  not
+                    (List.exists
+                       (fun n ->
+                         String.lowercase_ascii n
+                         = String.lowercase_ascii written)
+                       (names things k)))
+                slots
+            in
+            let k, written = bad in
+            let declared = names things k in
+            Error
+              (if declared = [] then
+                 Printf.sprintf
+                   "%s is used as a %s, but this plan declares no %s. Add a \
+                    line such as `%s: %s` near the top."
+                   (quoted written) k (plural k) (plural k) written
+               else
+                 Printf.sprintf "%s is not one of this plan's %s (%s)."
+                   (quoted written) (plural k)
+                   (String.concat ", " declared))
+        | None ->
+            let dull =
+              [
+                "is";
+                "are";
+                "a";
+                "an";
+                "the";
+                "has";
+                "have";
+                "not";
+                "no";
+                "for";
+                "in";
+                "of";
+                "to";
+              ]
+            in
+            let said =
+              List.filter
+                (fun w -> not (List.mem w dull))
+                (Phrase.words (Phrase.of_string text))
+            in
+            let score t =
+              List.length
+                (List.filter (fun w -> List.mem w said) (Phrase.words t))
+            in
+            let ranked =
+              List.concat_map (fun (_, yes, no) -> [ yes; no ]) compiled
+              |> List.map (fun t -> (score t, Phrase.to_string t))
+              |> List.filter (fun (s, _) -> s > 0)
+              |> List.stable_sort (fun (a, _) (b, _) -> compare b a)
+            in
+            let top = List.filteri (fun i _ -> i < 3) ranked |> List.map snd in
+            Error
+              (Printf.sprintf "The %s domain has no fact like %s.%s" D.name
+                 (quoted (Phrase.normalise text))
+                 (if top = [] then ""
+                  else " Closest: " ^ String.concat "; " top ^ ".")
+              ^ Printf.sprintf
+                  " Run `vivace domain %s` to see every fact it has." D.name))
+
+  let describe () =
+    let b = Buffer.create 256 in
+    Printf.bprintf b
+      "%s: %s\n\nKinds of thing (declare them as `%s: Name, Name`)\n" D.name
+      D.summary
+      (match D.kinds with k :: _ -> k.plural | [] -> "things");
+    List.iter
+      (fun k -> Printf.bprintf b "  %s (plural: %s)\n" k.singular k.plural)
+      D.kinds;
+    Printf.bprintf b "\nFacts, and how each is denied\n";
+    List.iter
+      (fun (_, yes, no) ->
+        Printf.bprintf b "  %s\n      not so: %s\n" (Phrase.to_string yes)
+          (Phrase.to_string no))
+      compiled;
+    Buffer.contents b
+end

@@ -1,0 +1,74 @@
+plan A website for the bakery
+domain: website
+
+pages: Home, Menu, Find us, Order online
+people: Rosa, the editor
+
+known:
+  the domain name is registered
+
+goal The site is launched
+  done when: the site is live, Home is published, Menu is published, Find us is published
+
+  by Build, fill and switch on
+    needs: the brief is agreed
+
+    outcome Design signed off
+      done when: the design is approved
+      by Two rounds of mock-ups with Rosa
+        needs: the brief is agreed
+
+    outcome Somewhere to run
+      done when: hosting is set up
+      by Use a static host
+        needs: the domain name is registered
+      or by Rent a small server
+        note: only if online ordering needs it
+
+    outcome Template ready
+      done when: the page template is built
+      by Code the approved design
+        needs: the design is approved
+
+    outcome Pages written
+      done when: the text of Home is drafted, the text of Menu is drafted, the text of Find us is drafted
+      by Rosa writes, the editor tidies
+        needs: the brief is agreed
+
+    outcome Pages checked
+      done when: Rosa has reviewed Home, Rosa has reviewed Menu, Rosa has reviewed Find us
+      by Review on a preview link
+        needs: Home is built, Menu is built, Find us is built
+
+    outcome Pages built
+      done when: Home is built, Menu is built, Find us is built
+      by Fill the template
+        needs: the page template is built, the text of Home is drafted, the text of Menu is drafted, the text of Find us is drafted
+
+    outcome Pages published
+      done when: Home is published, Menu is published, Find us is published, Menu is in the navigation, Find us is in the navigation
+      by Publish to the host
+        needs: hosting is set up, Rosa has reviewed Home, Rosa has reviewed Menu, Rosa has reviewed Find us
+
+    outcome Switched on
+      done when: the site is live
+      by Point the domain at the host
+        needs: Home is published, the site passes the accessibility check
+
+    outcome Accessible
+      done when: the site passes the accessibility check
+      by Run the checker and fix what it finds
+        needs: Home is published, Menu is published, Find us is published
+
+goal The brief is settled
+  done when: the brief is agreed
+  by Workshop with Rosa
+    needs: nothing
+
+goal Customers can order online
+  done when: Order online is published
+  note: second phase; nobody has looked at how yet
+
+goal We can see who visits
+  done when: analytics is installed
+  by Add a privacy-friendly counter

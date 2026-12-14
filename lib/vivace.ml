@@ -1,1 +1,11 @@
-let version = "0.0.0"
+let version = "0.1.0"
+
+module Tri = Tri
+module Condition = Condition
+module Phrase = Phrase
+module Domain = Domain
+module Source = Source
+module Pex = Pex
+module Trip = Trip
+module Website = Website
+module Registry = Registry

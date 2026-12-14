@@ -1,8 +1,8 @@
 # The Planning/Execution model (P/Ex)
 
-> **Status: proposed 2026-12-14.** Nothing is built. §7 lists the
-> questions to settle before iteration 1; the rest is written under the
-> recommended answer to each.
+> **Status: accepted 2026-12-14 (D10).** Iterations 0 and 1 are built;
+> §6 says what each delivered. The notation is described in
+> [the reference](../reference/pex.md).
 
 ## 1. Vision
 
@@ -60,12 +60,21 @@ the long-term vision and of no iteration listed here.
 description. An outcome may *require* other conditions to hold first.
 The plan's *goals* are the outcomes it exists for.
 
-**Action.** A way to produce one or more outcomes. It has
-preconditions, the postconditions it leaves true, optionally an
-estimate of what it costs, and optionally who or what performs it. An
-action is either *performed* (work done outside the model) or
-*composed* (a set of sub-outcomes that together produce it). An outcome
-with several actions has *alternatives*; one is *selected*.
+**Decomposition.** An outcome can be broken down in two ways (D10).
+Into *parts*, whatever way is taken: the outcome is achieved when its
+parts are. Or under a way, into *steps* that belong to that way alone,
+so that two ways may break the same outcome down differently.
+
+**Way.** How an outcome is achieved: the action that produces it. It
+has preconditions (what it *needs*), the facts it leaves true beyond
+its outcome, later an estimate of what it costs and who performs it,
+and possibly steps. An outcome may have several ways. One is the
+*expected* way; the others are held in reserve.
+
+Ways are written at different levels of detail (D10): *detailed*, with
+needs and steps; *outlined*, a name and a remark; or only *said to
+exist*, with nothing written. A reserve way is detailed when it is
+needed and not before.
 
 **Validation.** A check that an outcome really holds. *Formal*: a
 condition evaluated on recorded facts. *Ad hoc*: a named person or
@@ -97,7 +106,7 @@ failed validation says otherwise). For each node, its lifecycle:
   it requires holds), *in progress*, *claimed*, *achieved* (validated
   as far as it asks), *failed*, or *stale* (it was achieved and
   something has since contradicted it);
-- an action is a *candidate*, *selected*, *ready*, *started*,
+- a way is a *candidate*, *selected*, *ready*, *started*,
   *finished*, *failed* or *cancelled*.
 
 ## 4. What is checked
@@ -135,19 +144,25 @@ Each iteration is stated as outcomes, and each outcome by how it is
 validated ([plan.md](../plan.md) gives the discipline). Only iteration
 1 is planned in detail; the others are replanned as it teaches.
 
-**Iteration 0. Two domains.** *Trip* and *Website*, each with a handful
+**Iteration 0. Two domains.** *(built)* *Trip* and *Website*, each with a handful
 of things, facts and conditions, enough for one realistic plan of
 fifteen to thirty nodes.
 Validated by: a situation of each domain written as an example;
 conditions that hold, fail and are unknown in it, pinned.
 
-**Iteration 1. A plan that can be checked.** Outcomes, actions with
+**Iteration 1. A plan that can be checked.** *(built)* Outcomes, actions with
 alternatives, composed actions, preconditions and postconditions over
 the domain; the checks *well-formed*, *reachable* and *complete*; a
 first notation; `vivace check`.
 Validated by: one plan per domain and six broken variants each, with
 pinned messages; the same P/Ex code serving both domains with no
 domain-specific branch; a first agent trial (write, repair, read).
+
+As built: `lib/pex.ml` over `lib/trip.ml` and `lib/website.ml`;
+`examples/trip/tokyo.plan` and `examples/website/bakery.plan` with
+their variants pinned in `test/trip.t` and `test/website.t`; the trial
+in `usability/pex-1/`. A plan is still a document here: iteration 2
+reads it as the first events of a history (question 2).
 
 **Iteration 2. History and state.** Events, the history as the stored
 form, state derived from it, lifecycles; `vivace status`, `vivace next`
@@ -191,12 +206,14 @@ Later, in no order yet: scheduling in time and against resources;
 performers and concurrency; plans that borrow other plans; the generic
 domain; knowledge and learning.
 
-## 7. Questions before iteration 1
+## 7. The questions, as ruled
 
-| # | Question | Options | Recommended |
-|---|---|---|---|
-| 1 | **How outcomes and actions relate** | (a) An outcome has alternative actions; an action is performed or composed of sub-outcomes. (b) Outcomes decompose into outcomes directly, and actions sit only at the leaves | **(a).** It lets two alternatives break an outcome down differently, which (b) cannot say. It costs one more level in simple plans; the notation can hide an outcome's single action |
-| 2 | **What is stored** | (a) The history alone, with the plan and its state derived. (b) The plan as a document, with a separate log of execution | **(a).** Replanning during execution is then nothing special, and "who changed what" is answered for the plan too. It costs a notation for events as well as for plans; a plan written as a document is read as its initial events |
-| 3 | **How a condition is known to be produced** | (a) By an action that states the same condition, until the logic domain exists. (b) Wait for the logic domain | **(a)**, with the limit recorded as a finding when an example hits it |
-| 4 | **Which domain first** | (a) Trip, then Website. (b) Website, then Trip | **(a).** Trip has dates, money, documents and outside events (a cancellation), which later iterations need. Website follows within iteration 1, to keep P/Ex from growing trip-shaped |
-| 5 | **When notation arrives** | (a) In iteration 1. (b) After the library has settled | **(a).** Agent trials need it, and notation is where usability is judged |
+Ruled 2026-12-14 (D10).
+
+| # | Question | Ruling |
+|---|---|---|
+| 1 | How outcomes and actions relate | Both breakdowns: an outcome has parts whatever the way, or steps under one way. Outcomes have alternative ways, at different levels of detail down to "others exist" |
+| 2 | What is stored | The history alone |
+| 3 | How a condition is known to be produced | Rudimentary logic is part of every domain and model. The logic domain adds full predicates, quantifiers and inference |
+| 4 | Which domain first | Trip and Website, both inside iteration 1 |
+| 5 | When notation arrives | Iteration 1. It is extended in every iteration and sometimes reworked, and earlier tests change with it. How to design a notation in increments so that old texts stay valid is itself something to learn |

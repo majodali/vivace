@@ -1,0 +1,20 @@
+plan Weekend at the cabin
+domain: trip
+
+travellers: Ana
+stays: Cabin
+journeys: Drive up
+
+goal Ready for the weekend
+  done when: Cabin is reserved, Carl has packed, Ana has packed
+  by Sort it out on Thursday
+    need: Ana has leave from work
+  by Leave it to the last minute
+
+goal Time off
+  done when: Ana is on leave
+  by Ask on Monday
+    needs: nothing
+
+goal Ready for the weekend
+  done when: Drive up is booked

@@ -92,3 +92,25 @@ will in time plan itself in P/Ex.
 
 Proposal for the model and its iterations: [domains/pex.md](domains/pex.md),
 not yet accepted.
+
+## D10. P/Ex: the five questions, and iterations 0 and 1 accepted (2026-12-14)
+
+1. **Outcomes and actions.** Both kinds of breakdown are supported: an
+   outcome decomposed whatever the action, and a breakdown that depends
+   on the action. Outcomes have alternative actions, which the search
+   of iteration 6 needs. Alternatives may be given at different levels
+   of detail: the expected one in full, backups in summary, or
+   alternatives only said to exist and defined if needed.
+2. **What is stored.** The history alone.
+3. **Logic.** Rudimentary logic exists for all domains and models, as
+   in real life. The logic domain is for the more sophisticated
+   capabilities: full predicate expressions, quantifiers, inference.
+4. **Domains.** Trip and Website, both inside iteration 1.
+5. **Notation.** Needed early, and used to define the automated
+   functional tests. It will be extended over the iterations and in
+   some cases reworked, which changes earlier tests. One thing to learn
+   from the project is the patterns of incremental DSL design, and how
+   to keep it monotone: an earlier text stays valid as the notation
+   grows.
+
+Iterations 0 and 1 of [domains/pex.md](domains/pex.md) are accepted.
