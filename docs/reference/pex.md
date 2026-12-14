@@ -286,6 +286,25 @@ the new version's `done when:`. Work under way on a way the new
 version no longer has is reported until you end it with `cancelled`
 or `failed`.
 
+What each state means:
+
+| State | Meaning |
+|---|---|
+| `done` | Its facts hold, and nothing asks for more |
+| `to check` | Its facts are claimed, and it has a `check:` nobody has yet made |
+| `in doubt` | Its facts hold, on ground that has since gone |
+| `under way` | Its way has been started; or, for a whole, some of its parts or steps are done or under way |
+| `ready` | Its way can start: everything it needs is met |
+| `waiting` | Its way needs something not yet met |
+| `stopped` | Its way failed, was cancelled or ruled out, or was finished and then overturned. It needs a decision: start again, or choose another way |
+| `no way yet` | Nothing says how to achieve it |
+| `not started` | A whole none of whose parts or steps has begun |
+
+`confirmed` and `rejected` can be recorded for any outcome that has
+facts, with or without a `check:`. A reserve way may be started without
+`chose`; `chose` is what makes it the expected one. A new version of
+the plan sets the expected ways afresh, in the order it writes them.
+
 ## Asking questions
 
 Each command takes a plan, or a history. Given a history it answers

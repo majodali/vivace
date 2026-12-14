@@ -55,36 +55,33 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** how the history comes to know that the
-plan changed
-([domains/pex.md §12.2](domains/pex.md#122-a-change-to-the-plan-proposed)),
-which blocks the rest of iteration 4. Open to correction without
-blocking: the three choices behind "in doubt" (§12.1) and the notation
-of `rules:` (D15).
+**Waiting on the maintainer:** two questions from the third trial.
 
-**Built: P/Ex iteration 3, validation** (approved D14; questions ruled
-D15). Its trial runs with iteration 4's.
+1. Should a choice recorded with `chose` survive a change of plan
+   (finding F17)? Recommended: yes. A choice is state; a new version
+   keeps the chosen way expected unless it removes that way or the
+   history chooses again.
+2. What should the exit code of `status` and `check` say about a
+   problem in the past that nothing can fix? Recommended: 0. A past
+   problem stays in every report; the exit code says whether there is
+   something to do. Today `check` exits 0 and `status` exits 1.
 
-| Outcome | Validated by | State |
-|---|---|---|
-| Every command reads one derived state (F13) | The disagreeing outputs of trial 2, pinned as agreeing (`test/history.t`) | Done |
-| The story of an outcome can be asked for (F12) | What was tried for Ben's passport, pinned | Done |
-| An outcome can state how it is validated; a verdict is recorded with its author | A hotel reservation claimed, then confirmed in one history and rejected in another, pinned | Done for ad hoc; formal is observation only (F14) |
-| Every report separates claimed from checked, and lists what nobody has checked | The status, pinned | Done |
-| A plan or a node can be strict, and can ask for an independent check | Pinned in `test/history.t`: both rules on the plan, on one outcome, lifted, and broken | Done |
-| The notation is usable by someone who did not design it | An agent trial | With iteration 4's (D15) |
+Open to correction without blocking: the notation of `rules:` (D15),
+the three choices behind "in doubt"
+([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**In progress: P/Ex iteration 4, replanning**, shaped by F11.
+**Next, outlined: one state, read by every view** (finding F18). Three
+trials found views that disagree, each time for a new kind of
+standing. Before any new P/Ex feature:
 
 | Outcome | Validated by |
 |---|---|
-| A fact that stops holding puts in doubt whatever was finished on it | Ben's leave withdrawn: the dates and the hotel shown as in doubt, with the chain of reasons; settled by a later look. Pinned in `test/history.t`. **Done**, except work only *started* on the lost fact, which is not yet marked |
-| A change to the plan is an event, worked out by comparing the edited plan with the history | The Tokyo plan edited mid-way; the same state from the edited document and from its events |
-| A proposal for an open outcome is checked before it is accepted | A cancelled flight repaired; an agent trial of the propose kind |
+| The waits-on analysis reads the derived state directly; the re-encoding of state as a plan is gone | Every pinned output unchanged, and the disagreements of trials 2 and 3 pinned as agreeing |
+| A new kind of standing is added in one place | Adding a trial standing in a test build touches one function |
 
-**Before iteration 5:** a first iteration of the data model domain.
-Constraints (F10) and formal validation (F14) both need facts with
-values.
+**After that, to be decided with the maintainer:** a first iteration
+of the data model domain (facts with values: F10, F14) before P/Ex
+iteration 5; or the software system model.
 
 ## 3. Done
 
@@ -93,3 +90,4 @@ values.
 | 2026-12-14 | Set-up: charter, decisions D1 to D9, the scaffold, CI, the `vivace` cloud environment, the P/Ex proposal | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iterations 0 and 1: the Trip and Website domains; a plan that can be checked; the first notation; the first agent trial (five of five tasks done; `usability/pex-1/results.md`). Changed from the proposal: both kinds of breakdown and three levels of detail for ways (D10); findings F1 to F7 and debts H1 to H3 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iteration 2: a history of events beside the plan; state worked out from it; `status`, `next`, `order`, `waits`, `holds`, `--as-of`; retries, `tries:` and `ruled out`; fact descriptions; the second agent trial (four of four tasks done; `usability/pex-2/results.md`). Changed from the plan: the plan document is not yet read as events (moved to iteration 4); `vivace log` dropped. Decisions D12, D13; findings F8 to F13; debt H4 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | P/Ex iterations 3 and 4: `check:` with `confirmed` and `rejected`; facts shown as given, observed, checked or only claimed; the rules `strict` and `independent`; `story`; work finished on a lost fact is in doubt; a change to the plan as an event naming its version; `propose`; the third agent trial (two of two tasks done; `usability/pex-3/results.md`). Not built: a proposal for one outcome alone; marking work only started on a lost fact. Decisions D14 to D16; findings F14 to F18; debts H5, H6 | the branch `claude/dreamy-cerf-apf9g4` |

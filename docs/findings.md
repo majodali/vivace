@@ -300,3 +300,43 @@ debt H6) and is the part a metamodel should give for free.
 old one": here the mapping is computed from two values, not stored,
 and the store only needs to name values.
 *Status.* Recorded.
+
+### F17. A choice recorded in the history is lost when the plan changes
+
+*Found.* `chose` makes a reserve way the expected one by reordering the
+plan in force. A new version of the plan replaces the plan in force,
+and its document order wins: the choice is silently undone unless the
+author also reorders the ways in the new document. The replan subject
+was saved only by `propose` listing it as a difference.
+*Evidence.* `usability/pex-3/results.md`, friction 2.
+*Consequence for Vivace.* Two things claim to say which way is
+expected: the document and the history. Either a choice is state that
+survives a change of plan (and the document's order is only the
+starting point), or `chose` is shorthand for a change to the plan and
+should be one. The general point: where a model is edited as a
+document and also changed by events, each property needs one owner.
+*Consequence for Allegro.* Bears on "Two models relate only through a
+declared mapping": the plan and its history overlap here with no
+stated rule for which prevails.
+*Status.* Open; a question for the maintainer.
+
+### F18. Three trials in a row found views that disagree
+
+*Found.* Trial 2 found `status`, `order`, `check` and `waits` reading
+the plan in force differently (F13). It was fixed for one case. Trial
+3 found the same fault in a new case, a fact in doubt. Each new kind
+of standing (to check, in doubt, strict) had to be taught to each view
+separately, and one was missed each time.
+*Evidence.* `usability/pex-2/results.md` friction 6;
+`usability/pex-3/results.md` friction 1; `plan_now` in `lib/pex.ml`,
+which re-encodes the state as a plan with known facts so that the
+plan-only analysis can be reused.
+*Consequence for Vivace.* This is the strongest evidence so far for
+charter principle 2 and for porting the core to models (D7's "B
+later"): the state and its views are derived by hand in host code
+(H4), and the cost shows as repeated, user-visible inconsistency. The
+next P/Ex work should make the waits-on analysis read the state
+directly, and drop the re-encoding.
+*Consequence for Allegro.* Direct support for "A tool reads a phase's
+result and adds no analysis of its own".
+*Status.* Open; first item of the next iteration.

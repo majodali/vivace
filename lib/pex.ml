@@ -5,7 +5,12 @@
 let quoted = Domain.quoted
 let lower = String.lowercase_ascii
 
-type severity = Problem | Open | Alternative | Suggestion
+type severity =
+  | Problem
+  | Happened  (** something past that broke a rule: kept, and not to be fixed *)
+  | Open
+  | Alternative
+  | Suggestion
 
 type report = {
   title : string;
@@ -1987,8 +1992,8 @@ module Make (D : Domain.S) = struct
                   broken =
                     Printf.sprintf
                       "%s: %s confirmed %s, having finished the work. The \
-                       plan's rule `independent` asks for someone else, so it \
-                       is still to be checked."
+                       plan's rule `independent` asks for someone else, so \
+                       this does not count as a check."
                       e.date e.who (quoted o.name)
                     :: st.broken;
                 }
@@ -2118,7 +2123,13 @@ module Make (D : Domain.S) = struct
     in
     {
       st.plan with
-      known = List.map (fun (f, (v, _)) -> (f, v)) st.facts;
+      (* What is in doubt, or waits for its check, is not yet known: the
+         outcome that makes it still has work to come. *)
+      known =
+        List.filter_map
+          (fun (f, (v, _)) ->
+            if in_doubt st f || awaits_check st f then None else Some (f, v))
+          st.facts;
       goals = List.map live st.plan.goals;
       support = List.map live st.plan.support;
     }
@@ -2192,12 +2203,13 @@ module Make (D : Domain.S) = struct
       In_doubt
         (Printf.sprintf
            "It was done, on ground that has since gone: %s. Look again and \
-            record `confirmed` or `rejected`, or redo it."
+            record `confirmed` or `rejected`, or redo it.%s"
            (String.concat "; "
               (List.sort_uniq compare
                  (List.map
                     (fun (_, why) -> String.concat ", which " why)
-                    doubts))))
+                    doubts)))
+           (match o.check with Some how -> " To check: " ^ how | None -> ""))
     else if facts_hold then
       match o.check with
       | Some how
@@ -2569,7 +2581,10 @@ module Make (D : Domain.S) = struct
         Printf.bprintf b "\n%s\n" heading;
         List.iter
           (fun (f, (v, how)) ->
-            Printf.bprintf b "  %s: %s\n" (T.show (f, v)) (source how))
+            Printf.bprintf b "  %s: %s%s\n"
+              (T.show (f, v))
+              (source how)
+              (if in_doubt st f then "; now in doubt" else ""))
           facts)
     in
     list "Facts given, observed or checked" given;
@@ -2703,6 +2718,11 @@ let render (r : report) : string =
     List.length lines
   in
   let problems = section Problem "Problems" in
+  let _ =
+    section Happened
+      "Problems in what happened, kept as the record (nothing here can be \
+       fixed)"
+  in
   let opens = section Open "Still open" in
   let _ = section Alternative "Alternatives not detailed" in
   let _ = section Suggestion "Suggestions" in

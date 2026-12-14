@@ -295,7 +295,7 @@ and reported.
   $ vivace check early.history | head -4
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
-  Problems (1)
+  Problems in what happened, kept as the record (nothing here can be fixed) (1)
     - 2027-01-05: Ana started "Reserve with free cancellation" before what it needs held: "the dates are agreed".
 
 An event that cannot have happened is refused.
@@ -743,7 +743,7 @@ still to be checked, by a verdict or by an observation of their own.
                     Claimed, and not yet checked. To check: the confirmation names both travellers and the agreed dates
   $ vivace status own.history | sed -n '/^Problems/,$p'
   Problems in what happened (2)
-    - 2027-01-13: Ana confirmed "Somewhere to stay", having finished the work. The plan's rule `independent` asks for someone else, so it is still to be checked.
+    - 2027-01-13: Ana confirmed "Somewhere to stay", having finished the work. The plan's rule `independent` asks for someone else, so this does not count as a check.
     - 2027-01-14: Ana observed "Hotel in Shinjuku is reserved", having finished the work that claims it. The plan's rule `independent` asks for someone else, so it is still only claimed.
   $ cat >> own.history <<END
   > 2027-01-15 Ben: confirmed "Somewhere to stay"
@@ -817,7 +817,7 @@ were agreed around it and the hotel reserved for them.
     waiting         Flights paid
                       "Pay by card" needs "Ben has a valid passport", "Flight out is booked", "Flight home is booked"
     in doubt      Somewhere to stay
-                    It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+                    It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it. To check: the confirmation names both travellers and the agreed dates
     waiting       Both are insured
                     "Buy a joint policy" needs "Flight out is booked", "Flight home is booked"
     waiting       Bags are packed
@@ -832,7 +832,7 @@ were agreed around it and the hotel reserved for them.
   
   In doubt
     - "Dates fixed": It was done, on ground that has since gone: "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
-    - "Somewhere to stay": It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it.
+    - "Somewhere to stay": It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it. To check: the confirmation names both travellers and the agreed dates
   
   Needs a decision
     - "Ben has leave from work": "Ask his manager" was finished on 2027-01-08, but since then: "Ben has no leave from work" (observed by Ben, 2027-01-25). It can be started again.

@@ -1,0 +1,87 @@
+plan Two weeks in Tokyo
+domain: trip
+rules: strict, independent
+
+travellers: Ana, Ben
+places: Tokyo
+journeys: Flight out, Flight home, Airport train
+stays: Hotel in Shinjuku
+
+known:
+  Ana has a valid passport
+  Ben has no valid passport
+
+goal Both arrive in Tokyo
+  done when: Ana has arrived in Tokyo, Ben has arrived in Tokyo
+  check: both have sent a photo from the hotel lobby
+  by Fly and take the train
+    needs: Flight out is paid for, Ana has packed, Ben has packed, Ben has a valid passport, Hotel in Shinjuku is reserved
+    also gives: Airport train is paid for
+
+outcome Everything is ready to leave
+  note: the state we want the evening before departure
+
+  outcome The plan is settled
+    done when: the dates are agreed, the itinerary is agreed
+
+    outcome Dates fixed
+      done when: the dates are agreed
+      by Agree dates around work
+        needs: Ana has leave from work, Ben has leave from work
+
+    outcome Itinerary fixed
+      done when: the itinerary is agreed
+      by Draft and review together
+        needs: the dates are agreed
+
+  outcome Ana has leave from work
+    by Ask her manager
+      needs: nothing
+
+  outcome Ben has leave from work
+    by Ask his manager
+      needs: nothing
+
+  outcome Ben has a valid passport
+    by Renew by post
+      needs: nothing
+      note: about three weeks
+      tries: 2
+    or by Renew in person
+      note: one day, costs more
+    or others
+
+  outcome Travel is booked
+    done when: Flight out is booked, Flight home is booked, Flight out is paid for, Flight home is paid for
+
+    by Book direct with the airline
+      needs: the dates are agreed, Ana has a valid passport, Ben has a valid passport
+
+      outcome Seats held
+        done when: Flight out is booked, Flight home is booked
+        by Reserve on the airline site
+          needs: nothing
+
+      outcome Flights paid
+        done when: Flight out is paid for, Flight home is paid for
+        by Pay by card
+          needs: Flight out is booked, Flight home is booked
+
+    or by Use a travel agent
+      note: dearer, but they handle changes
+
+  outcome Somewhere to stay
+    done when: Hotel in Shinjuku is reserved
+    check: the confirmation names both travellers and the agreed dates
+    by Reserve with free cancellation
+      needs: the dates are agreed
+
+  outcome Both are insured
+    done when: Ana has travel insurance, Ben has travel insurance
+    by Buy a joint policy
+      needs: Flight out is booked, Flight home is booked
+
+  outcome Bags are packed
+    done when: Ana has packed, Ben has packed
+    by Pack the night before
+      needs: the itinerary is agreed

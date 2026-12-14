@@ -115,7 +115,8 @@ let runner (module D : Domain.S) : (module RUNNER) =
                       items =
                         List.map
                           (fun m -> (Pex.Problem, m))
-                          (st.broken @ P.stranded_notes st)
+                          (P.stranded_notes st)
+                        @ List.map (fun m -> (Pex.Happened, m)) st.broken
                         @ List.map (fun m -> (Pex.Open, m)) (P.decisions st)
                         @ r.items
                         @ List.map (fun m -> (Pex.Suggestion, m)) st.remarks;
