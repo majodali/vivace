@@ -7,6 +7,7 @@ type question =
   | Order
   | Waits of string
   | Holds of string
+  | Story of string
 
 let unreadable what errors =
   ( 2,
@@ -77,9 +78,10 @@ let runner (module D : Domain.S) : (module RUNNER) =
                 | Ok text -> (0, text)
                 | Error m -> (2, m ^ "\n")
               in
+              let undecided = P.undecided st in
               match q with
               | Check ->
-                  let r = P.check now in
+                  let r = P.check ~undecided now in
                   let r =
                     {
                       r with
@@ -92,9 +94,10 @@ let runner (module D : Domain.S) : (module RUNNER) =
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
               | Status -> ((if st.broken = [] then 0 else 1), P.status st)
               | Next -> (0, P.next st)
-              | Order -> (0, P.order ~finished:(P.finished st) now)
-              | Waits name -> said (P.waits now name)
-              | Holds name -> said (P.holds now name)))
+              | Order -> (0, P.order ~finished:(P.finished st) ~undecided now)
+              | Waits name -> said (P.waits ~undecided now name)
+              | Holds name -> said (P.holds ~undecided now name)
+              | Story name -> said (P.story st name)))
   end)
 
 let domains : (module RUNNER) list =

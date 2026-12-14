@@ -55,23 +55,34 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** nothing blocks. Iteration 3 below is
-proposed in outline; say if its order or content should change.
+**Waiting on the maintainer:** three questions on validation, each
+with a recommendation
+([domains/pex.md §11](domains/pex.md#11-validation-as-built)): whether
+work may start on an unchecked claim (V1), whether one may confirm
+one's own work (V2), whether `check:` is text or a condition (V3). The
+build follows the recommendations except V2, which waits.
 
-**Next: P/Ex iteration 3, validation**, outlined. It opens with two
-repairs the second trial asked for.
+**In review: P/Ex iteration 3, validation** (approved D14).
+
+| Outcome | Validated by | State |
+|---|---|---|
+| Every command reads one derived state (F13) | The disagreeing outputs of trial 2, pinned as agreeing (`test/history.t`) | Done |
+| The story of an outcome can be asked for (F12) | What was tried for Ben's passport, pinned | Done |
+| An outcome can state how it is validated; a verdict is recorded with its author | A hotel reservation claimed, then confirmed in one history and rejected in another, pinned | Done for ad hoc; formal is observation only (F14) |
+| Every report separates claimed from checked, and lists what nobody has checked | The status, pinned | Done |
+| The notation is usable by someone who did not design it | An agent trial | Not done: proposed to run with iteration 4's, since both change the same reports |
+
+**Next, outlined: P/Ex iteration 4, replanning**, shaped by F11.
 
 | Outcome | Validated by |
 |---|---|
-| Every command reads one derived state (F13) | The disagreeing outputs of trial 2 pinned as agreeing |
-| The story of an outcome can be asked for (F12) | What was tried for Ben's passport, pinned |
-| An outcome can state how it is validated, formally (a condition) or ad hoc (someone's judgement, recorded with its author) | An outcome claimed and then failing its validation; an ad hoc validation in the history |
-| Every report separates claimed from validated, and lists what nobody has checked | The Tokyo status, pinned |
+| A fact that stops holding puts in doubt whatever was finished or started on it | Ben's leave withdrawn: the dates and the hotel shown as in doubt, with the chain of reasons |
+| A change to the plan is an event, worked out by comparing the edited plan with the history | The Tokyo plan edited mid-way; the same state from the edited document and from its events |
+| A proposal for an open outcome is checked before it is accepted | A cancelled flight repaired; an agent trial of the propose kind |
 
-**Outlined after that:** iteration 4 (replanning), shaped by F11: a
-fact that stops holding must put what was built on it in doubt. Before
-iteration 5, a first iteration of the data model domain, since
-constraints need facts with values (F10).
+**Before iteration 5:** a first iteration of the data model domain.
+Constraints (F10) and formal validation (F14) both need facts with
+values.
 
 ## 3. Done
 

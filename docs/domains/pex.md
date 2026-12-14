@@ -198,11 +198,14 @@ built: `vivace log`, since the history file is the log; and the plan
 document as events, which moves to iteration 4, where a change to a
 plan first has to be an event.
 
-**Iteration 3. Validation.** Formal and ad hoc validations; observed
-facts; the difference between claimed and achieved shown in every
-report.
+**Iteration 3. Validation.** *(built; three questions open in §11)*
+Formal and ad hoc validations; observed facts; the difference between
+claimed and achieved shown in every report. With two repairs from the
+second trial: every command reads one state (F13), and the story of an
+outcome can be asked for (F12).
 Validated by: an outcome claimed and then failing its validation; an
-ad hoc validation recorded with its author.
+ad hoc validation recorded with its author; both pinned in
+`test/history.t`.
 
 **Iteration 4. Replanning.** Failure of an action; a fact that
 contradicts an achieved outcome or a precondition; what becomes stale
@@ -358,3 +361,76 @@ What (c) needs that the model lacks: facts with values. A fact today
 is true, false or unknown; "the passport expires on 2029-03-01" and
 "the fee is 95" are not sayable. They arrive with constraints
 (iteration 5) and lean on the data model domain (finding F10).
+
+## 11. Validation: as built
+
+Built under D14. The notation here is open to the maintainer's
+correction.
+
+**How sure a fact is.** Every fact in the state has one of five
+sources, and every report names it:
+
+| Source | How it arises | Counts as checked |
+|---|---|---|
+| known from the plan | Listed under `known:` | Yes: it is given |
+| claimed | Someone finished a way that makes it true | No |
+| observed | An `observed:` event | Yes |
+| checked, confirmed | A `confirmed "OUTCOME"` event | Yes |
+| checked, rejected | A `rejected "OUTCOME"` event; the fact is then false | Yes |
+
+**In the plan.** An outcome may say how it is to be checked:
+
+```
+outcome Somewhere to stay
+  done when: Hotel in Shinjuku is reserved
+  check: the confirmation names both travellers and the agreed dates
+```
+
+Such an outcome is not `done` on a claim. When its way is finished it
+stands as `to check`, and `vivace next` lists it with what to look at.
+An outcome without `check:` is done on a claim, and its facts are
+listed under "claimed, and checked by nobody". A goal without `check:`
+draws a suggestion.
+
+**In the history.** Two events, naming an outcome and not a way:
+
+```
+2027-01-13 Ben: confirmed "Somewhere to stay"
+  note: both names, 3 to 17 April
+2027-01-13 Ben: rejected "Somewhere to stay"
+  note: booked for March, not April
+```
+
+Confirming makes the outcome's facts checked, with the author and
+date. Rejecting makes them false: the outcome is no longer done, its
+way is shown as finished and then overturned, and it needs a decision
+(start again, or another way).
+
+**Formal and ad hoc.** The ad hoc validation is `check:` with a
+verdict by a person. The formal one, for now, is the observation of
+the outcome's own facts: when every fact of an outcome is observed,
+nothing is left to check, whatever `check:` says. A formal validation
+by a condition richer than the outcome's facts needs facts with values
+(F10) and waits for them.
+
+**A fact that stops holding.** A finished way whose facts no longer
+hold (rejected, or observed otherwise) stops its outcome, with the
+reason. This is the first part of F11. What was built on the lost
+fact is still not put in doubt; that is iteration 4.
+
+**One state for every command (F13).** When the expected way is closed
+and none is chosen, no way is in force: `status` and `next` ask for
+the decision, `order` places the outcome as "needs a decision",
+`waits` says so, and `check` reports it open with what waits on it.
+
+**The story (F12).** `vivace story FILE "OUTCOME"` lists the events
+for the outcome and everything inside it, in order, with their notes,
+and ends with where it stands now.
+
+Open questions, with a recommendation each:
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| V1 | **May work start on a fact that is claimed and awaits its check?** | (a) Yes, as D12 rules for every claimed fact. (b) No: where the producing outcome has a `check:`, what needs its facts waits for the verdict. (c) The plan says, per need | **(a) now**, as built, with the status showing that a start rested on an unchecked claim once iteration 4 can mark things in doubt. (b) is safer and slower; real work usually proceeds on claims |
+| V2 | **May the person who finished the way confirm it?** | (a) Yes. (b) No: refused. (c) Yes, and remarked on as advice | **(c).** It can have happened, so by D12 it is not refused; a second pair of eyes is good practice, which is what the advice level is for. Built as (a) so far |
+| V3 | **Is `check:` free text, or a condition?** | (a) Text, judged by a person. (b) A condition the tool evaluates. (c) Either | **(a) now, (c) when facts have values.** With true-or-false facts, a condition can say nothing that `done when:` does not |

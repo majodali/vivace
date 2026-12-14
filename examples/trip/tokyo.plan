@@ -12,6 +12,7 @@ known:
 
 goal Both arrive in Tokyo
   done when: Ana has arrived in Tokyo, Ben has arrived in Tokyo
+  check: both have sent a photo from the hotel lobby
   by Fly and take the train
     needs: Flight out is paid for, Ana has packed, Ben has packed, Ben has a valid passport, Hotel in Shinjuku is reserved
     also gives: Airport train is paid for
@@ -70,6 +71,7 @@ outcome Everything is ready to leave
 
   outcome Somewhere to stay
     done when: Hotel in Shinjuku is reserved
+    check: the confirmation names both travellers and the agreed dates
     by Reserve with free cancellation
       needs: the dates are agreed
 

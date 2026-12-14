@@ -24,6 +24,7 @@ module Make (D : Domain.S) = struct
     note : string option;
     done_when : literal list option;
     restates : bool;  (** [done when:] only repeats what the name says *)
+    check : string option;  (** how someone is to check that it is done *)
     how : how;
   }
 
@@ -145,7 +146,7 @@ module Make (D : Domain.S) = struct
     in
     let rec outcome (n : Source.node) name : outcome =
       if name = "" then err n.line "This outcome has no name.";
-      let note = ref None and done_when = ref None in
+      let note = ref None and done_when = ref None and check = ref None in
       let parts = ref [] and ways = ref [] and others = ref false in
       List.iter
         (fun (c : Source.node) ->
@@ -178,12 +179,19 @@ module Make (D : Domain.S) = struct
                 | Some ("note", rest) ->
                     no_children c;
                     note := Some rest
+                | Some ("check", rest) ->
+                    no_children c;
+                    if rest = "" then
+                      err c.line
+                        "Say after `check:` what someone should look at to \
+                         know the outcome is really done."
+                    else check := Some rest
                 | _ ->
                     err c.line
                       (Printf.sprintf
                          "I don't understand %s inside an outcome. An outcome \
-                          can hold: `done when:`, `note:`, `outcome NAME`, `by \
-                          NAME`, `or by NAME`, `or others`."
+                          can hold: `done when:`, `check:`, `note:`, `outcome \
+                          NAME`, `by NAME`, `or by NAME`, `or others`."
                          (quoted c.text))))
         n.children;
       let parts = List.rev !parts and ways = List.rev !ways in
@@ -209,6 +217,7 @@ module Make (D : Domain.S) = struct
         note = !note;
         done_when;
         restates;
+        check = !check;
         how =
           (if ways <> [] then Ways (ways, !others)
            else if parts <> [] then Parts parts
@@ -380,7 +389,7 @@ module Make (D : Domain.S) = struct
         (** what waits on what, and why *)
   }
 
-  let analyse (p : plan) : analysis =
+  let analyse ?(undecided = []) (p : plan) : analysis =
     let items = ref [] in
     let add sev msg = items := (sev, msg) :: !items in
     let show l = quoted (T.show l) in
@@ -649,14 +658,20 @@ module Make (D : Domain.S) = struct
                 Some (Printf.sprintf "%s, which needs %s" w (show l))
               else None)
         in
+        let waiting =
+          if waiting = [] then ""
+          else " Waiting on it: " ^ String.concat "; " waiting ^ "."
+        in
         add Open
-          (Printf.sprintf
-             "%s has no way to achieve it yet. Add `by NAME` under it.%s [line \
-              %d]"
-             (quoted o.name)
-             (if waiting = [] then ""
-              else " Waiting on it: " ^ String.concat "; " waiting ^ ".")
-             o.line))
+          (match List.assoc_opt o.name undecided with
+          | Some why ->
+              Printf.sprintf "%s needs a decision. %s%s [line %d]"
+                (quoted o.name) why waiting o.line
+          | None ->
+              Printf.sprintf
+                "%s has no way to achieve it yet. Add `by NAME` under it.%s \
+                 [line %d]"
+                (quoted o.name) waiting o.line))
       (List.rev !unplanned);
     (* A cycle of waiting. *)
     let state = Hashtbl.create 32 in
@@ -709,6 +724,15 @@ module Make (D : Domain.S) = struct
           | _ -> [])
         entries
     in
+    List.iter
+      (fun (o : outcome) ->
+        if o.check = None then
+          add Suggestion
+            (Printf.sprintf
+               "The goal %s does not say how anyone will check that it is \
+                reached. Add `check:` with what to look at. [line %d]"
+               (quoted o.name) o.line))
+      p.goals;
     List.iter
       (fun ((o : outcome), _) ->
         if o.restates then
@@ -777,7 +801,7 @@ module Make (D : Domain.S) = struct
       edges;
     }
 
-  let check p = (analyse p).report
+  let check ?undecided p = (analyse ?undecided p).report
 
   (* ---- Questions about a plan ------------------------------------- *)
 
@@ -830,13 +854,18 @@ module Make (D : Domain.S) = struct
           (direct a n))
       (all_names a)
 
-  let relation ~heading ~none ~further edges_of (p : plan) name =
-    let a = analyse p in
+  let relation ~heading ~none ~further edges_of ?(undecided = []) (p : plan)
+      name =
+    let a = analyse ~undecided p in
     match find_outcome name (p.goals @ p.support) with
     | None -> no_outcome a name
     | Some o ->
         let b = Buffer.create 256 in
         let first = edges_of a o.name in
+        (match List.assoc_opt o.name undecided with
+        | Some why ->
+            Printf.bprintf b "%s needs a decision. %s\n\n" (quoted o.name) why
+        | None -> ());
         if first = [] then Printf.bprintf b "%s %s.\n" (quoted o.name) none
         else (
           Printf.bprintf b "%s %s\n" (quoted o.name) heading;
@@ -869,16 +898,19 @@ module Make (D : Domain.S) = struct
     | Ways (w :: _, _) -> steps_of w = []
     | Ways ([], _) -> true
 
-  let work_name (o : outcome) =
+  let work_name ?(undecided = []) (o : outcome) =
     match o.how with
     | Ways (w :: _, _) ->
         Printf.sprintf "%s, for %s" (quoted w.wname) (quoted o.name)
-    | _ -> Printf.sprintf "%s (no way yet)" (quoted o.name)
+    | _ ->
+        Printf.sprintf "%s (%s)" (quoted o.name)
+          (if List.mem_assoc o.name undecided then "needs a decision"
+           else "no way yet")
 
   (** The work in stages: everything in a stage can go on at once, after the
       stages before it. *)
-  let order ?(finished = []) (p : plan) : string =
-    let a = analyse p in
+  let order ?(finished = []) ?(undecided = []) (p : plan) : string =
+    let a = analyse ~undecided p in
     let b = Buffer.create 256 in
     let placed = Hashtbl.create 32 in
     let expected =
@@ -926,7 +958,7 @@ module Make (D : Domain.S) = struct
           List.iter
             (fun o ->
               place o;
-              Printf.bprintf b "  - %s\n" (work_name o))
+              Printf.bprintf b "  - %s\n" (work_name ~undecided o))
             now;
           let wholes, later = completed later in
           completes wholes;
@@ -965,6 +997,8 @@ module Make (D : Domain.S) = struct
     | Failed of wayref
     | Cancelled of wayref
     | Ruled_out of wayref
+    | Confirmed of string  (** an outcome, checked and found done *)
+    | Rejected of string  (** an outcome, checked and found not done *)
     | Observed of literal list
     | Chose of wayref
 
@@ -1009,7 +1043,7 @@ module Make (D : Domain.S) = struct
   let event_forms =
     "`started \"WAY\"`, `finished \"WAY\"`, `failed \"WAY\"`, `cancelled \
      \"WAY\"`, `ruled out \"WAY\"`, `observed: FACT, FACT`, `chose \"WAY\" for \
-     \"OUTCOME\"`"
+     \"OUTCOME\"`, `confirmed \"OUTCOME\"`, `rejected \"OUTCOME\"`"
 
   let read_history things text : (history, (int * string) list) result =
     let errors = ref [] in
@@ -1117,6 +1151,19 @@ module Make (D : Domain.S) = struct
                         (fun w -> push (Ruled_out w))
                         (wayref n.line
                            (String.sub rest 3 (String.length rest - 3)))
+                  | "confirmed" | "rejected" -> (
+                      match quoted_name obj with
+                      | Some (name, rest) when String.trim rest = "" ->
+                          push
+                            (if verb = "confirmed" then Confirmed name
+                             else Rejected name)
+                      | _ ->
+                          err n.line
+                            (Printf.sprintf
+                               "Name the outcome in double quotes and nothing \
+                                more: `%s \"OUTCOME\"`. A reason goes in a \
+                                `note:` beneath."
+                               verb))
                   | "chose" -> (
                       match wayref n.line obj with
                       | Some { of_outcome = None; _ } ->
@@ -1175,6 +1222,8 @@ module Make (D : Domain.S) = struct
     | Known
     | Seen of string * string  (** who, when *)
     | Claimed of string * string * string  (** who, when, by finishing what *)
+    | Checked of string * string * string  (** who, when, confirming what *)
+    | Refuted of string * string * string  (** who, when, rejecting what *)
 
   type ending = Fin | Fail | Cancel
 
@@ -1190,6 +1239,7 @@ module Make (D : Domain.S) = struct
     facts : (D.fact * (bool * provenance)) list;
     attempts : ((string * string) * attempt list) list;
         (** by (outcome, way); the latest attempt first *)
+    log : event list;  (** the events taken in, the latest first *)
     ruled : ((string * string) * (string * string * string option)) list;
         (** ways ruled out: by whom, when, and the remark made *)
     broken : string list;  (** events that broke the plan's rules *)
@@ -1203,6 +1253,7 @@ module Make (D : Domain.S) = struct
       plan = p;
       facts = List.map (fun (f, v) -> (f, (v, Known))) p.known;
       attempts = [];
+      log = [];
       ruled = [];
       broken = [];
       as_of = None;
@@ -1343,7 +1394,7 @@ module Make (D : Domain.S) = struct
                 are written in the order they happened."
                e.date d)
       | _ -> ());
-      let st = { st with as_of = Some e.date } in
+      let st = { st with as_of = Some e.date; log = e :: st.log } in
       let set key list st =
         { st with attempts = (key, list) :: List.remove_assoc key st.attempts }
       in
@@ -1489,6 +1540,37 @@ module Make (D : Domain.S) = struct
                     st with
                     ruled = (key, (e.who, e.date, e.enote)) :: st.ruled;
                   }))
+      | (Confirmed name | Rejected name) as verdict -> (
+          match find_outcome name (st.plan.goals @ st.plan.support) with
+          | None ->
+              err e.eline
+                (Printf.sprintf
+                   "The plan has no outcome named %s. `confirmed` and \
+                    `rejected` name an outcome, not a way."
+                   (quoted name));
+              st
+          | Some { done_when = None | Some []; name; _ } ->
+              err e.eline
+                (Printf.sprintf
+                   "%s has no facts of its own (no `done when:`), so there is \
+                    nothing to confirm or reject. Name one of its parts."
+                   (quoted name));
+              st
+          | Some ({ done_when = Some ls; _ } as o) ->
+              {
+                st with
+                facts =
+                  List.fold_left
+                    (fun facts (f, v) ->
+                      List.remove_assoc f facts
+                      @ [
+                          (match verdict with
+                          | Confirmed _ ->
+                              (f, (v, Checked (e.who, e.date, o.name)))
+                          | _ -> (f, (not v, Refuted (e.who, e.date, o.name))));
+                        ])
+                    st.facts ls;
+              })
       | Observed ls ->
           {
             st with
@@ -1549,6 +1631,9 @@ module Make (D : Domain.S) = struct
       match o.how with
       | Unplanned -> o
       | Parts ps -> { o with how = Parts (List.map live ps) }
+      | Ways (w :: _, _) when closed st o w <> None ->
+          (* No way is in force until one is chosen. *)
+          { o with how = Unplanned }
       | Ways (ws, more) ->
           let ws =
             List.filter (fun w -> closed st o w = None) ws
@@ -1570,8 +1655,24 @@ module Make (D : Domain.S) = struct
       support = List.map live st.plan.support;
     }
 
+  let source = function
+    | Known -> "known from the plan"
+    | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
+    | Claimed (who, on, way) ->
+        Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on
+    | Checked (who, on, o) ->
+        Printf.sprintf "checked: %s confirmed %s, %s" who (quoted o) on
+    | Refuted (who, on, o) ->
+        Printf.sprintf "checked: %s rejected %s, %s" who (quoted o) on
+
+  let only_claimed st (f, _) =
+    match List.assoc_opt f st.facts with
+    | Some (_, Claimed _) -> true
+    | _ -> false
+
   type standing =
     | Done
+    | To_check of string  (** its facts are claimed; how to check them *)
     | Under_way of string  (** a remark *)
     | Ready of string
     | Waiting of string
@@ -1581,6 +1682,7 @@ module Make (D : Domain.S) = struct
 
   let word = function
     | Done -> "done"
+    | To_check _ -> "to check"
     | Under_way _ -> "under way"
     | Ready _ -> "ready"
     | Waiting _ -> "waiting"
@@ -1590,7 +1692,7 @@ module Make (D : Domain.S) = struct
     | Not_started -> "not started"
 
   let remark = function
-    | Under_way r | Ready r | Waiting r | Stopped r | No_way r -> r
+    | To_check r | Under_way r | Ready r | Waiting r | Stopped r | No_way r -> r
     | Done | Not_started -> ""
 
   let rec standing st outer (o : outcome) : standing =
@@ -1603,7 +1705,9 @@ module Make (D : Domain.S) = struct
     let of_children what cs =
       if cs <> [] && List.for_all (fun s -> s = Done) cs then Done
       else if
-        List.exists (function Done | Under_way _ -> true | _ -> false) cs
+        List.exists
+          (function Done | To_check _ | Under_way _ -> true | _ -> false)
+          cs
       then
         Under_way
           (Printf.sprintf "%d of %d %s done"
@@ -1611,7 +1715,14 @@ module Make (D : Domain.S) = struct
              (List.length cs) what)
       else Not_started
     in
-    if facts_hold then Done
+    if facts_hold then
+      match o.check with
+      | Some how
+        when List.exists (only_claimed st)
+               (Option.value o.done_when ~default:[]) ->
+          To_check
+            (Printf.sprintf "Claimed, and not yet checked. To check: %s" how)
+      | _ -> Done
     else
       match o.how with
       | Unplanned -> No_way ""
@@ -1685,6 +1796,30 @@ module Make (D : Domain.S) = struct
                    | None -> "")
                    (if live = [] then ""
                     else ", or another way chosen: " ^ names))
+          | { ended = Some (Fin, on, _); _ } :: _, None when o.done_when <> None
+            ->
+              (* Finished, and what it made true no longer holds. *)
+              let lost =
+                List.filter
+                  (fun l -> not (holds_in st l))
+                  (Option.value o.done_when ~default:[])
+                |> List.map (fun (f, pos) ->
+                    match List.assoc_opt f st.facts with
+                    | Some (v, how) ->
+                        Printf.sprintf "%s (%s)"
+                          (quoted (T.show (f, v)))
+                          (source how)
+                    | None ->
+                        Printf.sprintf "%s is not known to hold"
+                          (quoted (T.show (f, pos))))
+              in
+              Stopped
+                (Printf.sprintf
+                   "%s was finished on %s, but since then: %s. It can be \
+                    started again%s."
+                   (quoted w.wname) on (String.concat "; " lost)
+                   (if live = [] then ""
+                    else ", or another way chosen: " ^ names))
           | _ ->
               let steps = steps_of w in
               if steps <> [] then
@@ -1718,7 +1853,9 @@ module Make (D : Domain.S) = struct
   (** The outcomes that are done, by name. *)
   let finished (st : state) : string list =
     let rec go outer (o : outcome) =
-      (if standing st outer o = Done then [ o.name ] else [])
+      (match standing st outer o with
+        | Done | To_check _ -> [ o.name ]
+        | _ -> [])
       @
       match o.how with
       | Parts ps -> List.concat_map (go outer) ps
@@ -1740,30 +1877,141 @@ module Make (D : Domain.S) = struct
     | None, Some d -> Printf.sprintf "as of %s, the date of the last event" d
     | None, None -> "before anything has happened"
 
-  (** What needs a decision, for `check`. *)
-  let decisions (st : state) : string list =
+  let settled = function Done | To_check _ -> true | _ -> false
+
+  (** Every outcome on the expected route with where it stands, stopping at what
+      is settled. *)
+  let survey (st : state) : (outcome * standing) list =
     let rec go outer (o : outcome) =
       let s = standing st outer o in
-      (match s with
-        | Stopped r ->
-            [ Printf.sprintf "%s needs a decision. %s" (quoted o.name) r ]
-        | _ -> [])
-      @
-      if s = Done then []
-      else
-        match o.how with
-        | Parts ps -> List.concat_map (go outer) ps
-        | Ways (w :: _, _) ->
-            List.concat_map (go (outer @ needs_of w)) (steps_of w)
-        | _ -> []
+      (o, s)
+      ::
+      (if settled s then []
+       else
+         match o.how with
+         | Parts ps -> List.concat_map (go outer) ps
+         | Ways (w :: _, _) ->
+             List.concat_map (go (outer @ needs_of w)) (steps_of w)
+         | _ -> [])
     in
     List.concat_map (go []) (st.plan.goals @ st.plan.support)
 
-  let source = function
-    | Known -> "known from the plan"
-    | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
-    | Claimed (who, on, way) ->
-        Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on
+  (** Outcomes whose expected way is closed while a reserve remains: no way is
+      in force for them until one is chosen. With the reason. *)
+  let undecided (st : state) : (string * string) list =
+    List.filter_map
+      (fun ((o : outcome), s) ->
+        match (s, o.how) with
+        | Stopped r, Ways (w :: _, _) when closed st o w <> None ->
+            Some (o.name, r)
+        | _ -> None)
+      (survey st)
+
+  (** What else needs a decision, for `check`. *)
+  let decisions (st : state) : string list =
+    let chosen = undecided st in
+    List.filter_map
+      (fun ((o : outcome), s) ->
+        match s with
+        | Stopped r when not (List.mem_assoc o.name chosen) ->
+            Some (Printf.sprintf "%s needs a decision. %s" (quoted o.name) r)
+        | _ -> None)
+      (survey st)
+
+  (** What has happened for an outcome and everything inside it. *)
+  let story (st : state) name : (string, string) result =
+    let tops = st.plan.goals @ st.plan.support in
+    match find_outcome name tops with
+    | None ->
+        Error
+          (Printf.sprintf
+             "The plan has no outcome named %s. Its outcomes are: %s."
+             (quoted name)
+             (String.concat ", "
+                (List.map quoted (List.concat_map subtree tops))))
+    | Some o ->
+        let inside = subtree o in
+        let ways =
+          List.filter
+            (fun ((o : outcome), _, _) -> List.mem o.name inside)
+            (ways_of st.plan)
+        in
+        let facts =
+          List.concat_map
+            (fun n ->
+              match find_outcome n tops with
+              | Some o -> List.map fst (Option.value o.done_when ~default:[])
+              | None -> [])
+            inside
+          @ List.concat_map
+              (fun (_, w, _) ->
+                match w.detail with
+                | Detailed d -> List.map fst d.gives
+                | Outline -> [])
+              ways
+        in
+        let of_way (r : wayref) =
+          List.exists
+            (fun ((o : outcome), w, _) ->
+              lower w.wname = lower r.way
+              &&
+              match r.of_outcome with
+              | Some n -> lower n = lower o.name
+              | None -> true)
+            ways
+        in
+        let inside_name n = List.exists (fun i -> lower i = lower n) inside in
+        let b = Buffer.create 256 in
+        let lines =
+          List.filter_map
+            (fun (e : event) ->
+              let way verb (r : wayref) =
+                if of_way r then
+                  Some (Printf.sprintf "%s %s" verb (quoted r.way))
+                else None
+              in
+              let text =
+                match e.action with
+                | Started r -> way "started" r
+                | Finished r -> way "finished" r
+                | Failed r -> way "failed" r
+                | Cancelled r -> way "cancelled" r
+                | Ruled_out r -> way "ruled out" r
+                | Chose r -> way "chose" r
+                | Confirmed n when inside_name n ->
+                    Some ("confirmed " ^ quoted n)
+                | Rejected n when inside_name n -> Some ("rejected " ^ quoted n)
+                | Confirmed _ | Rejected _ -> None
+                | Observed ls -> (
+                    match List.filter (fun (f, _) -> List.mem f facts) ls with
+                    | [] -> None
+                    | ls ->
+                        Some
+                          ("observed: "
+                          ^ String.concat ", " (List.map T.show ls)))
+              in
+              Option.map
+                (fun t ->
+                  Printf.sprintf "  %s %s %s%s" e.date e.who t
+                    (match e.enote with
+                    | Some n -> Printf.sprintf "\n      %s" n
+                    | None -> ""))
+                text)
+            (List.rev st.log)
+        in
+        if lines = [] then
+          Printf.bprintf b "Nothing has happened yet for %s.\n" (quoted o.name)
+        else (
+          Printf.bprintf b "%s: what has happened\n" (quoted o.name);
+          List.iter (fun l -> Printf.bprintf b "%s\n" l) lines);
+        (match
+           List.find_opt (fun ((x : outcome), _) -> x.name = o.name) (survey st)
+         with
+        | Some (_, s) ->
+            Printf.bprintf b "\nNow: %s%s\n" (word s)
+              (if remark s = "" then "" else ". " ^ remark s)
+        | None -> ());
+        Ok (Buffer.contents b)
 
   let status (st : state) : string =
     let b = Buffer.create 512 in
@@ -1787,7 +2035,7 @@ module Make (D : Domain.S) = struct
       in
       if said <> "" then
         Printf.bprintf b "  %-12s%s  %s\n" "" (String.make (2 * depth) ' ') said;
-      if s <> Done then
+      if not (settled s) then
         match o.how with
         | Parts ps -> List.iter (show (depth + 1) outer) ps
         | Ways (w :: _, _) ->
@@ -1799,12 +2047,21 @@ module Make (D : Domain.S) = struct
     if p.support <> [] then (
       Printf.bprintf b "\nOutcomes\n";
       List.iter (show 0 []) p.support);
-    if st.facts <> [] then (
-      Printf.bprintf b "\nFacts\n";
-      List.iter
-        (fun (f, (v, how)) ->
-          Printf.bprintf b "  %s: %s\n" (T.show (f, v)) (source how))
-        st.facts);
+    let claimed, given =
+      List.partition
+        (fun (_, (_, how)) -> match how with Claimed _ -> true | _ -> false)
+        st.facts
+    in
+    let list heading facts =
+      if facts <> [] then (
+        Printf.bprintf b "\n%s\n" heading;
+        List.iter
+          (fun (f, (v, how)) ->
+            Printf.bprintf b "  %s: %s\n" (T.show (f, v)) (source how))
+          facts)
+    in
+    list "Facts given, observed or checked" given;
+    list "Facts claimed, and checked by nobody" claimed;
     if st.broken <> [] then (
       Printf.bprintf b "\nProblems in what happened (%d)\n"
         (List.length st.broken);
@@ -1817,22 +2074,18 @@ module Make (D : Domain.S) = struct
     and going = ref []
     and stopped = ref []
     and open_ = ref [] in
-    let rec visit outer (o : outcome) =
-      let s = standing st outer o in
-      (match s with
-      | Ready r when is_leaf o -> ready := (o, r) :: !ready
-      | Under_way r when is_leaf o -> going := (o, r) :: !going
-      | Stopped r -> stopped := (o, r) :: !stopped
-      | No_way r -> open_ := (o, r) :: !open_
-      | _ -> ());
-      if s <> Done then
-        match o.how with
-        | Parts ps -> List.iter (visit outer) ps
-        | Ways (w :: _, _) ->
-            List.iter (visit (outer @ needs_of w)) (steps_of w)
-        | _ -> ()
-    in
-    List.iter (visit []) (st.plan.goals @ st.plan.support);
+    let to_check = ref [] in
+    List.iter
+      (fun ((o : outcome), s) ->
+        match s with
+        | Ready r when is_leaf o -> ready := (o, r) :: !ready
+        | Under_way r when is_leaf o -> going := (o, r) :: !going
+        | Stopped r -> stopped := (o, r) :: !stopped
+        | No_way r -> open_ := (o, r) :: !open_
+        | To_check _ ->
+            to_check := (o, Option.value o.check ~default:"") :: !to_check
+        | _ -> ())
+      (survey st);
     Printf.bprintf b "%s (%s), %s\n" st.plan.title D.name (as_of st);
     let section heading list line =
       if list <> [] then (
@@ -1841,11 +2094,15 @@ module Make (D : Domain.S) = struct
           (fun ((o : outcome), r) -> Printf.bprintf b "  - %s\n" (line o r))
           (List.rev list))
     in
-    if !ready = [] && (!going <> [] || !stopped <> [] || !open_ <> []) then
-      Printf.bprintf b "\nCan start now\n  nothing\n";
+    if
+      !ready = []
+      && (!going <> [] || !stopped <> [] || !open_ <> [] || !to_check <> [])
+    then Printf.bprintf b "\nCan start now\n  nothing\n";
     section "Can start now" !ready (fun o _ -> work_name o);
     section "Under way" !going (fun o r ->
         Printf.sprintf "%s, for %s" r (quoted o.name));
+    section "To check" !to_check (fun o r ->
+        Printf.sprintf "%s: %s" (quoted o.name) r);
     section "Needs a decision" !stopped (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
     section "Needs a way" !open_ (fun o r ->

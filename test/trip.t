@@ -53,7 +53,7 @@ Parts that do not add up to the whole.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - "The plan is settled" is done when "Hotel in Shinjuku is paid for", but none of its parts makes that true. Add a part that does, or drop it from `done when:`. [line 22]
+    - "The plan is settled" is done when "Hotel in Shinjuku is paid for", but none of its parts makes that true. Add a part that does, or drop it from `done when:`. [line 23]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -70,7 +70,7 @@ Steps that do not add up to the outcome of their way.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - "Travel is booked" is done when "Flight home is paid for", but the steps of "Book direct with the airline" do not make that true. Add a step that is done when it holds, widen the `done when:` of a step that nearly does, or state it under `also gives:`. [line 52]
+    - "Travel is booked" is done when "Flight home is paid for", but the steps of "Book direct with the airline" do not make that true. Add a step that is done when it holds, widen the `done when:` of a step that nearly does, or state it under `also gives:`. [line 53]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -104,7 +104,7 @@ A way that needs what only its own step makes true.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Problems (1)
-    - "Book direct with the airline" (the way to "Travel is booked") needs "Flight out is booked" before it starts, but that is only made true by "Seats held", which is part of it. Move the need to the step that has it, or make it true elsewhere. [line 55]
+    - "Book direct with the airline" (the way to "Travel is booked") needs "Flight out is booked" before it starts, but that is only made true by "Seats held", which is part of it. Move the need to the step that has it, or make it true elsewhere. [line 56]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -121,7 +121,7 @@ An outcome left with no way: the plan is still sound, and says what waits.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
   
   Still open (1)
-    - "Ben has leave from work" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Agree dates around work" (the way to "Dates fixed"), which needs "Ben has leave from work". [line 39]
+    - "Ben has leave from work" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Agree dates around work" (the way to "Dates fixed"), which needs "Ben has leave from work". [line 40]
   
   Alternatives not detailed (3)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -180,7 +180,8 @@ Advice is given apart from problems, and does not make a plan unsound.
   $ vivace check advice.plan
   Weekend away (trip): 1 goal, 2 outcomes, 2 ways
   
-  Suggestions (3)
+  Suggestions (4)
+    - The goal "Cabin is reserved" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 5]
     - "Cabin is reserved" is named after the fact that makes it done, so its `done when:` line says nothing more and can go. [line 5]
     - Nothing in the plan needs what "Ana has packed" makes true. If the plan exists for it, write it as a `goal`; if not, it may not belong here. [line 9]
     - "Ben" is declared as a traveller, and no fact in the plan mentions it.

@@ -115,6 +115,23 @@ An outcome with parts may leave out `done when:`; it is then done when
 its parts are. If it states `done when:`, its parts must make every
 one of those facts true.
 
+## Checking that an outcome is really done
+
+Finishing a way only *claims* its outcome's facts. An outcome can say
+how someone is to check it:
+
+```
+outcome Somewhere to stay
+  done when: Hotel in Shinjuku is reserved
+  check: the confirmation names both travellers and the agreed dates
+```
+
+With `check:`, the outcome stands as `to check` after its way is
+finished, until someone records `confirmed` or `rejected` in the
+history, or observes its facts. Without `check:`, it is done on the
+claim, and reports list its facts as checked by nobody. Give every
+goal a `check:`.
+
 ## Ways
 
 A way is how an outcome gets achieved. Carrying out the way makes the
@@ -194,10 +211,13 @@ plan: tokyo.plan
 | `ruled out "WAY"` | The way is closed for good, whether or not it was ever tried. Say why in a `note:` |
 | `observed: FACT, FACT` | Someone saw that these hold. Write a denial (`Ben has no valid passport`) for what was seen not to hold |
 | `chose "WAY" for "OUTCOME"` | A reserve way becomes the expected one |
+| `confirmed "OUTCOME"` | Someone checked the outcome and found it done. Say what they saw in a `note:` |
+| `rejected "OUTCOME"` | Someone checked the outcome and found it not done. Its facts are then false |
 
 "Who" is any name; it need not be declared in the plan.
 
-An event names a way, the name after `by`, not an outcome. Where two
+The first five events name a way, the name after `by`, not an outcome;
+`confirmed` and `rejected` name an outcome. Where two
 ways share a name, add the outcome: `started "Pay by card" for
 "Flights paid"`.
 
@@ -226,9 +246,10 @@ for the plan as it stands after the events.
 
 | Command | Answers |
 |---|---|
-| `vivace status FILE` | Where each outcome stands (`done`, `under way`, `ready`, `waiting`, `stopped`, `no way yet`, `not started`) and why; every fact, and whether it is known from the plan, observed or claimed; problems in what happened |
-| `vivace next FILE` | What can start now, what is under way, what needs a decision, what needs a way |
+| `vivace status FILE` | Where each outcome stands (`done`, `to check`, `under way`, `ready`, `waiting`, `stopped`, `no way yet`, `not started`) and why; every fact, and whether it is known from the plan, observed or claimed; problems in what happened |
+| `vivace next FILE` | What can start now, what is under way, what is to be checked, what needs a decision, what needs a way |
 | `vivace order FILE` | The work in stages. Work in one stage can go on at the same time |
+| `vivace story FILE "OUTCOME"` | What has happened for the outcome and everything inside it, in order, with the notes |
 | `vivace waits FILE "OUTCOME"` | What the outcome waits on, with the reason for each |
 | `vivace holds FILE "OUTCOME"` | What the outcome holds up, with the reason for each |
 | `vivace check FILE` | As above; for a history, problems in what happened are included |

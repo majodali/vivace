@@ -9,6 +9,7 @@ known:
 
 goal The site is launched
   done when: the site is live, Home is published, Menu is published, Find us is published
+  check: Rosa opens the address on her phone and reads all three pages
 
   by Build, fill and switch on
     needs: the brief is agreed
@@ -66,8 +67,10 @@ outcome the brief is agreed
 
 goal Customers can order online
   done when: Order online is published
+  check: a test order placed from a phone reaches the shop
   note: second phase; nobody has looked at how yet
 
 goal We can see who visits
   done when: analytics is installed
+  check: yesterday's visits show in the counter
   by Add a privacy-friendly counter

@@ -37,9 +37,11 @@ stands after the events.
     waiting       Bags are packed
                     "Pack the night before" needs "the itinerary is agreed"
   
-  Facts
+  Facts given, observed or checked
     Ana has a valid passport: known from the plan
     Ben has no valid passport: known from the plan
+  
+  Facts claimed, and checked by nobody
     Ana has leave from work: claimed: Ana finished "Ask her manager", 2027-01-06
     Ben has leave from work: claimed: Ben finished "Ask his manager", 2027-01-08
     the dates are agreed: claimed: Ana finished "Agree dates around work", 2027-01-10
@@ -78,7 +80,7 @@ stands after the events.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
   
   Still open (1)
-    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 48]
+    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 49]
   
   Alternatives not detailed (2)
     - "Ben has a valid passport": other ways are said to exist and are not described.
@@ -130,17 +132,15 @@ and `check` says a decision is needed.
   Needs a decision
     - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
   $ vivace check failed.history
-  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
+  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 12 ways
   
-  Still open (2)
-    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
-    - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 48]
+  Still open (1)
+    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 44]
   
-  Alternatives not detailed (2)
-    - "Ben has a valid passport": other ways are said to exist and are not described.
+  Alternatives not detailed (1)
     - "Use a travel agent" (another way to "Travel is booked") is only outlined.
   
-  Sound so far: 2 things are still open.
+  Sound so far: 1 thing is still open.
 
 A third try can still happen. It is kept, and reported.
 
@@ -189,7 +189,7 @@ no way left, the outcome needs one.
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 12 ways
   
   Still open (1)
-    - "Ben has a valid passport" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 43]
+    - "Ben has a valid passport" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 44]
   
   Alternatives not detailed (1)
     - "Use a travel agent" (another way to "Travel is booked") is only outlined.
@@ -238,9 +238,11 @@ without a date, it is the date of the last event.
     - "Ask his manager", started 2027-01-04 by Ben, for "Ben has leave from work"
     - "Renew by post", started 2027-01-06 by Ben, for "Ben has a valid passport"
   $ vivace status --as-of 2027-01-07 tokyo.history | sed -n '/^Facts/,$p'
-  Facts
+  Facts given, observed or checked
     Ana has a valid passport: known from the plan
     Ben has no valid passport: known from the plan
+  
+  Facts claimed, and checked by nobody
     Ana has leave from work: claimed: Ana finished "Ask her manager", 2027-01-06
   $ vivace next tokyo.history --as-of 2027-03-01 | head -1
   Two weeks in Tokyo (trip), as of 2027-03-01, the date asked for
@@ -281,9 +283,11 @@ and reported.
   > 2027-01-06 Ana: finished "Reserve with free cancellation"
   > END
   $ vivace status early.history | sed -n '/^Facts/,$p'
-  Facts
+  Facts given, observed or checked
     Ana has a valid passport: known from the plan
     Ben has no valid passport: known from the plan
+  
+  Facts claimed, and checked by nobody
     Hotel in Shinjuku is reserved: claimed: Ana finished "Reserve with free cancellation", 2027-01-06
   
   Problems in what happened (1)
@@ -335,7 +339,7 @@ A history that cannot be read says where.
   $ vivace status unread.history
   The history could not be read (6 errors).
   
-    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`.
+    line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`, `confirmed "OUTCOME"`, `rejected "OUTCOME"`.
     line 5: The trip domain has no fact like "Ben has a passport". Closest: {traveller} has a valid passport; {traveller} has no valid passport. Run `vivace domain trip` to see every fact it has.
     line 6: Say which outcome the way is chosen for: `chose "WAY" for "OUTCOME"`.
     line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
@@ -492,3 +496,184 @@ order (7, above).
   
   And, through those
     "Switched on", "Accessible"
+
+The story of one outcome: what was tried for it, in order.
+
+  $ vivace story failed.history "Ben has a valid passport"
+  "Ben has a valid passport": what has happened
+    2027-01-06 Ben started "Renew by post"
+    2027-01-20 Ben failed "Renew by post"
+        the form came back, photo rejected
+    2027-01-22 Ben started "Renew by post"
+    2027-01-30 Ben failed "Renew by post"
+    2027-02-01 Ben started "Renew by post"
+  
+  Now: under way. "Renew by post", started 2027-02-01 by Ben
+  $ vivace story tokyo.history "Everything is ready to leave"
+  "Everything is ready to leave": what has happened
+    2027-01-04 Ana started "Ask her manager"
+    2027-01-04 Ben started "Ask his manager"
+    2027-01-06 Ana finished "Ask her manager"
+    2027-01-06 Ben started "Renew by post"
+    2027-01-08 Ben finished "Ask his manager"
+    2027-01-09 Ana started "Agree dates around work"
+    2027-01-10 Ana finished "Agree dates around work"
+    2027-01-11 Ana started "Reserve with free cancellation"
+    2027-01-20 Ben failed "Renew by post"
+        the form came back, photo rejected
+    2027-01-21 Ben chose "Renew in person"
+  
+  Now: under way. 2 of 8 parts done
+  $ vivace story tokyo.plan "Dates fixed"
+  Nothing has happened yet for "Dates fixed".
+  
+  Now: waiting. "Agree dates around work" needs "Ana has leave from work", "Ben has leave from work"
+  $ vivace story tokyo.history "Passport"
+  The plan has no outcome named "Passport". Its outcomes are: "Both arrive in Tokyo", "Everything is ready to leave", "The plan is settled", "Dates fixed", "Itinerary fixed", "Ana has leave from work", "Ben has leave from work", "Ben has a valid passport", "Travel is booked", "Seats held", "Flights paid", "Somewhere to stay", "Both are insured", "Bags are packed".
+  [2]
+
+With the tries used up and no way chosen, every command reads the same
+state: no way is in force for the passport until one is chosen.
+
+  $ sed '$d' failed.history > undecided.history
+  $ vivace next undecided.history | sed -n '/^Needs/,$p'
+  Needs a decision
+    - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
+  $ vivace order undecided.history | sed -n '/^Stage 1/,/^$/p'
+  Stage 1
+    - "Draft and review together", for "Itinerary fixed"
+    - "Ben has a valid passport" (needs a decision)
+    - "Reserve with free cancellation", for "Somewhere to stay"
+    which completes: "The plan is settled"
+  
+  $ vivace waits undecided.history "Ben has a valid passport"
+  "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
+  
+  "Ben has a valid passport" waits on nothing.
+  $ vivace check undecided.history | sed -n '/^Still open/,/^$/p'
+  Still open (1)
+    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 44]
+  
+
+An outcome that says how it is checked is not done on a claim alone.
+The hotel is reserved on Ana's word, and waits to be checked.
+
+  $ cat > hotel.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-08 Ana: observed: the dates are agreed
+  > 2027-01-11 Ana: started "Reserve with free cancellation"
+  > 2027-01-12 Ana: finished "Reserve with free cancellation"
+  > END
+  $ vivace status hotel.history | grep -A1 "Somewhere to stay"
+    to check      Somewhere to stay
+                    Claimed, and not yet checked. To check: the confirmation names both travellers and the agreed dates
+  $ vivace status hotel.history | sed -n '/^Facts/,$p'
+  Facts given, observed or checked
+    Ana has a valid passport: known from the plan
+    Ben has no valid passport: known from the plan
+    the dates are agreed: observed by Ana, 2027-01-08
+  
+  Facts claimed, and checked by nobody
+    Hotel in Shinjuku is reserved: claimed: Ana finished "Reserve with free cancellation", 2027-01-12
+  $ vivace next hotel.history | sed -n '/^To check/,/^$/p'
+  To check
+    - "Somewhere to stay": the confirmation names both travellers and the agreed dates
+
+Ben checks it and confirms. The check is recorded with its author.
+
+  $ cp hotel.history confirmed.history
+  $ cat >> confirmed.history <<END
+  > 2027-01-13 Ben: confirmed "Somewhere to stay"
+  >   note: both names, 3 to 17 April
+  > END
+  $ vivace status confirmed.history | grep -A1 "Somewhere to stay"
+    done          Somewhere to stay
+                    checked: Ben confirmed "Somewhere to stay", 2027-01-13
+    waiting       Both are insured
+  --
+    Hotel in Shinjuku is reserved: checked: Ben confirmed "Somewhere to stay", 2027-01-13
+  $ vivace status confirmed.history | sed -n '/^Facts/,$p'
+  Facts given, observed or checked
+    Ana has a valid passport: known from the plan
+    Ben has no valid passport: known from the plan
+    the dates are agreed: observed by Ana, 2027-01-08
+    Hotel in Shinjuku is reserved: checked: Ben confirmed "Somewhere to stay", 2027-01-13
+
+Or he rejects it: the claim fails its check, and the outcome is not done.
+
+  $ cat >> hotel.history <<END
+  > 2027-01-13 Ben: rejected "Somewhere to stay"
+  >   note: booked for March, not April
+  > END
+  $ vivace status hotel.history | grep -A1 "Somewhere to stay"
+    stopped       Somewhere to stay
+                    "Reserve with free cancellation" was finished on 2027-01-12, but since then: "Hotel in Shinjuku is not reserved" (checked: Ben rejected "Somewhere to stay", 2027-01-13). It can be started again.
+    waiting       Both are insured
+  --
+    Hotel in Shinjuku is not reserved: checked: Ben rejected "Somewhere to stay", 2027-01-13
+  $ vivace story hotel.history "Somewhere to stay"
+  "Somewhere to stay": what has happened
+    2027-01-11 Ana started "Reserve with free cancellation"
+    2027-01-12 Ana finished "Reserve with free cancellation"
+    2027-01-13 Ben rejected "Somewhere to stay"
+        booked for March, not April
+  
+  Now: stopped. "Reserve with free cancellation" was finished on 2027-01-12, but since then: "Hotel in Shinjuku is not reserved" (checked: Ben rejected "Somewhere to stay", 2027-01-13). It can be started again.
+  $ vivace next hotel.history | sed -n '/^Needs a decision/,$p'
+  Needs a decision
+    - "Somewhere to stay": "Reserve with free cancellation" was finished on 2027-01-12, but since then: "Hotel in Shinjuku is not reserved" (checked: Ben rejected "Somewhere to stay", 2027-01-13). It can be started again.
+
+A fact observed to hold needs no further check, and one that stops
+holding stops the outcome that had it (finding F11, in part).
+
+  $ cat > leave.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-04 Ben: started "Ask his manager"
+  > 2027-01-08 Ben: finished "Ask his manager"
+  > 2027-01-25 Ben: observed: Ben has no leave from work
+  >   note: his manager withdrew it
+  > END
+  $ vivace status leave.history | grep -A1 "Ben has leave"
+                      "Agree dates around work" needs "Ana has leave from work", "Ben has leave from work"
+    waiting         Itinerary fixed
+  --
+    stopped       Ben has leave from work
+                    "Ask his manager" was finished on 2027-01-08, but since then: "Ben has no leave from work" (observed by Ben, 2027-01-25). It can be started again.
+
+Verdicts name an outcome that has facts of its own.
+
+  $ cat > verdicts.history <<END
+  > history of Two weeks in Tokyo
+  > plan: tokyo.plan
+  > 
+  > 2027-01-13 Ben: confirmed "Reserve with free cancellation"
+  > 2027-01-13 Ben: rejected "Everything is ready to leave"
+  > 2027-01-13 Ben: confirmed Somewhere to stay
+  > END
+  $ vivace status verdicts.history
+  The history could not be read (1 error).
+  
+    line 6: Name the outcome in double quotes and nothing more: `confirmed "OUTCOME"`. A reason goes in a `note:` beneath.
+  
+  The names of ways and the order of events are checked once every line can be read, so more may follow.
+  [2]
+  $ sed -i '$d' verdicts.history
+  $ vivace status verdicts.history
+  The history could not be read (2 errors).
+  
+    line 4: The plan has no outcome named "Reserve with free cancellation". `confirmed` and `rejected` name an outcome, not a way.
+    line 5: "Everything is ready to leave" has no facts of its own (no `done when:`), so there is nothing to confirm or reject. Name one of its parts.
+  [2]
+
+A goal that does not say how it is checked draws advice, no more.
+
+  $ sed '/check: both have sent/d' tokyo.plan > unchecked.plan
+  $ vivace check unchecked.plan | sed -n '/^Suggestions/,$p'
+  Suggestions (1)
+    - The goal "Both arrive in Tokyo" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 13]
+  
+  Sound and complete: every goal has a way, and every need is met.

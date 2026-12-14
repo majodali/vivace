@@ -200,3 +200,15 @@ are accepted.
 *An interpretation of mine, open to correction:* `--as-of DATE` with a
 date before the last event answers for the state as it stood then, and
 says how many later events it left out.
+
+## D14. The reading of `--as-of`, and iteration 3 (2026-12-14)
+
+1. `--as-of DATE` with a date before the last event answers for the
+   state as it stood then, that day's events included. Approved.
+2. P/Ex iteration 3 is approved as outlined in [plan.md](plan.md).
+
+Built under that approval, with notation that is the maintainer's to
+correct ([domains/pex.md §11](domains/pex.md#11-validation-as-built)):
+`check: TEXT` under an outcome; the events `confirmed "OUTCOME"` and
+`rejected "OUTCOME"`; the command `vivace story`. Three questions are
+left open there.

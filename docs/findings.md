@@ -205,7 +205,9 @@ neither done nor undone.
 *Consequence for Allegro.* Bears on "A change to a model is a mapping
 from the old one": the consequences of a change must be derivable, not
 only the new state.
-*Status.* Open; for iteration 4.
+*Status.* Partly acted on in iteration 3: a finished way whose facts
+no longer hold stops its outcome and says why. Putting in doubt what
+was built on the lost fact is for iteration 4.
 
 ### F12. Readers want the story of an outcome, not only where it stands
 
@@ -219,7 +221,7 @@ tried, by whom, how it ended) belongs beside `status`. D12 dropped
 `vivace log` because the file is the log; that holds for the order of
 time and not for this question.
 *Consequence for Allegro.* None yet.
-*Status.* Open; a small addition, to be placed with iteration 3.
+*Status.* Acted on in iteration 3: `vivace story`.
 
 ### F13. Views of one state disagreed where each made its own assumption
 
@@ -235,4 +237,22 @@ projection of it. Here the state is derived twice, by host code (H4),
 which is how the views drifted.
 *Consequence for Allegro.* A concrete case for "A tool reads a phase's
 result and adds no analysis of its own".
-*Status.* Open; to be fixed at the start of iteration 3.
+*Status.* Acted on in iteration 3: where the expected way is closed and
+none is chosen, no way is in force, for every command. The state is
+still derived by host code in more than one function (H4).
+
+### F14. With true-or-false facts, formal validation collapses into observation
+
+*Found.* Iteration 3 was to offer formal validations (a condition) and
+ad hoc ones (a judgement). The ad hoc kind is distinct and useful. The
+formal kind had nothing to say: a condition over true-or-false facts
+that checks "Hotel in Shinjuku is reserved" is that fact, observed.
+*Evidence.* [domains/pex.md §11](domains/pex.md#11-validation-as-built),
+question V3.
+*Consequence for Vivace.* The second place, after constraints (F10),
+where facts with values are the missing piece: "the confirmation's
+dates equal the agreed dates" is a formal check and needs both dates
+to be values. This strengthens the case for a first data model
+iteration before P/Ex iteration 5.
+*Consequence for Allegro.* None yet.
+*Status.* Open.
