@@ -282,3 +282,20 @@ So the lookup is a list of resolvers (`resolvers` in
 `lib/registry.ml`), each given the plan's folder and the name. Two
 exist: beside the plan, and shipped. Configuration of resolvers is not
 built.
+
+## D19. Data model iteration 2 approved; sentences will need a model of language
+
+2026-12-14.
+
+1. Iteration 2 (values) is approved as outlined in
+   [plan.md](plan.md).
+2. Relations between things go in iteration 2; "every" waits for
+   rules in iteration 3.
+3. How a comparison is written when both sides are facts is to be
+   proposed with candidates alongside iteration 2's notation.
+4. On the cost of sentences in grammar (finding F19): "we'll need a
+   natural language sentence model to address this, at some point."
+   Not placed in any iteration; listed under "Later" in
+   [domains/README.md](domains/README.md).
+
+The maintainer: "All asks approved as recommended."

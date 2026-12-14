@@ -28,6 +28,8 @@ checks are written in), transformation (what relates two models).
 
 ## Later
 
-Scheduling under resource limits, physics with units of measure,
+A model of natural-language sentences, so that a fact's sentence
+agrees with the names that fill it (D19, finding F19). Scheduling
+under resource limits, physics with units of measure,
 workflow, user interface, logic programming as a domain for end users,
 data and analytics.

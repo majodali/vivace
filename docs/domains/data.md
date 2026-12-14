@@ -190,3 +190,117 @@ the shipped one. The alternative is always to name a file.
 and one of a list of words. Amounts with units (money, durations,
 distances) wait for the units work listed under "Later", with "the fee
 is 95" written as a number until then.
+
+## 8. Iteration 2: the notation, proposed
+
+> **Status: proposed 2026-12-14; nothing here is built.** Three
+> questions at the end.
+
+### In a domain
+
+```
+domain: trip
+
+kinds: traveller, place, journey, stay
+values:
+  class: economy, business
+
+facts:
+  the trip leaves on {date}
+    not so: the trip does not leave on {date}
+    at most one {date}
+    called: the departure
+
+  {traveller}'s passport expires on {date}
+    not so: {traveller}'s passport does not expire on {date}
+    at most one {date}
+    called: the expiry of {traveller}'s passport
+
+  {stay} is reserved from {date}
+    not so: {stay} is not reserved from {date}
+    at most one {date}
+    called: the first night of {stay}
+
+  {journey} is booked in {class}
+    not so: {journey} is not booked in {class}
+    at most one {class}
+
+  {stay} belongs to {traveller}
+    not so: {stay} does not belong to {traveller}
+```
+
+- **Value slots.** `{date}`, `{number}` and `{text}` are built in. A
+  line under `values:` names a list of words and makes a slot of it.
+  In a plan a date is written `2027-04-03`, a number `95` or `9.5`, a
+  text in quotes.
+- **`at most one {slot}`.** For the other slots as filled, only one
+  filling of this slot can be true. It applies to a thing slot as to a
+  value slot, which is how a relation is limited: `{stay} belongs to
+  {traveller}` with `at most one {traveller}`. Without the line, a
+  fact may hold for many values at once.
+- **`called:`** names the one value, for use in comparisons (below).
+  Allowed only with `at most one` of a value slot.
+
+### In a plan and a history
+
+A fact with a value is stated like any other, in `known:`,
+`done when:`, `needs:` and `observed:`:
+
+```
+observed: the trip leaves on 2027-04-03
+```
+
+When a new value is observed for an `at most one` fact, the old one
+stops holding, and what was finished resting on it is in doubt, by the
+rules already built.
+
+A plan seldom knows the value in advance. Three statements about a
+named value cover that:
+
+```
+needs: the departure is known
+needs: the expiry of Ben's passport is after 2027-06-01
+needs: the first night of Hotel in Shinjuku is the departure
+```
+
+The comparisons: `is`, `is not`, `is before`, `is after`, `is on or
+before`, `is on or after` for dates; `is`, `is not`, `is less than`,
+`is more than`, `is at most`, `is at least` for numbers; `is`,
+`is not` for words and texts. Either side may be a named value; the
+right side may be written out. Each is true, false or not known, and
+when it is not known the report says which value is missing.
+
+Work that finished resting on `the departure is known` rests on the
+value it then had: a later change puts it in doubt.
+
+### Questions
+
+**V1. How a comparison is written.**
+
+- *A. Named values (recommended, shown above).* The domain names the
+  value; every comparison is `NAME is ... NAME-or-value`. One form for
+  a fixed value and for another fact; "is known" comes free. Cost: a
+  second phrase to write for each such fact, and
+  `the expiry of Ben's passport is after 2027-06-01` is stiffer than
+  speech.
+- *B. A bound in the slot.* `Hotel in Shinjuku costs at most 120`,
+  `Ben's passport expires on a date after 2027-06-01`. Nothing extra
+  in the domain, and numbers read well. Cost: dates read badly after
+  the fact's own preposition; comparing two facts still needs a name
+  for the other value; no way to say "is known".
+- *C. Both.* B for a fixed value, A for another fact. Cost: two ways
+  to say one thing, and the reader must learn both.
+
+Recommended: A. The language model of D19 is the place to make it
+read less stiffly.
+
+**V2. `not so:` for a fact with a value.** Required today for every
+fact. For "the trip leaves on {date}" the denial is rarely wanted.
+Recommended: optional when the fact has `at most one` of a value slot,
+since a different value already denies it; required otherwise.
+
+**V3. A relation with a limit, or a field?** `{stay} belongs to
+{traveller}` with `at most one {traveller}` is how the moving-house
+"Mira's bank" would be said. It does not stop a plan stating a fact
+about the wrong pair; rules that follow relations are iteration 3.
+Recommended: accept this for iteration 2.

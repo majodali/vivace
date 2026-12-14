@@ -60,8 +60,11 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** approval of data model iteration 2
-(values), outlined here, and two questions it raises.
+**Waiting on the maintainer:** the notation of data model iteration 2
+([domains/data.md §8](domains/data.md#8-iteration-2-the-notation-proposed)),
+with three questions: how a comparison is written (V1), whether a
+fact with a value needs a denial (V2), and relations by limit (V3).
+The iteration itself is approved (D19):
 
 | Outcome | Validated by |
 |---|---|
@@ -69,11 +72,6 @@ the notation of `rules:` (D15), the three choices behind "in doubt"
 | A plan states, needs, observes and checks such facts, and compares them: before, after, at least, at most, is | Trip gains passport expiry and the dates of travel; the plan needs the passport to outlast the trip |
 | A new value for an "at most one" fact replaces the old, and what rested on the old is in doubt | The hotel reserved for the wrong dates, from trial 3, said as it happened |
 | An author can use values from the reference alone | A trial: the moving-house subject's deadlines |
-
-Questions: whether "every room" and relations between things (finding
-F20) belong in iteration 2 or wait for rules (recommended: relations
-in 2, since a relation is a fact form; "every" in 3); and how a
-comparison is written when both sides are facts.
 
 After it: P/Ex iteration 5 (constraints).
 
