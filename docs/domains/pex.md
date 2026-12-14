@@ -519,6 +519,12 @@ known are added. The differences are worked out in the plan's words
 outcome they touch. `--as-of` a date before the change answers under
 the earlier version.
 
+**A choice holds across a change (D17).** A way chosen with `chose`
+stays the expected one under the new version, whatever order that
+version writes the ways in, until the version removes the way or the
+history chooses again. The order in the document is the starting
+point; the history owns the choice.
+
 **Consequences, all derived.** An outcome whose `done when:` changed
 is done or not by the new one. Work under way on a way the new version
 lacks is reported as a problem until it is ended, and it can still be

@@ -1007,3 +1007,31 @@ stops the history.
     line 4: The plan ./tokyo-9.plan could not be opened: ./tokyo-9.plan: No such file or directory
     line 5: The plan ./bad-rules.plan could not be read. Line 3: "careful" is not a rule. The rules are: `strict` (what needs a checked outcome waits for its check), `independent` (whoever finished the work may not check it), and `not strict`, `not independent` to lift one.
   [2]
+
+A choice holds across a change of plan (D17). Ben chose "Renew in
+person" on 2027-01-21. A later version still writes "Renew by post"
+first; the chosen way stays the expected one, and the change does not
+list a new expected way.
+
+  $ sed 's/tries: 2/tries: 3/' tokyo.plan > tokyo-4.plan
+  $ cp tokyo.history kept.history
+  $ cat >> kept.history <<END
+  > 2027-01-22 Ana: changed the plan to tokyo-4.plan
+  > END
+  $ vivace story kept.history "Ben has a valid passport"
+  "Ben has a valid passport": what has happened
+    2027-01-06 Ben started "Renew by post"
+    2027-01-20 Ben failed "Renew by post"
+        the form came back, photo rejected
+    2027-01-21 Ben chose "Renew in person"
+  
+  Now: ready. "Renew in person" can start (it is only outlined, so what it needs is not known)
+  $ vivace next kept.history
+  Two weeks in Tokyo (trip), as of 2027-01-22, the date of the last event
+  
+  Can start now
+    - "Draft and review together", for "Itinerary fixed"
+    - "Renew in person", for "Ben has a valid passport"
+  
+  Under way
+    - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"

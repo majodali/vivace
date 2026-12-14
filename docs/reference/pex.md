@@ -302,8 +302,10 @@ What each state means:
 
 `confirmed` and `rejected` can be recorded for any outcome that has
 facts, with or without a `check:`. A reserve way may be started without
-`chose`; `chose` is what makes it the expected one. A new version of
-the plan sets the expected ways afresh, in the order it writes them.
+`chose`; `chose` is what makes it the expected one. A choice holds
+across a change of plan: the chosen way stays the expected one under
+the new version, whatever order that version writes the ways in, until
+the way is removed or another is chosen.
 
 ## Asking questions
 
@@ -326,5 +328,8 @@ No command reads the clock: "now" is the date of the last event. Add
 on that date, that day's events included; the first line of every
 report says which date it used.
 
-`status` exits with 1 when what happened has problems. Every command
-exits with 2 when a file could not be read.
+`check` and `status` exit with 1 when there is a problem that can be
+fixed: in the plan, or work under way on a way the plan no longer has.
+A problem in what happened cannot be fixed; it stays in every report
+and does not change the exit code. Every command exits with 2 when a
+file could not be read.

@@ -246,3 +246,18 @@ that resolves it to a plan, and knows nothing of files. The one
 resolver so far reads a file beside the history. The three choices
 behind "in doubt" (domains/pex.md §12.1) stand as built unless
 corrected.
+
+## D17. A choice survives a change of plan; the exit code reports only what can be fixed
+
+2026-12-14. Asked after the third trial (finding F17).
+
+1. **A choice recorded with `chose` holds across a change of plan.**
+   The chosen way stays expected under the new version unless that
+   version removes the way or the history chooses again. Rejected:
+   making `chose` a shorthand for a change to the plan, which gives the
+   document sole ownership and makes every choice an edit.
+2. **The exit code of `check` and `status` is 0 for a problem in the
+   past that nothing can fix.** It stays in every report under its own
+   heading. Exit 1 means there is something to fix.
+
+The maintainer: "I agree with both recommendations".

@@ -318,7 +318,7 @@ document and also changed by events, each property needs one owner.
 *Consequence for Allegro.* Bears on "Two models relate only through a
 declared mapping": the plan and its history overlap here with no
 stated rule for which prevails.
-*Status.* Open; a question for the maintainer.
+*Status.* Settled by D17: the history owns the choice.
 
 ### F18. Three trials in a row found views that disagree
 

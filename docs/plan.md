@@ -55,22 +55,12 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** two questions from the third trial.
-
-1. Should a choice recorded with `chose` survive a change of plan
-   (finding F17)? Recommended: yes. A choice is state; a new version
-   keeps the chosen way expected unless it removes that way or the
-   history chooses again.
-2. What should the exit code of `status` and `check` say about a
-   problem in the past that nothing can fix? Recommended: 0. A past
-   problem stays in every report; the exit code says whether there is
-   something to do. Today `check` exits 0 and `status` exits 1.
-
-Open to correction without blocking: the notation of `rules:` (D15),
-the three choices behind "in doubt"
+Nothing waits on the maintainer. D17 settled the two questions of the
+third trial, and both are built. Open to correction without blocking:
+the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Next, outlined: one state, read by every view** (finding F18). Three
+**In progress: one state, read by every view** (finding F18). Three
 trials found views that disagree, each time for a new kind of
 standing. Before any new P/Ex feature:
 

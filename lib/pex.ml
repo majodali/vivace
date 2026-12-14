@@ -1330,6 +1330,8 @@ module Make (D : Domain.S) = struct
     as_of : string option;  (** the date of the last event taken in *)
     asked : string option;  (** the date the state was asked for, if any *)
     left_out : int;  (** events later than the date asked for *)
+    choices : (string * string) list;
+        (** each outcome and the way chosen for it, latest first *)
   }
 
   let initial (p : plan) : state =
@@ -1346,6 +1348,7 @@ module Make (D : Domain.S) = struct
       as_of = None;
       asked = None;
       left_out = 0;
+      choices = [];
     }
 
   let holds_in st (f, pos) =
@@ -1680,6 +1683,15 @@ module Make (D : Domain.S) = struct
       new version says is known is added. *)
   let change st ~on ~who ~version ~note (b : plan) : state =
     let fresh = List.filter (fun l -> not (List.mem l st.plan.known)) b.known in
+    (* A choice is state: it holds under the new version, where the way is
+       still there. *)
+    let b =
+      List.fold_left
+        (fun (b : plan) (o, w) ->
+          let move = List.map (promote o w) in
+          { b with goals = move b.goals; support = move b.support })
+        b (List.rev st.choices)
+    in
     {
       st with
       plan = b;
@@ -2065,6 +2077,7 @@ module Make (D : Domain.S) = struct
               in
               {
                 st with
+                choices = (o.name, w.wname) :: st.choices;
                 plan =
                   {
                     st.plan with

@@ -123,9 +123,7 @@ let runner (module D : Domain.S) : (module RUNNER) =
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)
-              | Status ->
-                  ( (if st.broken = [] && P.stranded st = [] then 0 else 1),
-                    P.status st )
+              | Status -> ((if P.stranded st = [] then 0 else 1), P.status st)
               | Next -> (0, P.next st)
               | Order -> (0, P.order ~finished:(P.finished st) ~undecided now)
               | Waits name -> said (P.waits ~undecided now name)
@@ -178,7 +176,8 @@ let line_after prefix text =
 
 (** Answer a question about the plan or the history in a file. A history names
     its plan, which is read from beside it. The exit code is 0 when all is well,
-    1 when there are problems, 2 when something could not be read. *)
+    1 when there are problems that can be fixed, 2 when something could not be
+    read. *)
 let run ~(read_file : string -> (string, string) result) ?as_of q path :
     int * string =
   match read_file path with
