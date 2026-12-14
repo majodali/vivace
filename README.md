@@ -16,6 +16,7 @@ Vivace are validated early and Allegro learns what Vivace needs of it.
 | | |
 |---|---|
 | [docs/charter.md](docs/charter.md) | Goals, scope, principles, approach. Read first |
+| [docs/plan.md](docs/plan.md) | How work is planned, what is in progress and what is done |
 | [docs/domains/](docs/domains/README.md) | The domains to model, their order, and one specification per domain |
 | [docs/decisions.md](docs/decisions.md) | The decision log |
 | [docs/findings.md](docs/findings.md) | What the prototype has learned, for Vivace and for Allegro |
@@ -38,8 +39,9 @@ dune test
 
 ## Status
 
-Set-up. No domain is modelled yet. The next step is the design of the
-core (charter §5) and the planning specification.
+Set-up. No domain is modelled yet. The Planning/Execution model is
+proposed in [docs/domains/pex.md](docs/domains/pex.md) and waits for
+the maintainer's answers.
 
 ## License
 

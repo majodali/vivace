@@ -1,33 +1,33 @@
 # Domains
 
-The domains this project models, why each is on the list, and the order
-proposed. The order depends on the open decision of
-[charter §5](../charter.md#5-the-core-proposed-not-decided) and is not
-settled until that is.
-
-Each domain gets one specification in this folder when its turn comes.
+The domains this project models and the order they are taken in. Every
+domain is approached as D8 says: a vision of a mature model, delivered
+in increments that may be interleaved with other domains' increments.
+The plan in force is [plan.md](../plan.md).
 
 ## The first set
 
-| # | Domain | What it tests | Starting point |
-|---|---|---|---|
-| 1 | **Structure** (data modelling) | A meta-model as a value: element kinds, fields, containment, references, cardinality. Conformance of a model to it. Comparing two models | New. Doubles as the language meta-models are written in |
-| 2 | **Planning** | A domain with rich structural claims. Unknowns, proposals and their checking. Search over choices and completion from a catalog, with a third-party solver whose answer is checked. Failure messages in domain words | Allegro's `next/models/specs/planning.md`, to be improved |
-| 3 | **Constraints** | The language claims are written in, shared by every domain. Evaluating a claim, leaving it undecided when a value is unknown, and handing it to a solver | New, drawn out of what planning needs |
-| 4 | **Transformation and change** | A transformation written as a model. A schema derived from a structure model. A new version of a model related to the old, with claims about what is preserved | New |
-| 5 | **Software system** | Incremental specification from informal to formal. Decomposition and refinement. Goals and what guarantees them. A model that is valid but flagged | Allegro's `next/models/specs/software-system.md`, to be improved |
-| 6 | **Plans deliver a system** | The first mapping between two independent models: a plan's outcomes are a system model's elements, and what no plan delivers is listed | The "delivers" mapping of the system specification |
+| Domain | What it tests | Specification |
+|---|---|---|
+| **Trip** and **Website** | Two small subject domains for plans to be about: things, facts, conditions | In [pex.md](pex.md), iteration 0, until they outgrow it |
+| **Planning/Execution (P/Ex)** | A model that is parametric over another. Planning, execution and replanning in one model; state derived from a history; outcomes apart from actions; constraints; validation; unknowns and proposals; search with a solver whose answer is checked | [pex.md](pex.md) (proposed) |
+| **Software system** | Incremental specification from informal to formal. Decomposition and refinement. Goals and what guarantees them. A model that is valid but flagged | To write, starting from Allegro's `next/models/specs/software-system.md` |
+| **Plans deliver a system** | The first mapping between two independent models | To write |
+| **Data modelling and transformation** | A schema derived from a model by a transformation that is itself a model. A new version of a model related to the old | To write |
 
-Rows 1, 3 and 4 are extracted from the work on rows 2, 5 and 6, and not
-built ahead of them: planning is the first domain with users, and it
-drives what structure and constraints must provide.
+P/Ex is first. The order of the rest is decided at the close of P/Ex's
+early iterations, when its needs of other domains are known.
 
-A graph library serves planning and the system model. It states no
-relation between them.
+## Drawn out of the work
+
+Under D7 the languages that describe a meta-model are not designed
+ahead. They are specified when the host-code debts in
+[findings.md](../findings.md) show what they must say: structure
+(what a meta-model's elements are), constraints and logic (what its
+checks are written in), transformation (what relates two models).
 
 ## Later
 
-Scheduling under resource limits (optimization proper), physics with
-units of measure, workflow, user interface, logic programming as a
-domain for end users, data and analytics. Each is taken up and placed
-in the order when the first set has shown what it needs.
+Scheduling under resource limits, physics with units of measure,
+workflow, user interface, logic programming as a domain for end users,
+data and analytics.

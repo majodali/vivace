@@ -51,3 +51,44 @@ usability and comprehension, never to simplify the implementation.
 The project does not bind to `majodali/methodology` for now. It follows
 the working practice of [charter §4](charter.md#4-approach), so that
 the two can be compared. Adoption may follow.
+
+## D7. The core: host types first, models later (2026-12-14)
+
+Each domain is implemented first in OCaml types and functions. Parts
+are ported to models later, as needed. Detail:
+[charter §5](charter.md#5-the-core-host-code-first-models-as-they-are-needed).
+
+*Why (the maintainer).* This is prototyping, so initial velocity comes
+first. Porting later forces the project to analyse what is needed in
+practice, where designing up front rests on assumptions. Starting with
+meta-modelling gets too abstract too fast and slows things down.
+
+*Set aside.* Meta-models as values from the start, which was the
+recommendation put.
+
+## D8. How every domain is approached (2026-12-14)
+
+Each domain has a planned mature, robust, generally useful model. It is
+delivered incrementally and need not be complete within this project:
+the purpose stays prototyping, and a model can be completed before
+Vivace's release. Each implements a representative set of its more
+challenging features, never only a toy. The iterations of one domain
+may be interleaved with those of others, by dependency and priority.
+
+## D9. Planning becomes the Planning/Execution model (2026-12-14)
+
+The planning model is P/Ex. It is parametric: a plan is always defined
+over a domain with its own meta-model, and preconditions and
+postconditions are written in that domain's terms. One or two simple
+domains (a trip, a website) are defined before P/Ex is built; a generic
+"anything" domain comes later. Planning, execution and replanning are
+modelled together, since in practice they happen together. Over several
+iterations P/Ex includes: the current state, with a lifecycle for each
+node and which conditions are satisfied; history, likely as a
+changelog; outcomes separated from the actions that may produce them;
+constraints on how actions may be performed; and validation nodes,
+formal or ad hoc. Knowledge and learning are for later. The project
+will in time plan itself in P/Ex.
+
+Proposal for the model and its iterations: [domains/pex.md](domains/pex.md),
+not yet accepted.

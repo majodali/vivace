@@ -2,7 +2,8 @@
 
 Read `docs/charter.md` before any work. It holds the goal, the scope,
 the principles and the working practice. `docs/decisions.md` is the
-decision log; `docs/domains/README.md` is the roadmap.
+decision log; `docs/plan.md` says how work is planned and what is current;
+`docs/domains/README.md` lists the domains.
 
 ## Commands
 

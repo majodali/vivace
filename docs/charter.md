@@ -53,9 +53,9 @@ Out of scope:
    departure is a finding.
 2. **The implementation uses its own models.** The backing
    implementation is cohesive and consistent, and wherever it can, a
-   part of Vivace is written as a Vivace model. A meta-model is a
-   model. A transformation is a model. Where host code does something a
-   model could, that is a debt, and it is listed.
+   part of Vivace is written as a Vivace model. It gets there in steps
+   (§5): host code first, a model when the need is shown. Where host
+   code does something a model could, that is a debt, and it is listed.
 3. **Notation serves the reader.** A notation is chosen for usability
    and comprehension. Ease of implementation is not a reason for a
    notation.
@@ -74,9 +74,10 @@ Out of scope:
 
 ### 4.1 The cycle, per domain
 
-1. **Specify.** One document in `docs/domains/`: the use cases, the
-   elements, the claims, the unknowns, the mappings to other models, the
-   notation, and the examples. Short, and revised as the build teaches.
+1. **Specify.** One document in `docs/domains/`: the vision of the
+   mature model, the use cases, the elements, the checks, what it needs
+   of other domains, and its iterations. Short, and revised as the
+   build teaches. Work is planned as [plan.md](plan.md) says.
 2. **Write the examples first.** Each use case becomes an example model
    with the output expected of it, including broken variants and the
    message each should produce. The examples are the acceptance test.
@@ -131,33 +132,28 @@ People as subjects, and the tooling they need, come later.
 - **Small changes that stand alone.** Each commit builds and passes.
   Each pull request delivers one slice or one document, and says how it
   was verified.
-- **Documents stay few.** This charter, the decision log, the findings
-  register and one specification per domain. A document that repeats
+- **Documents stay few.** This charter, the plan, the decision log,
+  the findings register and one specification per domain. A document that repeats
   the code is deleted.
 - **The specification and the code agree.** A change that makes them
   differ changes both.
 
-## 5. The core: proposed, not decided
+## 5. The core: host code first, models as they are needed
 
-Principle 2 has a consequence that should be settled before the first
-domain is built. Two shapes are possible.
+Decided 2026-12-14 (D7).
 
-| | A: meta-models as host types | B: meta-models as values |
-|---|---|---|
-| What it is | Each domain's meta-model is a set of OCaml types, and its checks are OCaml functions | A meta-model is data: element kinds, their fields and references, their claims and their notation. A model is a value that conforms to one. A small core describes meta-models, and describes itself |
-| Gives | The compiler checks every domain function. Quick to start | Compare, query, check, parse and print are written once for every domain. A transformation or a mapping can name a meta-model's elements, so it can be a model. A meta-model can be written in a Vivace notation |
-| Costs | A transformation is host code. Nothing generic exists without code generation. Principle 2 fails | Domain logic written in OCaml loses static typing over models, until typed accessors are generated from the meta-model. More to design before the first result |
+A domain's meta-model starts as OCaml types, and its checks as OCaml
+functions. This gives results quickly and shows what a meta-model must
+be able to say before anything is designed for it. Starting from
+meta-modelling becomes abstract too early and slows the work.
 
-**Recommended: B, grown from the domains.** The core is built only as
-far as the domain in hand needs.
+Later, parts of what was built in OCaml are ported to models, as the
+need shows: when two domains repeat the same host code, when a
+transformation or a mapping must refer to a meta-model's elements, or
+when a meta-model should be written in a Vivace notation. Each port is
+driven by a case already in hand.
 
-It has a second consequence, for the order of the domains. Three of the
-domains on the list are the core's own languages:
-
-- data modelling is what describes a meta-model's structure;
-- constraint and logic programming are what state its claims;
-- a transformation language is what relates two of them.
-
-So these domains are not modelled after the core exists. Modelling them
-is building the core, and each is tested as a domain in its own right.
-[The domain roadmap](domains/README.md) is ordered on that reading.
+So principle 2 is a direction and not a starting point. Until a part is
+ported it is a host-code debt, listed in [findings.md](findings.md)
+with what a model would need in order to replace it. That list is the
+evidence from which the meta-modelling domains are later specified.
