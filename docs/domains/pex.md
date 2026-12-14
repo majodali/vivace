@@ -688,6 +688,10 @@ section of their own, not beside each outcome; "limits broken" also
 shows in `next` beside "needs a decision", which repeats it for an
 outcome that was done.
 
+The trial is `usability/pex-4/results.md`: three of five wishes said
+as meant; five faults found, three fixed; two questions raised
+(findings F23, F24).
+
 Not built: a change to `must:`, `should:` or `due:` is not listed
 among the differences between two versions of a plan; a limit cannot
 be lifted for one outcome inside another.

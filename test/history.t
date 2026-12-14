@@ -77,7 +77,7 @@ stands after the events.
   Stage 4
     - "Fly and take the train", for "Both arrive in Tokyo"
   $ vivace check tokyo.history
-  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
+  Two weeks in Tokyo (trip), as of 2027-01-21, the date of the last event: 1 goal, 14 outcomes, 14 ways
   
   Still open (1)
     - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 49]
@@ -132,7 +132,7 @@ and `check` says a decision is needed.
   Needs a decision
     - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
   $ vivace check failed.history
-  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 12 ways
+  Two weeks in Tokyo (trip), as of 2027-01-30, the date of the last event: 1 goal, 14 outcomes, 12 ways
   
   Still open (1)
     - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 44]
@@ -186,7 +186,7 @@ no way left, the outcome needs one.
   Needs a way
     - "Ben has a valid passport": "Renew by post" was ruled out on 2027-01-21 by Ben: the postal service has stopped taking applications. The plan says other ways exist and describes none. Add a way to the plan.
   $ vivace check ruled.history
-  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 12 ways
+  Two weeks in Tokyo (trip), as of 2027-01-22, the date of the last event: 1 goal, 14 outcomes, 12 ways
   
   Still open (1)
     - "Ben has a valid passport" has no way to achieve it yet. Add `by NAME` under it. Waiting on it: "Fly and take the train" (the way to "Both arrive in Tokyo"), which needs "Ben has a valid passport"; "Book direct with the airline" (the way to "Travel is booked"), which needs "Ben has a valid passport". [line 44]
@@ -293,7 +293,7 @@ and reported.
   Problems in what happened (1)
     - 2027-01-05: Ana started "Reserve with free cancellation" before what it needs held: "the dates are agreed".
   $ vivace check early.history | head -4
-  Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 14 ways
+  Two weeks in Tokyo (trip), as of 2027-01-06, the date of the last event: 1 goal, 14 outcomes, 14 ways
   
   Problems in what happened, kept as the record (nothing here can be fixed) (1)
     - 2027-01-05: Ana started "Reserve with free cancellation" before what it needs held: "the dates are agreed".

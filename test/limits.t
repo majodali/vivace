@@ -107,15 +107,13 @@ done, what needs it waits, and the report says what broke it.
     Broken
       - "Ryokan is reserved" must have "the nightly rate of Ryokan is at most 150", and now "the nightly rate of Ryokan is not at most 150" (observed by Ana, 2027-02-10). Change what broke it, or change the plan. [line 13]
     Late
-      - "Ryokan is reserved" was due on 2027-02-02 (60 days before the departure) and is not done: 8 days late.
       - "Ana has a valid passport" was due on 2027-02-01 and is not done: 9 days late.
-      - "Everything is set" waits on "Ryokan is reserved", "Ana has a valid passport", which are late.
+      - Held up by "Ana has a valid passport" being late: "Everything is set".
     Wanted
       - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
   $ vivace check kyoto.history | sed -n '/^Problems/,/^$/p'
-  Problems (3)
+  Problems (2)
     - "Ryokan is reserved" must have "the nightly rate of Ryokan is at most 150", and now "the nightly rate of Ryokan is not at most 150" (observed by Ana, 2027-02-10). Change what broke it, or change the plan. [line 13]
-    - "Ryokan is reserved" was due on 2027-02-02 (60 days before the departure) and is not done: 8 days late.
     - "Ana has a valid passport" was due on 2027-02-01 and is not done: 9 days late.
   
   $ vivace status kyoto.history > /dev/null; echo $?
@@ -169,3 +167,30 @@ What cannot be read after `due:`.
     line 16: "the nightly rate of Ryokan" is a number, and `due:` takes a date.
     line 21: I can't read "next Tuesday" as when this is due. After `due:` comes a date (2027-05-01), a date the domain names (run `vivace domain trip`), or `N days before` or `N days after` either.
   [2]
+
+From the fourth trial. Work finished while a limit could not be told
+is not done: not knowing is treated no better than knowing it fails.
+
+  $ cat > untold.history <<END
+  > history of Kyoto in spring
+  > plan: kyoto.plan
+  > 
+  > 2027-01-05 Ana: observed: the trip leaves on 2027-04-03, the trip returns on 2027-04-17
+  > 2027-01-06 Ana: started "Ask an agent"
+  > 2027-01-07 Ana: finished "Ask an agent"
+  > END
+  $ vivace status untold.history | grep -A1 "Ryokan is reserved"
+    stopped       Ryokan is reserved
+                    The work is finished, and a limit on it cannot be told: it must have "the nightly rate of Ryokan is at most 150" (not known: the nightly rate of Ryokan). Find the value out and record it.
+  --
+    Ryokan is reserved: claimed: Ana finished "Ask an agent", 2027-01-07
+  
+  --
+      - The work for "Ryokan is reserved" is finished, and it must have "the nightly rate of Ryokan is at most 150" (not known: the nightly rate of Ryokan), which cannot be told. Find the value out and record it. [line 13]
+    Wanted
+      - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
+    Due
+  --
+      - 2027-02-02 (60 days before the departure): "Ryokan is reserved", in 26 days
+  $ vivace status untold.history > /dev/null; echo $?
+  1

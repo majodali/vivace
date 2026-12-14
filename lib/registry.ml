@@ -109,6 +109,10 @@ let runner (module D : Domain.S) : (module RUNNER) =
               | Check ->
                   let r = if plain then P.check p else P.check_now st in
                   let r =
+                    if plain then r
+                    else { r with title = r.title ^ ", " ^ P.as_of st }
+                  in
+                  let r =
                     {
                       r with
                       items =

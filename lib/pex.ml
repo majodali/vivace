@@ -2767,6 +2767,15 @@ module Make (D : Domain.S) = struct
               and now %s. Change what broke it, or change the plan."
              (String.concat ", " (List.map (fun l -> quoted (T.show l)) broken))
              (String.concat "; " (List.map (now_says st) broken)))
+    | (Done | To_check _ | In_doubt _)
+      when List.exists (fun l -> not (met st l)) limits ->
+        Stopped
+          (Printf.sprintf
+             "The work is finished, and a limit on it cannot be told: it must \
+              have %s. Find the value out and record it."
+             (String.concat ", "
+                (List.map (need st)
+                   (List.filter (fun l -> not (met st l)) limits))))
     | Ready _ as s -> (
         match List.filter (fun l -> not (met st l)) limits with
         | [] -> s
@@ -2928,6 +2937,12 @@ module Make (D : Domain.S) = struct
       let n = abs n in
       Printf.sprintf "%d %s" n (if n = 1 then "day" else "days")
     in
+    (* Whether what the outcome is done by holds, limits aside. *)
+    let worked (o : outcome) =
+      match o.done_when with
+      | Some (_ :: _ as ls) -> List.for_all (holds_in st) ls
+      | _ -> false
+    in
     let broken =
       List.concat_map
         (fun (o : outcome) ->
@@ -2941,6 +2956,13 @@ module Make (D : Domain.S) = struct
                      (quoted o.name)
                      (quoted (T.show l))
                      (now_says st l) o.line)
+              else if (not (met st l)) && worked o then
+                Some
+                  (Printf.sprintf
+                     "The work for %s is finished, and it must have %s, which \
+                      cannot be told. Find the value out and record it. [line \
+                      %d]"
+                     (quoted o.name) (need st l) o.line)
               else None)
             o.must)
         all
@@ -2990,7 +3012,9 @@ module Make (D : Domain.S) = struct
         (fun (o : outcome) ->
           match (due_on st o, now) with
           | Some (Ok date), Some now
-            when (not (List.mem o.name fin)) && now > date ->
+            when (not (List.mem o.name fin))
+                 && now > date
+                 && not (worked o && done_on o <= Some date) ->
               Some (o, date, day_number now - day_number date)
           | _ -> None)
         all
@@ -3026,29 +3050,23 @@ module Make (D : Domain.S) = struct
           | n :: rest -> reach (n :: seen) (List.map fst (direct a n) @ rest)
         in
         List.filter_map
-          (fun (o : outcome) ->
-            if
-              List.mem o.name fin
-              || List.exists (fun (l, _, _) -> l == o) late_ones
-            then None
-            else
-              let behind = reach [] (List.map fst (direct a o.name)) in
-              match
-                List.filter
-                  (fun ((l : outcome), _, _) -> List.mem l.name behind)
-                  late_ones
-              with
-              | [] -> None
-              | ls ->
-                  Some
-                    (Printf.sprintf "%s waits on %s, which %s late."
-                       (quoted o.name)
-                       (String.concat ", "
-                          (List.map
-                             (fun ((l : outcome), _, _) -> quoted l.name)
-                             ls))
-                       (match ls with [ _ ] -> "is" | _ -> "are")))
-          all
+          (fun ((l : outcome), _, _) ->
+            match
+              List.filter
+                (fun (o : outcome) ->
+                  o != l
+                  && (not (List.mem o.name fin))
+                  && List.mem l.name (reach [] (List.map fst (direct a o.name))))
+                all
+            with
+            | [] -> None
+            | os ->
+                Some
+                  (Printf.sprintf "Held up by %s being late: %s."
+                     (quoted l.name)
+                     (String.concat ", "
+                        (List.map (fun (o : outcome) -> quoted o.name) os))))
+          late_ones
     in
     let coming =
       List.filter_map

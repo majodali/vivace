@@ -60,22 +60,26 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** the notation of P/Ex iteration 5
-([domains/pex.md §13](domains/pex.md#13-limits-and-due-dates-the-notation-proposed)),
-with four questions: what a `must:` binds (L1), `should:` (L2), days
-before and after in `due:` (L3), how the two rules are written (L4).
-The iteration itself is approved (D21):
+**Waiting on the maintainer:** three questions from the fourth trial,
+and what comes next.
 
-| Outcome | Validated by |
-|---|---|
-| A plan or an outcome states a limit that holds whichever way is taken: `must:` a condition in the domain's facts and comparisons | The quote of trial 2: "at most 900" said once, applying to both ways of arranging transport |
-| An outcome has a date it is due by, a date written out or a named value; reports say what is late and what is at risk, as of the date asked | Notice on the flat due by 2027-05-01 and before the moving day; `--as-of` either side of it |
-| A limit that is broken is reported with what broke it and since when; one that cannot yet be told says which value is missing | Pinned examples, and the change of moving day |
-| `strict` and `independent` are limits written in the same place, with unchanged meaning (finding F15) | Every pinned output of the rules tests unchanged |
-| An author can state limits from the reference alone | A trial |
-
-After it: data model iteration 3 (rules: "every", what follows from a
-relation, date arithmetic), or the software system model.
+1. **Which date a deadline is about** (finding F24). Recommended: keep
+   `due:` as it is, judged on when the outcome was recorded done, and
+   meet the trial's wish with offsets in date comparisons (`is on or
+   before 28 days before the moving day`), brought forward from data
+   model iteration 3.
+2. **A soft deadline.** Recommended: `should be due: WHEN`, reported
+   as wanted and never a problem.
+3. **Work under way on an outcome that is stopped or done** shows
+   nowhere (finding F23). Recommended: fix it as the first item of the
+   next P/Ex iteration, by reporting work in progress apart from where
+   the outcome's facts stand.
+4. **Next.** Recommended: the software system model, first iteration.
+   P/Ex and the data model have each had several iterations and four
+   trials between them; the charter's test of a second, different
+   model and of a mapping between models has not started. The
+   alternatives: P/Ex iteration 6 (choosing ways with a solver), or
+   data model iteration 3 (rules).
 
 ## 3. Done
 
@@ -88,3 +92,4 @@ relation, date arithmetic), or the software system model.
 | 2026-12-14 | D17 built: a choice holds across a change of plan; exit codes report only what can be fixed. One state read by every view (F18): `relied_on` and `reading` in `lib/pex.ml`; every pinned output unchanged, and the agreement of `status`, `waits` and `order` pinned with and without `strict`. Not done: adding a kind of standing still touches the standing and the analysis separately | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | Data model iteration 1: a domain is a document (`domains/`, `lib/model.ml`), checked by `vivace check`; Trip and Website ported with every pinned output unchanged; a domain beside its plan; lookup by a list of resolvers; the first trial (a domain and plan right at the first attempt). Not tested: the failure messages on a reader. D18; findings F19, F20; debt H1 paid | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | Data model iteration 2: facts that carry values (date, number, text, one of a list of words); `at most one`, on values and on things; named values, `is known` and comparisons; a new value replaces the old and unsettles work finished on it; Trip extended; the second trial (task done at the first attempt; seven faults found and fixed). Not fixed: doubt depends on how the history was written; nothing looks forward from a changed value; numbers written two ways. D19, D20; findings F21, F22; debt H7 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | P/Ex iteration 5: `must:` and `should:` on an outcome or the plan; `due:` with a date, a named date, or days before or after; late, held up, done late, due; rules and limits scoped in one place; the fourth trial (three of five wishes said as meant; five faults, three fixed). Not fixed: work under way hidden on a stopped or done outcome; a deadline judged on the record's date; no soft deadline; differences between versions ignore limits. D21, D22; findings F23 to F25 | the branch `claude/dreamy-cerf-apf9g4` |

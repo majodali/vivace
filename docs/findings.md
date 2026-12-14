@@ -433,3 +433,58 @@ is to any model defined over one.
 interface of claims in place of shared structure.
 *Status.* Recorded; to be tested again by constraints and by the
 software system model.
+
+### F23. The standing of an outcome is decided by its facts, and work on it can vanish
+
+*Found.* The fourth trial started a second way on an outcome whose
+limit was broken, and later on one that was done again. In neither
+case did any report show work under way. Standing is derived first
+from whether the outcome's facts hold; an attempt in progress is
+looked at only if they do not.
+*Evidence.* `usability/pex-4/results.md`, fault B; `standing` in
+`lib/pex.ml`.
+*Consequence for Vivace.* F8 (done is derived from facts, not from
+work) has a second cost after F11: an outcome is one thing in the
+reports while two things are true of it, where its facts stand and
+what work is going on. They are independent, and one word cannot
+carry both. This is also what made "in doubt", "to check" and "limit
+broken" each a special case of standing (F18, H4).
+*Consequence for Allegro.* A state machine with one state per element
+does not fit an element with two independent aspects.
+*Status.* Open. The first thing to settle when the state of an outcome
+is given a model.
+
+### F24. A deadline is about a date in the world, and the history has two dates
+
+*Found.* `due:` compares the due date with the date of the event that
+made the outcome done. The trial's wish was about another date: the
+day notice was given, which is a value in a fact. Notice given on the
+10th and recorded on the 20th is reported late; the reverse passes.
+*Evidence.* `usability/pex-4/results.md`, fault C.
+*Consequence for Vivace.* D13 took the date of an event to be the date
+of the action. That holds while facts carry no dates. With values, a
+fact can state when something happened, and the model now has two
+times: when it happened and when it was recorded. A deadline, a limit
+and "as of" each need to say which they mean. Most of what the subject
+wanted is a comparison between two dates with an offset, which is the
+data model's arithmetic and not P/Ex's `due:`.
+*Consequence for Allegro.* The two-times problem is general to any
+model with a history of statements about dated things.
+*Status.* Open; a question for the maintainer.
+
+### F25. A limit said once was the first thing a plan's author could not get wrong by omission
+
+*Found.* With needs alone, the quote's limit had to be written on each
+way, and the reserve way lacked it. As a `must:` it was written once;
+the trial subject removed the copy from the way's needs unprompted,
+and the reports explained the breach without the plan saying how it
+could arise. The cost showed at once: a limit holds for ways it was
+not meant for, and one that cannot yet be told blocks everything
+beneath it.
+*Evidence.* `usability/pex-4/results.md`; `test/limits.t`.
+*Consequence for Vivace.* Supports stating what must hold apart from
+how work is done (the charter's claims, and D9's constraints). The
+scope of a limit needs to be sayable more finely than "this outcome
+and all beneath it".
+*Consequence for Allegro.* None new.
+*Status.* Recorded.
