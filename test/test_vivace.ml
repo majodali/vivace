@@ -61,17 +61,17 @@ let round_trip (module D : Domain.S) () =
   List.iter
     (fun (form : D.fact Domain.form) ->
       if form.shown && plain form.yes then
-      List.iter
-        (fun phrase ->
-          let slots = Phrase.slots (Phrase.of_string phrase) in
-          let text =
-            Phrase.render (Phrase.of_string phrase)
-              (List.map (fun k -> "Some " ^ k) slots)
-          in
-          match T.parse things text with
-          | Ok l -> Alcotest.(check string) phrase text (T.show l)
-          | Error m -> Alcotest.fail m)
-        [ form.yes; form.no ])
+        List.iter
+          (fun phrase ->
+            let slots = Phrase.slots (Phrase.of_string phrase) in
+            let text =
+              Phrase.render (Phrase.of_string phrase)
+                (List.map (fun k -> "Some " ^ k) slots)
+            in
+            match T.parse things text with
+            | Ok l -> Alcotest.(check string) phrase text (T.show l)
+            | Error m -> Alcotest.fail m)
+          [ form.yes; form.no ])
     D.forms
 
 let shipped name : (module Domain.S) =

@@ -299,3 +299,17 @@ built.
    [domains/README.md](domains/README.md).
 
 The maintainer: "All asks approved as recommended."
+
+## D20. The notation of values
+
+2026-12-14. On [domains/data.md §8](domains/data.md#8-iteration-2-the-notation-proposed).
+
+1. A comparison is written with a named value: the domain names a
+   fact's one value with `called:`, and a plan writes `NAME is known`
+   or `NAME is after ...`, against a value or another name. Rejected:
+   a bound in the fact's own slot, and having both.
+2. `not so:` is optional for a fact with `at most one` of a value.
+3. A relation is a fact with `at most one` of a thing's slot. Rules
+   that follow relations wait for iteration 3.
+
+The maintainer: "I agree with all three recommendations, go ahead".

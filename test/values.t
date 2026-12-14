@@ -212,3 +212,12 @@ In a domain, what is wrong with a value, a limit or a name is said.
   
   Not sound: 8 problems to fix.
   [1]
+
+A plan that says two values are known where one is allowed:
+
+  $ sed 's/^  Ana.s passport expires on 2027-03-01/&\n  Ana'"'"'s passport expires on 2031-03-01/' kyoto.plan > two.plan
+  $ vivace check two.plan | sed -n '/^Problems/,/^$/p'
+  Problems (2)
+    - `known:` says both "Ana's passport expires on 2027-03-01" and "Ana's passport expires on 2031-03-01", and the domain allows at most one of them. Keep the one that is true.
+    - "Reserve online" (the way to "Ryokan is reserved") needs "the nightly rate of Ryokan is at most 150", and that cannot be told yet: nothing in the plan finds out the value, and `known:` does not give it. Add an outcome that is done when it is known (`the nightly rate of Ryokan is known`), or give the value under `known:`.
+  

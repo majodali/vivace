@@ -60,6 +60,24 @@ A fact is a sentence the domain defines, with the plan's things in it:
 form: `Home is not published`. `vivace domain NAME` lists every fact of
 a domain and the kinds of thing it has.
 
+A fact may carry a value: `the trip leaves on 2027-04-03`,
+`Ryokan costs 120 a night`. Where the domain gives the value a name, a
+plan can need the value without knowing it yet, or compare it:
+
+```
+done when: the departure is known
+needs: the nightly rate of Ryokan is at most 150
+needs: the expiry of Ana's passport is after the return
+```
+
+A comparison is not known until the values it reads are. An outcome
+that is done when a value is known settles the comparisons on that
+value, so what needs them waits for it. In a history, values are
+observed like any fact: `observed: the trip leaves on 2027-04-03`.
+Where the domain allows one value at a time, a new value replaces the
+old, and work finished on the old one is in doubt. See
+[Writing a domain](domain.md) for how values are declared.
+
 A thing must be declared at the top before a fact can name it. A name
 may be several words (`journeys: the flight out, the flight home`) and
 is written in facts exactly as declared.

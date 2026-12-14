@@ -193,8 +193,8 @@ is 95" written as a number until then.
 
 ## 8. Iteration 2: the notation, proposed
 
-> **Status: proposed 2026-12-14; nothing here is built.** Three
-> questions at the end.
+> **Status: accepted 2026-12-14 (D20) and built.** The questions at
+> the end were ruled as recommended. "As built" follows them.
 
 ### In a domain
 
@@ -304,3 +304,20 @@ since a different value already denies it; required otherwise.
 "Mira's bank" would be said. It does not stop a plan stating a fact
 about the wrong pair; rules that follow relations are iteration 3.
 Recommended: accept this for iteration 2.
+
+### As built
+
+`lib/model.ml` reads `values:`, `at most one` and `called:`, and makes
+of each named value the sentences that say it is known and compare it.
+P/Ex needed three additions, all asked of the domain and none knowing
+what a value is: which facts cannot both be true; what a fact that
+follows from others is worth; what such a fact was worked out from.
+After every event the state is brought to rest (`settle` in
+`lib/pex.ml`): the later of two rival facts stands, and each fact that
+follows from others takes its truth.
+
+Not built: numbers written two ways (`95`, `95.0`) are
+two values to "at most one"; a text may not contain a comma.
+
+Host code that stands in for a model here is debt H7 in
+[findings.md](../findings.md).

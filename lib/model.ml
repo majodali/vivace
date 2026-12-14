@@ -143,15 +143,14 @@ let read text : (checked, (int * string) list) result =
         | _ when starts limit c.text -> (
             let n = String.length limit in
             match
-              Phrase.of_string
-                (String.sub c.text n (String.length c.text - n))
+              Phrase.of_string (String.sub c.text n (String.length c.text - n))
             with
             | [ Phrase.Slot k ] -> one := !one @ [ k ]
             | _ | (exception Not_found) ->
                 err c.line
                   (Printf.sprintf
-                     "I can't read %s. Name one slot of the fact: `at most \
-                      one {date}`."
+                     "I can't read %s. Name one slot of the fact: `at most one \
+                      {date}`."
                      (quoted c.text)))
         | _ ->
             err c.line
@@ -173,9 +172,7 @@ let read text : (checked, (int * string) list) result =
        false)
     in
     let no_ok, no =
-      match !no with
-      | None -> (true, "")
-      | Some (line, no) -> (well line no, no)
+      match !no with None -> (true, "") | Some (line, no) -> (well line no, no)
     in
     let called_ok =
       match !called with None -> true | Some c -> well n.line c
@@ -212,15 +209,15 @@ let read text : (checked, (int * string) list) result =
                   if List.mem k built_in then
                     err c.line
                       (Printf.sprintf
-                         "%s is a kind of value already: date, number and \
-                          text need no line."
+                         "%s is a kind of value already: date, number and text \
+                          need no line."
                          (quoted k))
                   else values := !values @ [ (k, commas ws) ]
               | _ ->
                   err c.line
                     (Printf.sprintf
-                       "I can't read %s as a kind of value. Write its name \
-                        and the words it can be: `class: economy, business`."
+                       "I can't read %s as a kind of value. Write its name and \
+                        the words it can be: `class: economy, business`."
                        (quoted c.text)))
             n.children
       | Some ("facts", "") -> List.iter form n.children
@@ -261,8 +258,7 @@ let read text : (checked, (int * string) list) result =
                    "%s has a slot for %s, which is not a kind of this domain \
                     (%s) nor a kind of value (%s). Correct it, or add the kind \
                     to `kinds:`."
-                   (quoted s)
-                   (quoted k)
+                   (quoted s) (quoted k)
                    (if kinds = [] then "it has none"
                     else
                       String.concat ", "
@@ -306,14 +302,14 @@ let read text : (checked, (int * string) list) result =
                  (if times k = 0 then "not at all" else "more than once")))
         f.one;
       let limited = List.filter (fun k -> valued k && times k = 1) f.one in
-      (if f.no = "" && limited = [] then
-         problem f.fline
-           (Printf.sprintf
-              "%s can be stated but not denied. Add under it `not so:` with \
-               the sentence that says it is false; a plan needs it to record \
-               that the fact was found not to hold. (A fact with `at most one` \
-               of a value needs none: another value denies it.)"
-              (quoted f.yes)));
+      if f.no = "" && limited = [] then
+        problem f.fline
+          (Printf.sprintf
+             "%s can be stated but not denied. Add under it `not so:` with the \
+              sentence that says it is false; a plan needs it to record that \
+              the fact was found not to hold. (A fact with `at most one` of a \
+              value needs none: another value denies it.)"
+             (quoted f.yes));
       (match f.called with
       | None -> ()
       | Some c -> (
@@ -332,9 +328,9 @@ let read text : (checked, (int * string) list) result =
           | _ ->
               problem f.fline
                 (Printf.sprintf
-                   "%s is given a name for its value, and a name needs \
-                    exactly one value to stand for. Add `at most one {SLOT}` \
-                    for the value's slot."
+                   "%s is given a name for its value, and a name needs exactly \
+                    one value to stand for. Add `at most one {SLOT}` for the \
+                    value's slot."
                    (quoted f.yes))));
       if
         f.no <> ""
@@ -545,7 +541,10 @@ let domain (m : t) : (module Domain.S) =
           ( n,
             keys,
             value truths n keys,
-            Some (c, Option.map (fun (v, g) -> (v, Some g)) (value truths o others), Some (o, others)) )
+            Some
+              ( c,
+                Option.map (fun (v, g) -> (v, Some g)) (value truths o others),
+                Some (o, others) ) )
   in
   let say n keys = Phrase.render (Phrase.of_string n.phrase) keys in
   (module struct
@@ -585,7 +584,8 @@ let domain (m : t) : (module Domain.S) =
       | "text" -> Some "A text is written in quotes."
       | _ ->
           Option.map
-            (fun ws -> Printf.sprintf "It is one of: %s." (String.concat ", " ws))
+            (fun ws ->
+              Printf.sprintf "It is one of: %s." (String.concat ", " ws))
             (words k)
 
     let rivals (i, a) (j, b) =
@@ -611,10 +611,12 @@ let domain (m : t) : (module Domain.S) =
 
     let grounds truths f =
       match sides truths f with
-      | Some (_, _, Some (_, g), rest) -> (
+      | Some (_, _, Some (_, g), rest) ->
           g
           ::
-          (match rest with Some (_, Some (_, Some h), _) -> [ h ] | _ -> []))
+          (match rest with
+          | Some (_, Some (_, Some h), _) -> [ h ]
+          | _ -> [])
       | _ -> []
 
     let settled_by (i, args) =
@@ -649,8 +651,9 @@ let domain (m : t) : (module Domain.S) =
       if m.values <> [] || List.exists (fun (f : form) -> f.one <> []) m.forms
       then (
         Printf.bprintf b
-          "\nKinds of value\n  date (2027-04-03), number (95 or 9.5), text (in \
-           quotes)\n";
+          "\n\
+           Kinds of value\n\
+          \  date (2027-04-03), number (95 or 9.5), text (in quotes)\n";
         List.iter
           (fun (k, ws) ->
             Printf.bprintf b "  %s: %s\n" k (String.concat ", " ws))
@@ -664,15 +667,18 @@ let domain (m : t) : (module Domain.S) =
           m.forms);
       if names <> [] then (
         Printf.bprintf b
-          "\nValues with a name (say `NAME is known`, or compare NAME with a \
+          "\n\
+           Values with a name (say `NAME is known`, or compare NAME with a \
            value or another name)\n";
         List.iter
           (fun n ->
-            Printf.bprintf b "  %s\n      a %s, from: %s\n      compare with: %s\n"
-              n.phrase n.vkind (List.nth m.forms n.base).yes
+            Printf.bprintf b
+              "  %s\n      a %s, from: %s\n      compare with: %s\n" n.phrase
+              n.vkind (List.nth m.forms n.base).yes
               (String.concat ", "
                  (List.concat_map
-                    (fun c -> if c == equal then [ "is"; "is not" ] else [ c.words ])
+                    (fun c ->
+                      if c == equal then [ "is"; "is not" ] else [ c.words ])
                     (comparisons n.vkind))))
           names);
       Buffer.contents b

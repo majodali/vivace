@@ -30,8 +30,8 @@ module type S = sig
   (** The words of a kind of value that is one of a list. *)
 
   val scan : string -> (string -> int -> int option) option
-  (** How a kind of value is read where it stands in a text: the position
-      after it. [None] for a kind that is not a value read this way. *)
+  (** How a kind of value is read where it stands in a text: the position after
+      it. [None] for a kind that is not a value read this way. *)
 
   val written : string -> string option
   (** How a kind of value is written, for a message. *)
@@ -109,10 +109,14 @@ module Tools (D : S) = struct
     let strict =
       List.find_map
         (fun (form, yes, no) ->
-          match Phrase.match_strict ~scan:D.scan yes ~names:(names things) text with
+          match
+            Phrase.match_strict ~scan:D.scan yes ~names:(names things) text
+          with
           | Some args -> Some (form.make args, true)
           | None -> (
-              match Phrase.match_strict ~scan:D.scan no ~names:(names things) text with
+              match
+                Phrase.match_strict ~scan:D.scan no ~names:(names things) text
+              with
               | Some args -> Some (form.make args, false)
               | None -> None))
         compiled

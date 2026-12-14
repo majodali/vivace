@@ -33,6 +33,7 @@ listed here until a model replaces it.
 | H4 | Where an outcome stands and what each event does are OCaml functions (`lib/pex.ml`, `standing` and `replay`), and the words for each state are strings beside them | The states an element can be in, what moves it between them, and what each kind of event changes |
 | H5 | The rules `strict` and `independent` are keywords whose meaning, scope and messages are OCaml (`lib/pex.ml`, `rules_in_force`, `awaits_check`, `own_work`) | A constraint: what it applies to, what it forbids, how strongly, and what is said when it is broken |
 | H6 | What differs between two versions of a plan is worked out by an OCaml function that knows each element and property, with a sentence for each (`lib/pex.ml`, `differences`) | Nothing more than the model itself: its elements, what identifies one, and its properties. A comparison should follow from those |
+| H7 | The comparisons a value takes, their words, how each kind of value is written and read, and the sentences made for a named value are OCaml (`lib/model.ml`, `comparisons`, `scan_*`, `domain`). "At most one" is the only rule a domain can state, and it is a keyword | A kind of value as a model element with its order and its written form; a rule as a statement over facts, of which "at most one" is an instance; a derived fact as a definition |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 
 ## Entries

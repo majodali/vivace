@@ -456,15 +456,32 @@ module Make (D : Domain.S) = struct
             in
             let found =
               if D.derived f then D.derive truths f
-              else if
-                List.exists (fun (g, v) -> v && D.rivals g f) p.known
-              then Some false
+              else if List.exists (fun (g, v) -> v && D.rivals g f) p.known then
+                Some false
               else Option.map snd (List.find_opt (fun (g, _) -> g = f) p.known)
             in
             match found with
             | Some v -> if v = pos then Tri.True else Tri.False
             | None -> Tri.Unknown)
     in
+    (* Two things said to be known, of which at most one can be true. *)
+    let rec clash = function
+      | [] -> ()
+      | (f, true) :: rest ->
+          List.iter
+            (fun (g, v) ->
+              if v && D.rivals f g then
+                add Problem
+                  (Printf.sprintf
+                     "`known:` says both %s and %s, and the domain allows at \
+                      most one of them. Keep the one that is true."
+                     (show (f, true))
+                     (show (g, true))))
+            rest;
+          clash rest
+      | _ :: rest -> clash rest
+    in
+    clash p.known;
     (* Every outcome with the backup ways it sits under. *)
     let entries = ref [] in
     let rec visit chain (o : outcome) =
@@ -1408,9 +1425,9 @@ module Make (D : Domain.S) = struct
       (fun (f, (v, _)) -> if v && not (D.derived f) then Some f else None)
       st.facts
 
-  (** Bring the facts to rest after a change. Where at most one of two facts
-      can be true, the later one stands and the earlier stops holding. A fact
-      that follows from others takes the truth they give it. *)
+  (** Bring the facts to rest after a change. Where at most one of two facts can
+      be true, the later one stands and the earlier stops holding. A fact that
+      follows from others takes the truth they give it. *)
   let settle (st : state) : state =
     let rec rivals seen = function
       | [] -> List.rev seen
