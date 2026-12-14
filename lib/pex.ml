@@ -1626,7 +1626,14 @@ module Make (D : Domain.S) = struct
       | Ways (w :: reserve, more) -> (
           let live = List.filter (fun r -> closed st o r = None) reserve in
           let names =
-            String.concat ", " (List.map (fun w -> quoted w.wname) live)
+            String.concat ", "
+              (List.map
+                 (fun w ->
+                   match w.wnote with
+                   | Some n -> Printf.sprintf "%s (%s)" (quoted w.wname) n
+                   | None -> quoted w.wname)
+                 live)
+            ^ if more then "; the plan says other ways exist" else ""
           in
           let key = (o.name, w.wname) in
           let missing =
@@ -1752,6 +1759,12 @@ module Make (D : Domain.S) = struct
     in
     List.concat_map (go []) (st.plan.goals @ st.plan.support)
 
+  let source = function
+    | Known -> "known from the plan"
+    | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
+    | Claimed (who, on, way) ->
+        Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on
+
   let status (st : state) : string =
     let b = Buffer.create 512 in
     let p = st.plan in
@@ -1761,10 +1774,19 @@ module Make (D : Domain.S) = struct
       Printf.bprintf b "  %-12s%s%s\n" (word s)
         (String.make (2 * depth) ' ')
         o.name;
-      if remark s <> "" then
-        Printf.bprintf b "  %-12s%s  %s\n" ""
-          (String.make (2 * depth) ' ')
-          (remark s);
+      let said =
+        if s <> Done then remark s
+        else
+          (* On whose word it is done. *)
+          Option.value o.done_when ~default:[]
+          |> List.filter_map (fun (f, _) ->
+              Option.map
+                (fun (_, how) -> source how)
+                (List.assoc_opt f st.facts))
+          |> List.sort_uniq compare |> String.concat "; "
+      in
+      if said <> "" then
+        Printf.bprintf b "  %-12s%s  %s\n" "" (String.make (2 * depth) ' ') said;
       if s <> Done then
         match o.how with
         | Parts ps -> List.iter (show (depth + 1) outer) ps
@@ -1781,13 +1803,7 @@ module Make (D : Domain.S) = struct
       Printf.bprintf b "\nFacts\n";
       List.iter
         (fun (f, (v, how)) ->
-          Printf.bprintf b "  %s: %s\n"
-            (T.show (f, v))
-            (match how with
-            | Known -> "known from the plan"
-            | Seen (who, on) -> Printf.sprintf "observed by %s, %s" who on
-            | Claimed (who, on, way) ->
-                Printf.sprintf "claimed: %s finished %s, %s" who (quoted way) on))
+          Printf.bprintf b "  %s: %s\n" (T.show (f, v)) (source how))
         st.facts);
     if st.broken <> [] then (
       Printf.bprintf b "\nProblems in what happened (%d)\n"
@@ -1825,6 +1841,8 @@ module Make (D : Domain.S) = struct
           (fun ((o : outcome), r) -> Printf.bprintf b "  - %s\n" (line o r))
           (List.rev list))
     in
+    if !ready = [] && (!going <> [] || !stopped <> [] || !open_ <> []) then
+      Printf.bprintf b "\nCan start now\n  nothing\n";
     section "Can start now" !ready (fun o _ -> work_name o);
     section "Under way" !going (fun o r ->
         Printf.sprintf "%s, for %s" r (quoted o.name));

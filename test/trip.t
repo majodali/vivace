@@ -151,7 +151,7 @@ A plan that cannot be read reports every fault it finds, by line.
   
     line 5: I don't understand "task Book the cabin" at the top of a plan. The top can hold: `plan NAME`, `domain: trip`, `travellers:`, `places:`, `journeys:`, `stays:`, `known:`, `goal NAME`, `outcome NAME`.
     line 6: "Ready" has both parts and ways. Put the outcomes that belong to one way under that way, or remove the ways.
-    line 7: "Carl" is not one of this plan's travellers (Ana). Correct the name, or add it to the `travellers:` line near the top.
+    line 7: "Carl" is not one of this plan's travellers (Ana). Correct the name, or add it to the `travellers:` line near the top of the plan.
     line 9: I don't understand "need: Ana has a passport" inside a way. A way can hold: `needs:`, `also gives:`, `tries:`, `note:`, `outcome NAME`.
     line 10: An outcome has one expected way, written `by`. Write further ways as `or by`.
     line 12: The trip domain has no fact like "Ana is happy". Run `vivace domain trip` to see every fact it has.

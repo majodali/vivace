@@ -195,6 +195,8 @@ plan: tokyo.plan
 | `observed: FACT, FACT` | Someone saw that these hold. Write a denial (`Ben has no valid passport`) for what was seen not to hold |
 | `chose "WAY" for "OUTCOME"` | A reserve way becomes the expected one |
 
+"Who" is any name; it need not be declared in the plan.
+
 An event names a way, the name after `by`, not an outcome. Where two
 ways share a name, add the outcome: `started "Pay by card" for
 "Flights paid"`.
@@ -233,7 +235,8 @@ for the plan as it stands after the events.
 
 No command reads the clock: "now" is the date of the last event. Add
 `--as-of YYYY-MM-DD` to any command to have the answer as things stood
-on that date; the first line of every report says which date it used.
+on that date, that day's events included; the first line of every
+report says which date it used.
 
 `status` exits with 1 when what happened has problems. Every command
 exits with 2 when a file could not be read.

@@ -108,12 +108,12 @@ module Tools (D : S) = struct
               (if declared = [] then
                  Printf.sprintf
                    "%s is used as a %s, but this plan declares no %s. Add a \
-                    line such as `%s: %s` near the top."
+                    line such as `%s: %s` near the top of the plan."
                    (quoted written) k (plural k) (plural k) written
                else
                  Printf.sprintf
                    "%s is not one of this plan's %s (%s). Correct the name, or \
-                    add it to the `%s:` line near the top."
+                    add it to the `%s:` line near the top of the plan."
                    (quoted written) (plural k)
                    (String.concat ", " declared)
                    (plural k))

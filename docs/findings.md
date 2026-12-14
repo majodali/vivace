@@ -186,3 +186,53 @@ is the first real dependence of P/Ex on the data model domain, and
 argues for interleaving a first iteration of it before constraints.
 *Consequence for Allegro.* None yet.
 *Status.* Open; to be placed when iteration 5 is planned.
+
+### F11. A fact that stops holding changes nothing that was built on it
+
+*Found.* Leave granted and then withdrawn was entered as an
+observation of the denial. The observation replaced the claim without
+trace; the outcome returned to `ready` as if never attempted; and an
+outcome finished on the strength of that leave (the dates) stayed done,
+with no remark. Both record subjects expected a remark and said so.
+*Evidence.* `usability/pex-2/results.md`, friction 1;
+`usability/pex-2/written/`.
+*Consequence for Vivace.* F8 has a cost: deriving "done" from present
+facts alone forgets what a fact used to be. A fact needs its own
+history, and a finished way needs to remember what it relied on, so
+that a reversal can mark what rests on it as in doubt. This is the
+centre of iteration 4 and should shape it: in doubt is a third thing,
+neither done nor undone.
+*Consequence for Allegro.* Bears on "A change to a model is a mapping
+from the old one": the consequences of a change must be derivable, not
+only the new state.
+*Status.* Open; for iteration 4.
+
+### F12. Readers want the story of an outcome, not only where it stands
+
+*Found.* Three subjects looked in the status for what had been tried:
+the failures, their reasons, the choice made. The status shows the
+present. The history file holds the story, in the order of time and
+not by outcome.
+*Evidence.* `usability/pex-2/results.md`, friction 2 and 8.
+*Consequence for Vivace.* A view of the history by outcome (what was
+tried, by whom, how it ended) belongs beside `status`. D12 dropped
+`vivace log` because the file is the log; that holds for the order of
+time and not for this question.
+*Consequence for Allegro.* None yet.
+*Status.* Open; a small addition, to be placed with iteration 3.
+
+### F13. Views of one state disagreed where each made its own assumption
+
+*Found.* With the expected way's tries used up and no choice made,
+`status` asked for a decision, while `order` and `check` treated the
+reserve way as chosen, and `waits` said the outcome waited on nothing.
+Each command had been given a slightly different reading of "the plan
+in force".
+*Evidence.* The read trial, `usability/pex-2/results.md`, friction 6;
+`plan_now` in `lib/pex.ml` drops closed ways for some commands only.
+*Consequence for Vivace.* One derived state, and every view a
+projection of it. Here the state is derived twice, by host code (H4),
+which is how the views drifted.
+*Consequence for Allegro.* A concrete case for "A tool reads a phase's
+result and adds no analysis of its own".
+*Status.* Open; to be fixed at the start of iteration 3.

@@ -15,10 +15,13 @@ stands after the events.
     under way     The plan is settled
                     1 of 2 parts done
     done            Dates fixed
+                      claimed: Ana finished "Agree dates around work", 2027-01-10
     ready           Itinerary fixed
                       "Draft and review together" can start
     done          Ana has leave from work
+                    claimed: Ana finished "Ask her manager", 2027-01-06
     done          Ben has leave from work
+                    claimed: Ben finished "Ask his manager", 2027-01-08
     ready         Ben has a valid passport
                     "Renew in person" can start (it is only outlined, so what it needs is not known)
     waiting       Travel is booked
@@ -97,10 +100,10 @@ chooses, his passport needs a decision.
     - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
   
   Needs a decision
-    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
+    - "Ben has a valid passport": "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person" (one day, costs more); the plan says other ways exist.
   $ vivace status failed.history | grep -A1 stopped
     stopped       Ben has a valid passport
-                    "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
+                    "Renew by post" failed on 2027-01-20: the form came back, photo rejected. It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person" (one day, costs more); the plan says other ways exist.
 
 He tries again, and fails again.
 
@@ -110,7 +113,7 @@ He tries again, and fails again.
   > END
   $ vivace status failed.history | grep -A1 stopped
     stopped       Ben has a valid passport
-                    "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+                    "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
 
 The plan allows "Renew by post" to fail twice, so it is now ruled out,
 and `check` says a decision is needed.
@@ -125,12 +128,12 @@ and `check` says a decision is needed.
     - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
   
   Needs a decision
-    - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+    - "Ben has a valid passport": "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
   $ vivace check failed.history
   Two weeks in Tokyo (trip): 1 goal, 14 outcomes, 13 ways
   
   Still open (2)
-    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person".
+    - "Ben has a valid passport" needs a decision. "Renew by post" has failed twice, which is all the plan allows. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
     - "Renew in person" (the way to "Ben has a valid passport") is only outlined. Say what it needs (`needs: nothing` if nothing). [line 48]
   
   Alternatives not detailed (2)
@@ -166,7 +169,7 @@ no way left, the outcome needs one.
     - "Reserve with free cancellation", started 2027-01-11 by Ana, for "Somewhere to stay"
   
   Needs a decision
-    - "Ben has a valid passport": "Renew by post" was ruled out on 2027-01-21 by Ben: the postal service has stopped taking applications. Choose another way: "Renew in person".
+    - "Ben has a valid passport": "Renew by post" was ruled out on 2027-01-21 by Ben: the postal service has stopped taking applications. Choose another way: "Renew in person" (one day, costs more); the plan says other ways exist.
   $ cat >> ruled.history <<END
   > 2027-01-22 Ben: ruled out "Renew in person"
   >   note: no appointments before March
@@ -220,13 +223,16 @@ A cancelled attempt does not count against the tries the plan allows.
   > END
   $ vivace status cancelled.history | grep -A1 stopped
     stopped       Ben has a valid passport
-                    "Renew by post" was cancelled on 2027-01-09 (the second time). It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person".
+                    "Renew by post" was cancelled on 2027-01-09 (the second time). It can be started again (the plan allows it to fail twice), or another way chosen: "Renew in person" (one day, costs more); the plan says other ways exist.
 
 The state as it stood on an earlier date. No command reads the clock:
 without a date, it is the date of the last event.
 
   $ vivace next tokyo.history --as-of 2027-01-07
   Two weeks in Tokyo (trip), as of 2027-01-07, the date asked for (6 later events are left out)
+  
+  Can start now
+    nothing
   
   Under way
     - "Ask his manager", started 2027-01-04 by Ben, for "Ben has leave from work"
@@ -335,6 +341,8 @@ A history that cannot be read says where.
     line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
     line 8: Name the way in double quotes, as it is named in the plan: `started "Pay by card"`.
     line 9: Only `note: ...` can be indented under an event.
+  
+  The names of ways and the order of events are checked once every line can be read, so more may follow.
   [2]
   $ cat > lost.history <<END
   > history of Two weeks in Tokyo

@@ -150,6 +150,6 @@ A page that was never declared, and a fact from another domain.
   $ vivace check v.plan
   The plan could not be read (2 errors).
   
-    line 72: "About us" is not one of this plan's pages (Home, Menu, Find us, Order online). Correct the name, or add it to the `pages:` line near the top.
+    line 72: "About us" is not one of this plan's pages (Home, Menu, Find us, Order online). Correct the name, or add it to the `pages:` line near the top of the plan.
     line 72: The website domain has no fact like "Rosa has packed". Run `vivace domain website` to see every fact it has.
   [2]

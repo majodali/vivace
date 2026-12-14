@@ -52,11 +52,23 @@ let runner (module D : Domain.S) : (module RUNNER) =
           let state =
             match history with
             | None -> Ok (P.initial p)
-            | Some text ->
-                Result.bind (P.read_history p.things text) (P.replay ?as_of p)
+            | Some text -> (
+                match P.read_history p.things text with
+                | Error errors -> Error (errors, true)
+                | Ok h ->
+                    Result.map_error (fun e -> (e, false)) (P.replay ?as_of p h)
+                )
           in
           match state with
-          | Error errors -> unreadable "history" errors
+          | Error (errors, more) ->
+              let code, text = unreadable "history" errors in
+              ( code,
+                if more then
+                  text
+                  ^ "\n\
+                     The names of ways and the order of events are checked \
+                     once every line can be read, so more may follow.\n"
+                else text )
           | Ok st -> (
               (* With a history, questions are asked of the plan in force
                  and of what is now true. *)

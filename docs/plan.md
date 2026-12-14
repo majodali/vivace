@@ -55,30 +55,23 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** nothing.
+**Waiting on the maintainer:** nothing blocks. Iteration 3 below is
+proposed in outline; say if its order or content should change.
 
-**In progress: P/Ex iteration 2, history and state** (accepted D11;
-events ruled D12, retries and dates D13).
+**Next: P/Ex iteration 3, validation**, outlined. It opens with two
+repairs the second trial asked for.
 
-| Outcome | Validated by | State |
-|---|---|---|
-| What happens to a plan is a history of events, kept beside it | `examples/trip/tokyo.history`, read by every command | Done |
-| Each outcome and way has a lifecycle, derived from the history | The status pinned at several points of the Tokyo history (`test/history.t`) | Done |
-| An event that breaks the rules is reported if it can have happened and refused if it cannot | A way started before its needs held; six impossible events | Done |
-| Readers can ask the plan questions (F2): what can start now, in what order, what an outcome waits on and holds up | Five of the read trial's seven questions answered by commands, pinned | Done; the other two are in F2 |
-| Fact forms carry a description (F5) | `vivace domain` output, pinned | Done |
-| A failed way can be tried again, limited by `tries:`, or ruled out | Pinned in `test/history.t`: a second failure at the limit, a third try reported, a way ruled out with and without a reserve | Done |
-| The state can be asked for as of a date, and no command reads the clock | `--as-of` pinned for an earlier date, a later one, and two misuses | Done |
-| The iteration is closed by an agent trial of the history: record events, read a status, decide what is next | `usability/pex-2/` | Not started; after the ruling on §9 |
+| Outcome | Validated by |
+|---|---|
+| Every command reads one derived state (F13) | The disagreeing outputs of trial 2 pinned as agreeing |
+| The story of an outcome can be asked for (F12) | What was tried for Ben's passport, pinned |
+| An outcome can state how it is validated, formally (a condition) or ad hoc (someone's judgement, recorded with its author) | An outcome claimed and then failing its validation; an ad hoc validation in the history |
+| Every report separates claimed from validated, and lists what nobody has checked | The Tokyo status, pinned |
 
-Changed from the plan: the plan document is not yet read as events. It
-is the starting state, and it becomes events in iteration 4, where a
-change to a plan first has to be one. `vivace log` is dropped, since
-the history file is the log.
-
-**Outlined after that:** P/Ex iterations 3 and 4 (validation,
-replanning). Before iteration 5, decide whether the constraints domain
-or the software system model is interleaved first.
+**Outlined after that:** iteration 4 (replanning), shaped by F11: a
+fact that stops holding must put what was built on it in doubt. Before
+iteration 5, a first iteration of the data model domain, since
+constraints need facts with values (F10).
 
 ## 3. Done
 
@@ -86,3 +79,4 @@ or the software system model is interleaved first.
 |---|---|---|
 | 2026-12-14 | Set-up: charter, decisions D1 to D9, the scaffold, CI, the `vivace` cloud environment, the P/Ex proposal | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iterations 0 and 1: the Trip and Website domains; a plan that can be checked; the first notation; the first agent trial (five of five tasks done; `usability/pex-1/results.md`). Changed from the proposal: both kinds of breakdown and three levels of detail for ways (D10); findings F1 to F7 and debts H1 to H3 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-14 | P/Ex iteration 2: a history of events beside the plan; state worked out from it; `status`, `next`, `order`, `waits`, `holds`, `--as-of`; retries, `tries:` and `ruled out`; fact descriptions; the second agent trial (four of four tasks done; `usability/pex-2/results.md`). Changed from the plan: the plan document is not yet read as events (moved to iteration 4); `vivace log` dropped. Decisions D12, D13; findings F8 to F13; debt H4 | the branch `claude/dreamy-cerf-apf9g4` |
