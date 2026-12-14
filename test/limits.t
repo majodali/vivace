@@ -83,8 +83,8 @@ Before the dates are known, a due date that reads them cannot be told.
 
   $ vivace --as-of 2027-01-04 next kyoto.history | sed -n '/^Due/,$p'
   Due
-    - 2027-02-01: "Ana has a valid passport", in 28 days
     - "Ryokan is reserved" is due 60 days before the departure, which cannot be told until the departure is known.
+    - 2027-02-01: "Ana has a valid passport", in 28 days
 
 A limit that breaks after the work is done: the outcome is no longer
 done, what needs it waits, and the report says what broke it.
@@ -194,3 +194,33 @@ is not done: not knowing is treated no better than knowing it fails.
       - 2027-02-02 (60 days before the departure): "Ryokan is reserved", in 26 days
   $ vivace status untold.history > /dev/null; echo $?
   1
+
+A deadline that is wanted is never a problem (D23).
+
+  $ sed 's/    due: 2027-02-01/    should be done by: 2027-02-01/' kyoto.plan > soft.plan
+  $ sed 's/kyoto.plan/soft.plan/' untold.history | sed '$d' | sed '$d' > soft.history
+  $ vivace status soft.history | sed -n '/^Limits/,$p'
+  Limits and due dates
+    Wanted
+      - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
+    Due
+      - 2027-02-01: "Ana has a valid passport", wanted by then
+      - 2027-02-02 (60 days before the departure): "Ryokan is reserved", in 28 days
+  $ echo '2027-02-10 Ana: observed: Ryokan costs 120 a night' >> soft.history
+  $ vivace status soft.history | sed -n '/^Limits/,$p'
+  Limits and due dates
+    Late
+      - "Ryokan is reserved" was due on 2027-02-02 (60 days before the departure) and is not done: 8 days late.
+      - Held up by "Ryokan is reserved" being late: "Everything is set".
+    Wanted
+      - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
+      - "Ana has a valid passport" should be done by 2027-02-01 and is not: 9 days past.
+  $ vivace check soft.history | sed -n '/^Problems/,/^$/p;/^Suggestions/,/^$/p'
+  Problems (1)
+    - "Ryokan is reserved" was due on 2027-02-02 (60 days before the departure) and is not done: 8 days late.
+  
+  Suggestions (3)
+    - The goal "Everything is set" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 8]
+    - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
+    - "Ana has a valid passport" should be done by 2027-02-01 and is not: 9 days past.
+  

@@ -316,6 +316,10 @@ After every event the state is brought to rest (`settle` in
 `lib/pex.ml`): the later of two rival facts stands, and each fact that
 follows from others takes its truth.
 
+Added after P/Ex iteration 5 (D23): a date comparison takes `N days
+before` or `N days after` in front of the date or name it compares
+with. The rest of iteration 3's arithmetic is still to come.
+
 Not built: numbers written two ways (`95`, `95.0`) are
 two values to "at most one"; a text may not contain a comma.
 

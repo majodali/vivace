@@ -460,8 +460,9 @@ type named = {
 type role =
   | Stated
   | Is_known of named
-  | Against_value of named * comparison
-  | Against_named of named * comparison * named
+  | Against_value of named * comparison * int
+      (** the days' sign: before, none, after *)
+  | Against_named of named * comparison * int * named
 
 let rec take n = function
   | x :: rest when n > 0 -> x :: take (n - 1) rest
@@ -501,6 +502,13 @@ let domain (m : t) : (module Domain.S) =
          m.forms)
   in
   let negated c = "is not" ^ String.sub c.words 2 (String.length c.words - 2) in
+  (* A date may be compared with a day some days before or after another. *)
+  let shifts n = if n.vkind = "date" then [ 0; -1; 1 ] else [ 0 ] in
+  let offset = function
+    | 0 -> ""
+    | s ->
+        Printf.sprintf "{number} days %s " (if s < 0 then "before" else "after")
+  in
   let made =
     List.concat_map
       (fun n ->
@@ -509,19 +517,27 @@ let domain (m : t) : (module Domain.S) =
           Is_known n )
         :: List.concat_map
              (fun c ->
-               ( Printf.sprintf "%s %s {%s}" n.phrase c.words n.vkind,
-                 Printf.sprintf "%s %s {%s}" n.phrase (negated c) n.vkind,
-                 Against_value (n, c) )
-               :: List.filter_map
-                    (fun o ->
-                      if o.vkind <> n.vkind || (o == n && n.keys = 0) then None
-                      else
-                        Some
-                          ( Printf.sprintf "%s %s %s" n.phrase c.words o.phrase,
-                            Printf.sprintf "%s %s %s" n.phrase (negated c)
-                              o.phrase,
-                            Against_named (n, c, o) ))
-                    names)
+               List.concat_map
+                 (fun s ->
+                   ( Printf.sprintf "%s %s %s{%s}" n.phrase c.words (offset s)
+                       n.vkind,
+                     Printf.sprintf "%s %s %s{%s}" n.phrase (negated c)
+                       (offset s) n.vkind,
+                     Against_value (n, c, s) )
+                   :: List.filter_map
+                        (fun o ->
+                          if
+                            o.vkind <> n.vkind || (o == n && n.keys = 0 && s = 0)
+                          then None
+                          else
+                            Some
+                              ( Printf.sprintf "%s %s %s%s" n.phrase c.words
+                                  (offset s) o.phrase,
+                                Printf.sprintf "%s %s %s%s" n.phrase (negated c)
+                                  (offset s) o.phrase,
+                                Against_named (n, c, s, o) ))
+                        names)
+                 (shifts n))
              (comparisons n.vkind))
       names
   in
@@ -537,26 +553,40 @@ let domain (m : t) : (module Domain.S) =
         else None)
       truths
   in
+  (* The right side of a comparison, moved by the days its sentence says. *)
+  let moved s rest value =
+    if s = 0 then (rest, value)
+    else
+      let days = int_of_float (float_of_string (List.hd rest)) in
+      (List.tl rest, Option.map (fun v -> Day.shift v (s * days)) value)
+  in
   let sides truths (i, args) =
     match role i with
     | Stated -> None
     | Is_known n -> Some (n, args, value truths n args, None)
-    | Against_value (n, c) ->
-        let keys = take n.keys args in
-        Some
-          ( n,
-            keys,
-            value truths n keys,
-            Some (c, Some (List.nth args n.keys, None), None) )
-    | Against_named (n, c, o) ->
-        let keys = take n.keys args and others = drop n.keys args in
+    | Against_value (n, c, s) ->
+        let keys = take n.keys args and rest = drop n.keys args in
+        let v =
+          if s = 0 then List.hd rest
+          else
+            Day.shift (List.nth rest 1)
+              (s * int_of_float (float_of_string (List.hd rest)))
+        in
+        Some (n, keys, value truths n keys, Some (c, Some (v, None), None))
+    | Against_named (n, c, s, o) ->
+        let keys = take n.keys args and rest = drop n.keys args in
+        let others = if s = 0 then rest else List.tl rest in
+        let found = value truths o others in
+        let _, shifted = moved s rest (Option.map fst found) in
         Some
           ( n,
             keys,
             value truths n keys,
             Some
               ( c,
-                Option.map (fun (v, g) -> (v, Some g)) (value truths o others),
+                (match (shifted, found) with
+                | Some v, Some (_, g) -> Some (v, Some g)
+                | _ -> None),
                 Some (o, others) ) )
   in
   let say n keys = Phrase.render (Phrase.of_string n.phrase) keys in
@@ -634,7 +664,7 @@ let domain (m : t) : (module Domain.S) =
 
     let states (i, args) =
       match role i with
-      | Against_value (n, c) when c == equal ->
+      | Against_value (n, c, 0) when c == equal ->
           let keys = take n.keys args and v = List.nth args n.keys in
           Some (n.base, take n.pos keys @ [ v ] @ drop n.pos keys)
       | _ -> None
@@ -660,9 +690,10 @@ let domain (m : t) : (module Domain.S) =
       in
       match role i with
       | Stated | Is_known _ -> []
-      | Against_value (n, _) -> known n (take n.keys args)
-      | Against_named (n, _, o) ->
-          known n (take n.keys args) @ known o (drop n.keys args)
+      | Against_value (n, _, _) -> known n (take n.keys args)
+      | Against_named (n, _, s, o) ->
+          known n (take n.keys args)
+          @ known o (drop (n.keys + if s = 0 then 0 else 1) args)
 
     let missing truths f =
       match sides truths f with

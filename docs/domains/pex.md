@@ -692,6 +692,12 @@ The trial is `usability/pex-4/results.md`: three of five wishes said
 as meant; five faults found, three fixed; two questions raised
 (findings F23, F24).
 
+After the trial (D23): `should be done by: WHEN` is a deadline that
+is wanted, read as `due:` is and reported as a `should:` is; and a
+deadline about a date in a fact is a comparison with days before or
+after, which the data model now reads (finding F24). `due:` itself is
+unchanged.
+
 Not built: a change to `must:`, `should:` or `due:` is not listed
 among the differences between two versions of a plan; a limit cannot
 be lifted for one outcome inside another.

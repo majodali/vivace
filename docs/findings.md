@@ -470,7 +470,10 @@ wanted is a comparison between two dates with an offset, which is the
 data model's arithmetic and not P/Ex's `due:`.
 *Consequence for Allegro.* The two-times problem is general to any
 model with a history of statements about dated things.
-*Status.* Open; a question for the maintainer.
+*Status.* Ruled in D23: `due:` is about the record; a date in the
+world is compared, with days before or after. Open: nothing yet says
+of an event when the thing happened as distinct from when it was
+written down.
 
 ### F25. A limit said once was the first thing a plan's author could not get wrong by omission
 

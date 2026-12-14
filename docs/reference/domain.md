@@ -145,6 +145,12 @@ after`, `is on or before`, `is on or after`. For numbers: `is`, `is
 not`, `is less than`, `is more than`, `is at most`, `is at least`. For
 words and texts: `is`, `is not`.
 
+A date can be compared with a day some days away from another:
+`the expiry of Ana's passport is on or after 180 days after the
+return`, `the notice day of the flat is before 28 days before
+2027-06-01`. The words are `N days before` and `N days after`, and
+stand between the comparison and the date or name.
+
 A comparison is true or false once the values it reads are known, and
 not known until then. `vivace domain NAME` lists the named values and
 the comparisons each takes.

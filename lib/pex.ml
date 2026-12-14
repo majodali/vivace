@@ -37,6 +37,7 @@ module Make (D : Domain.S) = struct
     must : literal list;  (** limits that hold whichever way is taken *)
     should : literal list;  (** limits that are wanted and block nothing *)
     due : due option;
+    wanted_by : due option;  (** a deadline that is wanted, and no problem *)
     how : how;
   }
 
@@ -237,6 +238,7 @@ module Make (D : Domain.S) = struct
       let note = ref None and done_when = ref None and check = ref None in
       let strict = ref None and independent = ref None in
       let must = ref [] and should = ref [] and due = ref None in
+      let wanted_by = ref None in
       let parts = ref [] and ways = ref [] and others = ref false in
       List.iter
         (fun (c : Source.node) ->
@@ -284,13 +286,17 @@ module Make (D : Domain.S) = struct
                 | Some ("due", rest) ->
                     no_children c;
                     due := read_due c.line rest
+                | Some ("should be done by", rest) ->
+                    no_children c;
+                    wanted_by := read_due c.line rest
                 | _ ->
                     err c.line
                       (Printf.sprintf
                          "I don't understand %s inside an outcome. An outcome \
                           can hold: `done when:`, `check:`, `must:`, \
-                          `should:`, `due:`, `rules:`, `note:`, `outcome \
-                          NAME`, `by NAME`, `or by NAME`, `or others`."
+                          `should:`, `due:`, `should be done by:`, `rules:`, \
+                          `note:`, `outcome NAME`, `by NAME`, `or by NAME`, \
+                          `or others`."
                          (quoted c.text))))
         n.children;
       let parts = List.rev !parts and ways = List.rev !ways in
@@ -322,6 +328,7 @@ module Make (D : Domain.S) = struct
         must = !must;
         should = !should;
         due = !due;
+        wanted_by = !wanted_by;
         how =
           (if ways <> [] then Ways (ways, !others)
            else if parts <> [] then Parts parts
@@ -2880,45 +2887,23 @@ module Make (D : Domain.S) = struct
 
   (* ---- Limits and due dates ---------------------------------------- *)
 
-  (** Days since a fixed day, for a date written YYYY-MM-DD, and back. *)
-  let day_number s =
-    let part i n = int_of_string (String.sub s i n) in
-    let y = part 0 4 and m = part 5 2 and d = part 8 2 in
-    let y = if m <= 2 then y - 1 else y in
-    let era = (if y >= 0 then y else y - 399) / 400 in
-    let yoe = y - (era * 400) in
-    let doy = (((153 * if m > 2 then m - 3 else m + 9) + 2) / 5) + d - 1 in
-    (era * 146097) + (yoe * 365) + (yoe / 4) - (yoe / 100) + doy - 719468
-
-  let date_of_day n =
-    let z = n + 719468 in
-    let era = (if z >= 0 then z else z - 146096) / 146097 in
-    let doe = z - (era * 146097) in
-    let yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365 in
-    let doy = doe - ((365 * yoe) + (yoe / 4) - (yoe / 100)) in
-    let mp = ((5 * doy) + 2) / 153 in
-    let d = doy - (((153 * mp) + 2) / 5) + 1 in
-    let m = if mp < 10 then mp + 3 else mp - 9 in
-    let y = yoe + (era * 400) + if m <= 2 then 1 else 0 in
-    Printf.sprintf "%04d-%02d-%02d" y m d
-
   (** The date a report is for: the one asked for, or the last event's. A plan
       alone has none. *)
   let today st = match st.asked with Some d -> Some d | None -> st.as_of
 
   (** When an outcome is due, or which value must be known before that can be
       told. *)
-  let due_on st (o : outcome) =
+  let due_on st (due : due option) =
     Option.map
       (fun (d : due) ->
-        let shift date = date_of_day (day_number date + d.days) in
+        let shift date = Day.shift date d.days in
         match d.base with
         | `Date date -> Ok (shift date)
         | `Value f -> (
             match D.value (truths st) f with
             | Some date -> Ok (shift date)
             | None -> Error (String.concat ", " (D.missing (truths st) f))))
-      o.due
+      due
 
   type limits = {
     broken : string list;  (** a `must:` that fails *)
@@ -2993,11 +2978,12 @@ module Make (D : Domain.S) = struct
             o.should)
         all
     in
-    let said (o : outcome) date =
-      match o.due with
+    let said_of (due : due option) date =
+      match due with
       | Some d when d.written <> date -> Printf.sprintf "%s (%s)" date d.written
       | _ -> date
     in
+    let said (o : outcome) date = said_of o.due date in
     let done_on (o : outcome) =
       List.fold_left
         (fun best (f, _) ->
@@ -3010,12 +2996,12 @@ module Make (D : Domain.S) = struct
     let late_ones =
       List.filter_map
         (fun (o : outcome) ->
-          match (due_on st o, now) with
+          match (due_on st o.due, now) with
           | Some (Ok date), Some now
             when (not (List.mem o.name fin))
                  && now > date
                  && not (worked o && done_on o <= Some date) ->
-              Some (o, date, day_number now - day_number date)
+              Some (o, date, Day.number now - Day.number date)
           | _ -> None)
         all
     in
@@ -3029,13 +3015,13 @@ module Make (D : Domain.S) = struct
     let done_late =
       List.filter_map
         (fun (o : outcome) ->
-          match (due_on st o, done_on o) with
+          match (due_on st o.due, done_on o) with
           | Some (Ok date), Some finished
             when List.mem o.name fin && finished > date ->
               Some
                 (Printf.sprintf "%s was due on %s and was done on %s: %s late."
                    (quoted o.name) (said o date) finished
-                   (days (day_number finished - day_number date)))
+                   (days (Day.number finished - Day.number date)))
           | _ -> None)
         all
     in
@@ -3073,12 +3059,12 @@ module Make (D : Domain.S) = struct
         (fun (o : outcome) ->
           if List.mem o.name fin then None
           else
-            match (due_on st o, now) with
+            match (due_on st o.due, now) with
             | Some (Ok date), Some now when now <= date ->
                 Some
                   ( date,
                     Printf.sprintf "%s: %s, %s" (said o date) (quoted o.name)
-                      (match day_number date - day_number now with
+                      (match Day.number date - Day.number now with
                       | 0 -> "today"
                       | n -> "in " ^ days n) )
             | Some (Ok date), None ->
@@ -3096,7 +3082,52 @@ module Make (D : Domain.S) = struct
         all
       |> List.stable_sort compare |> List.map snd
     in
-    { broken; late; held; done_late; wishes; coming }
+    (* A deadline that is wanted: said while it is ahead, and when it has
+       passed with the outcome not done. Never a problem. *)
+    let wanted =
+      List.filter_map
+        (fun (o : outcome) ->
+          if List.mem o.name fin then None
+          else
+            match (due_on st o.wanted_by, now) with
+            | Some (Ok date), Some now when now > date ->
+                Some
+                  (Printf.sprintf "%s should be done by %s and is not: %s past."
+                     (quoted o.name) (said_of o.wanted_by date)
+                     (days (Day.number now - Day.number date)))
+            | _ -> None)
+        all
+    in
+    let hoped =
+      List.filter_map
+        (fun (o : outcome) ->
+          if List.mem o.name fin then None
+          else
+            match (due_on st o.wanted_by, now) with
+            | Some (Ok date), Some now when now > date -> None
+            | Some (Ok date), _ ->
+                Some
+                  (Printf.sprintf "%s: %s, wanted by then"
+                     (said_of o.wanted_by date) (quoted o.name))
+            | Some (Error missing), _ ->
+                Some
+                  (Printf.sprintf
+                     "%s is wanted by %s, which cannot be told until %s is \
+                      known."
+                     (quoted o.name)
+                     (match o.wanted_by with Some d -> d.written | None -> "")
+                     missing)
+            | None, _ -> None)
+        all
+    in
+    {
+      broken;
+      late;
+      held;
+      done_late;
+      wishes = wishes @ wanted;
+      coming = List.sort compare (coming @ hoped);
+    }
 
   (** Whether a limit is broken or something is late: things to act on. *)
   let limits_to_fix st =

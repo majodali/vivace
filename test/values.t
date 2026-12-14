@@ -291,3 +291,24 @@ An outcome that finds a value is needed by what compares that value.
     - The goal "Everything is set" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 13]
   
   Sound and complete: every goal has a way, and every need is met.
+
+A date can be compared with a day some days before or after another
+(D23): the passport must outlast the return by 180 days.
+
+  $ sed 's/is after the return/is on or after 180 days after the return/' kyoto.plan > six.plan
+  $ sed 's/kyoto.plan/six.plan/' kyoto.history > six.history
+  $ vivace status six.history | grep "180 days\|leaves on\|returns on\|expires on"
+                    It was done, on ground that has since gone: "Reserve online" rested on "the trip leaves on 2027-04-03", and now "the trip leaves on 2027-04-10" (observed by Ana, 2027-01-20). Look again and record `confirmed` or `rejected`, or redo it. To check: the confirmation shows the agreed first night
+    the trip returns on 2027-04-17: observed by Ana, 2027-01-05
+    the trip leaves on 2027-04-10: observed by Ana, 2027-01-20
+    Ana's passport expires on 2037-02-01: observed by Ana, 2027-01-21
+    the expiry of Ana's passport is on or after 180 days after the return: observed by Ana, 2027-01-21
+  $ echo '2027-01-22 Ana: observed: Ana'"'"'s passport expires on 2027-10-01' >> six.history
+  $ vivace status six.history | grep "180 days"
+                    "Check the passport" needs "the expiry of Ana's passport is on or after 180 days after the return"
+    the expiry of Ana's passport is not on or after 180 days after the return: observed by Ana, 2027-01-22
+  $ printf 'plan X\ndomain: trip\nstays: Inn\nknown: the first night of Inn is before 3 days after 2027-04-03\ngoal Inn is reserved\n' > off.plan
+  $ vivace check off.plan | head -3
+  X (trip): 1 goal, 1 outcome, 0 ways
+  
+  Still open (1)

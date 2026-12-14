@@ -179,7 +179,8 @@ outcome Ryokan is reserved
 |---|---|
 | `must: FACTS` | No way of the outcome, or of anything inside it, can start until these hold. If one stops holding after the outcome is done, the outcome is no longer done, what needs it waits, and the reports say what broke it |
 | `should: FACTS` | Wanted. Blocks nothing. While it does not hold, `check` lists it under "Suggestions" and `status` under "Wanted" |
-| `due: WHEN` | When the outcome should be done by: a date (`2027-05-01`), a date the domain names (`the departure`), or `N days before` or `N days after` either |
+| `due: WHEN` | When the outcome has to be done by: a date (`2027-05-01`), a date the domain names (`the departure`), or `N days before` or `N days after` either. Past it, the outcome is late, which is a problem |
+| `should be done by: WHEN` | The same, wanted only. Past it, `check` lists it under "Suggestions" and `status` under "Wanted"; nothing is late |
 
 `must:` and `should:` take what `needs:` takes. At the top of a plan
 they hold for every goal. A `must:` that cannot yet be told blocks
@@ -187,14 +188,14 @@ like one that fails, so put it on the smallest outcome it concerns. It
 never blocks the work that settles it: the outcome that makes it true
 or finds out a value it reads.
 
-These lines may stand in any order among an outcome's lines. `N days
-before` and `N days after` are read after `due:` only, not in a
-comparison.
+These lines may stand in any order among an outcome's lines.
 
 Lateness is judged as of the date the report is for (the last event,
 or `--as-of`), and an outcome counts as done on the date of the event
 that made it so: the date at the start of the history's line, not a
-date written inside a fact. An outcome not done after its due date is **late**; one
+date written inside a fact. For a deadline about a date in a fact,
+write a `must:` or a need that compares the two dates: `the notice day
+of the flat is on or before 28 days before the moving day`. An outcome not done after its due date is **late**; one
 that waits on it is listed with it; one finished after its due date is
 **done late**, kept as part of the record. `next` lists what is due,
 soonest first. Nothing is forecast: the notation has no durations.

@@ -55,31 +55,16 @@ model here is a toy (D8).
 
 ## 2. Now
 
-Nothing waits on the maintainer. D17 settled the two questions of the
+D17 settled the two questions of the
 third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-**Waiting on the maintainer:** three questions from the fourth trial,
-and what comes next.
+D23 ruled on the four questions of the fourth trial; offsets in date
+comparisons and `should be done by:` are built.
 
-1. **Which date a deadline is about** (finding F24). Recommended: keep
-   `due:` as it is, judged on when the outcome was recorded done, and
-   meet the trial's wish with offsets in date comparisons (`is on or
-   before 28 days before the moving day`), brought forward from data
-   model iteration 3.
-2. **A soft deadline.** Recommended: `should be due: WHEN`, reported
-   as wanted and never a problem.
-3. **Work under way on an outcome that is stopped or done** shows
-   nowhere (finding F23). Recommended: fix it as the first item of the
-   next P/Ex iteration, by reporting work in progress apart from where
-   the outcome's facts stand.
-4. **Next.** Recommended: the software system model, first iteration.
-   P/Ex and the data model have each had several iterations and four
-   trials between them; the charter's test of a second, different
-   model and of a mapping between models has not started. The
-   alternatives: P/Ex iteration 6 (choosing ways with a solver), or
-   data model iteration 3 (rules).
+**Waiting on the maintainer:** the outline of the software system
+model, [domains/system.md](domains/system.md), and its questions.
 
 ## 3. Done
 

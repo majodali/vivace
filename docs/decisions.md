@@ -340,3 +340,28 @@ The maintainer: "I agree with both recommendations, go ahead".
    limits share one machinery of scope.
 
 The maintainer: "I agree with all four recommendations, go ahead."
+
+## D23. Dates in the world, a soft deadline, and what comes next
+
+2026-12-14. On the four questions of the fourth trial
+([plan.md](plan.md), findings F23 and F24).
+
+1. `due:` stays as built, judged on the date an outcome was recorded
+   done. A deadline about a date in the world is said as a comparison,
+   and date comparisons take `N days before` and `N days after`
+   (`the notice day of the flat is on or before 28 days before the
+   moving day`). Brought forward from data model iteration 3.
+2. A soft deadline is written `should be done by: WHEN`. It is
+   reported as wanted and is never a problem. The recommendation was
+   `should be due:`; the maintainer chose the wording.
+3. Work under way on an outcome that is stopped or done (F23) is fixed
+   as the first item of the next P/Ex iteration, by reporting work in
+   progress apart from where the outcome's facts stand.
+4. Next is the software system model, first iteration.
+
+The maintainer: "I agree with all four recommendations, except a soft
+deadline should have the form "should be done by: WHEN"".
+
+Noted, not ruled: the hard form is still `due:` while the soft one is
+`should be done by:`. Whether the hard form should read `must be done
+by:` is open.
