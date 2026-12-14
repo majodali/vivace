@@ -1,0 +1,46 @@
+# Vivace prototype
+
+A prototype of Vivace, the model-driven tier of the
+[Allegro](https://github.com/majodali/allegro) project: meta-modelling,
+domain languages, declared mappings and transformations between models,
+and solution finding and optimization over them.
+
+Allegro builds a language platform on which Vivace will eventually be
+implemented. This project does not wait for that. It builds Vivace's
+features in OCaml with third-party libraries, models a few concrete
+domains, and tests the result, so that the design and ergonomics of
+Vivace are validated early and Allegro learns what Vivace needs of it.
+
+## Where things are
+
+| | |
+|---|---|
+| [docs/charter.md](docs/charter.md) | Goals, scope, principles, approach. Read first |
+| [docs/domains/](docs/domains/README.md) | The domains to model, their order, and one specification per domain |
+| [docs/decisions.md](docs/decisions.md) | The decision log |
+| [docs/findings.md](docs/findings.md) | What the prototype has learned, for Vivace and for Allegro |
+
+## Build
+
+Requires OCaml 5.3 and opam.
+
+```bash
+opam install . --deps-only --with-test
+```
+
+```bash
+dune build
+```
+
+```bash
+dune test
+```
+
+## Status
+
+Set-up. No domain is modelled yet. The next step is the design of the
+core (charter §5) and the planning specification.
+
+## License
+
+[CC0 1.0 Universal](LICENSE), as Allegro.
