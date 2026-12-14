@@ -451,8 +451,18 @@ module Make (D : Domain.S) = struct
       | Some k -> k
       | None -> (
           fun (f, pos) ->
-            match List.find_opt (fun (g, _) -> g = f) p.known with
-            | Some (_, v) -> if v = pos then Tri.True else Tri.False
+            let truths =
+              List.filter_map (fun (g, v) -> if v then Some g else None) p.known
+            in
+            let found =
+              if D.derived f then D.derive truths f
+              else if
+                List.exists (fun (g, v) -> v && D.rivals g f) p.known
+              then Some false
+              else Option.map snd (List.find_opt (fun (g, _) -> g = f) p.known)
+            in
+            match found with
+            | Some v -> if v = pos then Tri.True else Tri.False
             | None -> Tri.Unknown)
     in
     (* Every outcome with the backup ways it sits under. *)
@@ -519,13 +529,20 @@ module Make (D : Domain.S) = struct
     let sources l ~chain ~inside =
       List.filter_map
         (fun (l', s) ->
-          if l' = l && is_prefix s.chain chain then Some s else None)
+          if
+            (l' = l || (snd l' && List.mem (fst l') (D.settled_by (fst l))))
+            && is_prefix s.chain chain
+          then Some s
+          else None)
         producers
       |> List.partition (fun s -> not (List.mem s.by inside))
     in
     let makes l t =
       if lower (T.show l) = lower t then "which is an outcome of the plan"
-      else Printf.sprintf "which %s makes true" (quoted t)
+      else if
+        List.exists (fun (l', (s : source)) -> l' = l && s.by = t) producers
+      then Printf.sprintf "which %s makes true" (quoted t)
+      else Printf.sprintf "which is settled once %s is done" (quoted t)
     in
     let ways_n = ref 0 in
     (* Graph of what waits on what, for the cycle check. Each edge says
@@ -696,6 +713,17 @@ module Make (D : Domain.S) = struct
                       plan changes it. Add an outcome, with a way, that is \
                       done when it holds."
                      subject (show l)
+               | `Unknown when D.derived (fst l) ->
+                   Printf.sprintf
+                     "%s %s, and that cannot be told yet: nothing in the plan \
+                      finds out the value, and `known:` does not give it. Add \
+                      an outcome that is done when it is known (%s), or give \
+                      the value under `known:`."
+                     subject (show l)
+                     (String.concat ", "
+                        (List.map
+                           (fun k -> "`" ^ T.show (k, true) ^ "`")
+                           (D.settled_by (fst l))))
                | `Unknown ->
                    Printf.sprintf
                      "%s %s, but nothing in the plan makes that true and it is \
@@ -1357,6 +1385,74 @@ module Make (D : Domain.S) = struct
       choices = [];
     }
 
+  (** Every fact a plan speaks of. *)
+  let spoken (p : plan) : D.fact list =
+    let rec go (o : outcome) =
+      Option.value o.done_when ~default:[]
+      @
+      match o.how with
+      | Unplanned -> []
+      | Parts ps -> List.concat_map go ps
+      | Ways (ws, _) ->
+          List.concat_map
+            (fun w ->
+              match w.detail with
+              | Outline -> []
+              | Detailed d -> d.needs @ d.gives @ List.concat_map go d.steps)
+            ws
+    in
+    List.map fst (List.concat_map go (p.goals @ p.support))
+
+  let truths st =
+    List.filter_map
+      (fun (f, (v, _)) -> if v && not (D.derived f) then Some f else None)
+      st.facts
+
+  (** Bring the facts to rest after a change. Where at most one of two facts
+      can be true, the later one stands and the earlier stops holding. A fact
+      that follows from others takes the truth they give it. *)
+  let settle (st : state) : state =
+    let rec rivals seen = function
+      | [] -> List.rev seen
+      | ((f, (true, how)) as x) :: rest ->
+          let seen =
+            List.map
+              (fun ((g, (v, _)) as y) ->
+                if v && D.rivals g f then (g, (false, how)) else y)
+              seen
+          in
+          rivals (x :: seen) rest
+      | x :: rest -> rivals (x :: seen) rest
+    in
+    let facts = rivals [] st.facts in
+    let st = { st with facts } in
+    let known = truths st in
+    let derived =
+      List.sort_uniq compare
+        (List.filter D.derived (spoken st.plan @ List.map fst facts))
+    in
+    let facts =
+      List.fold_left
+        (fun facts f ->
+          match (D.derive known f, List.assoc_opt f facts) with
+          | Some v, Some (w, _) when v = w -> facts
+          | Some v, _ ->
+              let how =
+                match D.grounds known f with
+                | g :: _ -> (
+                    match List.assoc_opt g facts with
+                    | Some (_, how) -> how
+                    | None -> Known)
+                | [] -> Known
+              in
+              List.remove_assoc f facts @ [ (f, (v, how)) ]
+          | None, _ -> facts)
+        facts derived
+    in
+    { st with facts }
+
+  let initial p = settle (initial p)
+
   let holds_in st (f, pos) =
     match List.assoc_opt f st.facts with
     | Some (v, _) -> v = pos
@@ -1401,7 +1497,16 @@ module Make (D : Domain.S) = struct
                             Printf.sprintf "%s rested on %s, and now %s (%s)"
                               (quoted way)
                               (quoted (T.show l))
-                              (quoted (T.show (g, v)))
+                              (quoted
+                                 (* Where another value has taken its place,
+                                    say that one. *)
+                                 (match
+                                    List.find_opt
+                                      (fun (r, (rv, _)) -> rv && D.rivals r g)
+                                      st.facts
+                                  with
+                                 | Some (r, _) when not v -> T.show (r, true)
+                                 | _ -> T.show (g, v)))
                               (source how);
                           ] )
                   | _ ->
@@ -1483,7 +1588,10 @@ module Make (D : Domain.S) = struct
   let need st ((f, _) as l) =
     quoted (T.show l)
     ^
-    if not (holds_in st l) then ""
+    if not (holds_in st l) then
+      match D.missing (truths st) f with
+      | [] -> ""
+      | ms -> Printf.sprintf " (not known: %s)" (String.concat ", " ms)
     else if awaits_check st f then
       " (claimed, and strict: it waits for its check)"
     else if awaits_review st f then
@@ -1715,6 +1823,7 @@ module Make (D : Domain.S) = struct
           st.facts fresh;
       changes = (on, who, version, note, differences st.plan b) :: st.changes;
     }
+    |> settle
 
   (** Work under way on a way the plan in force no longer has. *)
   let stranded st : ((string * string) * attempt) list =
@@ -1847,6 +1956,17 @@ module Make (D : Domain.S) = struct
                     | Detailed d -> d.gives
                   in
                   let rested = outer @ needs_of w in
+                  (* What rests on a value that is known, or compared, rests
+                     on the value as it now is. *)
+                  let rested =
+                    rested
+                    @ List.concat_map
+                        (fun (f, _) ->
+                          List.map
+                            (fun g -> (g, true))
+                            (D.grounds (truths st) f))
+                        rested
+                  in
                   {
                     st with
                     facts =
@@ -2100,6 +2220,7 @@ module Make (D : Domain.S) = struct
                   };
               })
     in
+    let step st e = settle (step st e) in
     let st = List.fold_left step (initial p) h.events in
     if !errors <> [] then Error (List.sort compare !errors)
     else
@@ -2630,7 +2751,14 @@ module Make (D : Domain.S) = struct
     let claimed, given =
       List.partition
         (fun (_, (_, how)) -> match how with Claimed _ -> true | _ -> false)
-        st.facts
+        (* A value that another has replaced is not listed: the one that
+           stands says it. *)
+        (List.filter
+           (fun (f, (v, _)) ->
+             v
+             || not
+                  (List.exists (fun (g, (w, _)) -> w && D.rivals g f) st.facts))
+           st.facts)
     in
     let list heading facts =
       if facts <> [] then (

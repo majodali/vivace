@@ -2,7 +2,7 @@ A domain is a document. The two shipped with the tool are checked like
 any other.
 
   $ vivace check ../domains/trip.domain
-  trip (a domain): 4 kinds of thing, 12 facts
+  trip (a domain): 4 kinds of thing, 18 facts
   
   Sound: every fact can be stated and denied, and no two read alike.
   $ vivace check ../domains/website.domain
@@ -123,9 +123,9 @@ cannot be read:
   The domain could not be read (4 errors).
   
     line 2: I can't read "(beds)" as a kind. Write its name, and its plural in brackets if it is not the name with an s: `person (people)`.
-    line 3: I don't understand "colour: green" at the top of a domain. The top can hold: `domain: NAME`, `about:`, `kinds:`, `facts:`.
+    line 3: I don't understand "colour: green" at the top of a domain. The top can hold: `domain: NAME`, `about:`, `kinds:`, `values:`, `facts:`.
     line 5: The braces in "{bed is dug over" do not pair up. A slot is a kind in braces: `{traveller} has a valid passport`.
-    line 8: I don't understand "denied: {bed} is not sown" under a fact. A fact can have `about: what it means` and `not so: the sentence that denies it`. A new fact starts at the same indent as the fact above.
+    line 8: I don't understand "denied: {bed} is not sown" under a fact. A fact can have `about: what it means`, `not so: the sentence that denies it`, `at most one {SLOT}` and `called: a name for its value`. A new fact starts at the same indent as the fact above.
   [2]
 
 A domain that can be read and is not sound:
@@ -147,25 +147,26 @@ A domain that can be read and is not sound:
   >   {bed} is mulched
   > END
   $ vivace check unsound.domain
-  unsound (a domain): 3 kinds of thing, 5 facts
+  unsound (a domain): 3 kinds of thing, 6 facts
   
   Problems (9)
     - A plan lists its things under the plural of their kind, and "rules:" already begins another line of a plan. Give the kind "rule" another plural. [line 2]
     - The kind "bed", or its plural "beds", is given twice. Each kind needs its own two words. [line 2]
-    - "{plot} is dug over" has a slot for "plot", which is not a kind of this domain (bed, crop, rule). Correct it, or add the kind to `kinds:`. [line 6]
-    - "{plot} is not dug over" has a slot for "plot", which is not a kind of this domain (bed, crop, rule). Correct it, or add the kind to `kinds:`. [line 6]
-    - "{Bed} is  dug over" has a slot for "Bed", which is not a kind of this domain (bed, crop, rule). Correct it, or add the kind to `kinds:`. [line 8]
+    - "{plot} is dug over" has a slot for "plot", which is not a kind of this domain (bed, crop, rule) nor a kind of value (date, number, text). Correct it, or add the kind to `kinds:`. [line 6]
+    - "{plot} is not dug over" has a slot for "plot", which is not a kind of this domain (bed, crop, rule) nor a kind of value (date, number, text). Correct it, or add the kind to `kinds:`. [line 6]
+    - "{Bed} is  dug over" has a slot for "Bed", which is not a kind of this domain (bed, crop, rule) nor a kind of value (date, number, text). Correct it, or add the kind to `kinds:`. [line 8]
     - "{Bed} is  dug over" reads the same as the sentence on line 4, so a plan could not say which is meant. Reword one of them. [line 8]
     - "{Bed} is  dug over" and its denial "{bed} is fallow" do not have the same slots in the same order, so the denial would not be about the same things. [line 8]
     - "{crop} is sown in {bed}" and its denial "{bed} has no {crop}" do not have the same slots in the same order, so the denial would not be about the same things. [line 10]
-    - "{bed} is mulched" can be stated but not denied. Add under it `not so:` with the sentence that says it is false; a plan needs it to record that the fact was found not to hold. [line 14]
+    - "{bed} is mulched" can be stated but not denied. Add under it `not so:` with the sentence that says it is false; a plan needs it to record that the fact was found not to hold. (A fact with `at most one` of a value needs none: another value denies it.) [line 14]
   
-  Suggestions (5)
+  Suggestions (6)
     - "{bed} is dug over" has no `about:`. A line on what it means helps whoever chooses between facts. [line 4]
     - "{plot} is dug over" has no `about:`. A line on what it means helps whoever chooses between facts. [line 6]
     - "{Bed} is  dug over" has no `about:`. A line on what it means helps whoever chooses between facts. [line 8]
     - "{crop} is sown in {bed}" has no `about:`. A line on what it means helps whoever chooses between facts. [line 10]
     - "{crop} {bed} are paired" has no `about:`. A line on what it means helps whoever chooses between facts. [line 12]
+    - "{bed} is mulched" has no `about:`. A line on what it means helps whoever chooses between facts. [line 14]
   
   Not sound: 9 problems to fix.
   [1]
@@ -181,9 +182,9 @@ A plan about a domain that is not sound, or not there, is not read.
   The domain unread (./unread.domain) could not be read (4 errors).
   
     line 2: I can't read "(beds)" as a kind. Write its name, and its plural in brackets if it is not the name with an s: `person (people)`.
-    line 3: I don't understand "colour: green" at the top of a domain. The top can hold: `domain: NAME`, `about:`, `kinds:`, `facts:`.
+    line 3: I don't understand "colour: green" at the top of a domain. The top can hold: `domain: NAME`, `about:`, `kinds:`, `values:`, `facts:`.
     line 5: The braces in "{bed is dug over" do not pair up. A slot is a kind in braces: `{traveller} has a valid passport`.
-    line 8: I don't understand "denied: {bed} is not sown" under a fact. A fact can have `about: what it means` and `not so: the sentence that denies it`. A new fact starts at the same indent as the fact above.
+    line 8: I don't understand "denied: {bed} is not sown" under a fact. A fact can have `about: what it means`, `not so: the sentence that denies it`, `at most one {SLOT}` and `called: a name for its value`. A new fact starts at the same indent as the fact above.
   [2]
   $ printf 'plan X\ndomain: orchard\ngoal Y\n' > z.plan
   $ vivace check z.plan

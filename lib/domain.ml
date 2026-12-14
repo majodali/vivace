@@ -11,6 +11,7 @@ type 'f form = {
       (** what the fact means, for someone choosing between facts *)
   make : string list -> 'f;
   args : 'f -> string list option;
+  shown : bool;  (** listed when the domain is described *)
 }
 (** One form of fact, with the phrase that states it and the phrase that denies
     it. [make] and [args] convert between the fact and the names that fill the
@@ -24,6 +25,38 @@ module type S = sig
   type fact
 
   val forms : fact form list
+
+  val words : string -> string list option
+  (** The words of a kind of value that is one of a list. *)
+
+  val scan : string -> (string -> int -> int option) option
+  (** How a kind of value is read where it stands in a text: the position
+      after it. [None] for a kind that is not a value read this way. *)
+
+  val written : string -> string option
+  (** How a kind of value is written, for a message. *)
+
+  val rivals : fact -> fact -> bool
+  (** Two facts of which at most one can be true. *)
+
+  val derived : fact -> bool
+  (** A fact whose truth follows from other facts where those are known. *)
+
+  val derive : fact list -> fact -> bool option
+  (** The truth of a derived fact, given the facts that are true. *)
+
+  val grounds : fact list -> fact -> fact list
+  (** The true facts a derived fact was worked out from. *)
+
+  val missing : fact list -> fact -> string list
+  (** What is not known, that a derived fact needs in order to be settled. *)
+
+  val settled_by : fact -> fact list
+  (** The facts that, once true, settle a derived fact one way or the other:
+      that each value it reads is known. *)
+
+  val extra : unit -> string
+  (** What to add when the domain is described. *)
 end
 
 type thing = { kind : string; name : string }
@@ -65,16 +98,21 @@ module Tools (D : S) = struct
     |> Option.value ~default:[]
 
   let names things k =
-    List.filter_map (fun t -> if t.kind = k then Some t.name else None) things
+    match D.words k with
+    | Some ws -> ws
+    | None ->
+        List.filter_map
+          (fun t -> if t.kind = k then Some t.name else None)
+          things
 
   let parse (things : thing list) text : (literal, string) result =
     let strict =
       List.find_map
         (fun (form, yes, no) ->
-          match Phrase.match_strict yes ~names:(names things) text with
+          match Phrase.match_strict ~scan:D.scan yes ~names:(names things) text with
           | Some args -> Some (form.make args, true)
           | None -> (
-              match Phrase.match_strict no ~names:(names things) text with
+              match Phrase.match_strict ~scan:D.scan no ~names:(names things) text with
               | Some args -> Some (form.make args, false)
               | None -> None))
         compiled
@@ -92,21 +130,23 @@ module Tools (D : S) = struct
         in
         match loose with
         | Some slots ->
-            let bad =
-              List.find
-                (fun (k, written) ->
-                  not
-                    (List.exists
-                       (fun n ->
-                         String.lowercase_ascii n
-                         = String.lowercase_ascii written)
-                       (names things k)))
-                slots
+            let fits (k, written) =
+              match D.scan k with
+              | Some scanner -> scanner written 0 = Some (String.length written)
+              | None ->
+                  List.exists
+                    (fun n ->
+                      String.lowercase_ascii n = String.lowercase_ascii written)
+                    (names things k)
             in
+            let bad = List.find (fun s -> not (fits s)) slots in
             let k, written = bad in
             let declared = names things k in
             Error
-              (if declared = [] then
+              (if D.written k <> None then
+                 Printf.sprintf "%s is not a %s. %s" (quoted written) k
+                   (Option.get (D.written k))
+               else if declared = [] then
                  Printf.sprintf
                    "%s is used as a %s, but this plan declares no %s. Add a \
                     line such as `%s: %s` near the top of the plan."
@@ -146,7 +186,10 @@ module Tools (D : S) = struct
                 (List.filter (fun w -> List.mem w said) (Phrase.words t))
             in
             let ranked =
-              List.concat_map (fun (_, yes, no) -> [ yes; no ]) compiled
+              List.concat_map
+                (fun ((form : D.fact form), yes, no) ->
+                  if form.shown then [ yes; no ] else [])
+                compiled
               |> List.map (fun t -> (score t, Phrase.to_string t))
               |> List.filter (fun (s, _) -> s > 0)
               |> List.stable_sort (fun (a, _) (b, _) -> compare b a)
@@ -172,9 +215,11 @@ module Tools (D : S) = struct
     Printf.bprintf b "\nFacts, and how each is denied\n";
     List.iter
       (fun ((form : D.fact form), yes, no) ->
-        Printf.bprintf b "  %s\n" (Phrase.to_string yes);
-        if form.about <> "" then Printf.bprintf b "      %s\n" form.about;
-        Printf.bprintf b "      not so: %s\n" (Phrase.to_string no))
+        if form.shown then (
+          Printf.bprintf b "  %s\n" (Phrase.to_string yes);
+          if form.about <> "" then Printf.bprintf b "      %s\n" form.about;
+          Printf.bprintf b "      not so: %s\n" (Phrase.to_string no)))
       compiled;
+    Buffer.add_string b (D.extra ());
     Buffer.contents b
 end

@@ -53,8 +53,14 @@ let round_trip (module D : Domain.S) () =
         Domain.{ kind = k.singular; name = "Some " ^ k.singular })
       D.kinds
   in
+  let plain phrase =
+    List.for_all
+      (fun k -> List.exists (fun (x : Domain.kind) -> x.singular = k) D.kinds)
+      (Phrase.slots (Phrase.of_string phrase))
+  in
   List.iter
     (fun (form : D.fact Domain.form) ->
+      if form.shown && plain form.yes then
       List.iter
         (fun phrase ->
           let slots = Phrase.slots (Phrase.of_string phrase) in

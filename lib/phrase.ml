@@ -46,7 +46,8 @@ let has_at ~lower ~at piece =
 
 (** Match a text against a template, each slot taking one of the names declared
     for its kind. Returns the names as declared. *)
-let match_strict (t : t) ~(names : string -> string list) text =
+let match_strict ?(scan = fun _ -> None) (t : t)
+    ~(names : string -> string list) text =
   let s = normalise text in
   let lower = String.lowercase_ascii s in
   let len = String.length s in
@@ -55,18 +56,25 @@ let match_strict (t : t) ~(names : string -> string list) text =
     | [] -> if at = len then Some (List.rev acc) else None
     | Text p :: rest ->
         if has_at ~lower ~at p then go rest (at + String.length p) acc else None
-    | Slot k :: rest ->
-        let candidates =
-          List.sort
-            (fun a b -> compare (String.length b) (String.length a))
-            (names k)
-        in
-        List.find_map
-          (fun name ->
-            if has_at ~lower ~at name then
-              go rest (at + String.length name) (name :: acc)
-            else None)
-          candidates
+    | Slot k :: rest -> (
+        match scan k with
+        | Some (scanner : string -> int -> int option) -> (
+            (* A value, read where it stands. *)
+            match scanner s at with
+            | Some stop -> go rest stop (String.sub s at (stop - at) :: acc)
+            | None -> None)
+        | None ->
+            let candidates =
+              List.sort
+                (fun a b -> compare (String.length b) (String.length a))
+                (names k)
+            in
+            List.find_map
+              (fun name ->
+                if has_at ~lower ~at name then
+                  go rest (at + String.length name) (name :: acc)
+                else None)
+              candidates)
   in
   go t 0 []
 
