@@ -31,6 +31,7 @@ listed here until a model replaces it.
 | H1 | Each domain's facts are an OCaml type, and each form of fact is written out again as two phrases, a constructor and a destructor (`lib/trip.ml`, `lib/website.ml`). The two domains differ only in this data | The kinds of thing; each form of fact with its slots and their kinds; the phrase that states it and the phrase that denies it |
 | H2 | A plan's notation is read by hand-written code that knows each key and where it may appear, and repeats that knowledge in its error messages (`lib/pex.ml`, `read`) | The elements of the plan model, which may sit inside which, and the key that writes each |
 | H4 | Where an outcome stands and what each event does are OCaml functions (`lib/pex.ml`, `standing` and `replay`), and the words for each state are strings beside them | The states an element can be in, what moves it between them, and what each kind of event changes |
+| H5 | The rules `strict` and `independent` are keywords whose meaning, scope and messages are OCaml (`lib/pex.ml`, `rules_in_force`, `awaits_check`, `own_work`) | A constraint: what it applies to, what it forbids, how strongly, and what is said when it is broken |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 
 ## Entries
@@ -256,3 +257,24 @@ to be values. This strengthens the case for a first data model
 iteration before P/Ex iteration 5.
 *Consequence for Allegro.* None yet.
 *Status.* Open.
+
+### F15. The first constraints arrived as fixed words
+
+*Found.* Two things the maintainer asked for are constraints on how
+work may be done: wait for the check (`strict`), and do not check your
+own work (`independent`). With no way to state a constraint, each
+became a keyword with its meaning in host code, a scope rule
+(inherited downward, lifted with `not`), and its own messages.
+*Evidence.* D15; `rules_in_force`, `awaits_check` and `own_work` in
+`lib/pex.ml`.
+*Consequence for Vivace.* Every such keyword is a small host-code debt
+of the same shape: who it applies to, what it forbids, what is said
+when it is broken. That shape is what a constraint notation has to
+cover, and these two are its first test cases: "the confirmer of an
+outcome is not the finisher of its way" needs people as things (F3)
+and a relation over events. Scoping by containment with a way to lift
+it worked without comment and is worth keeping.
+*Consequence for Allegro.* A case for the four strengths: `strict` and
+`independent` change a broken rule from advice to a problem, which is
+a strength setting on a rule that otherwise stays the same.
+*Status.* Open; for iteration 5.

@@ -212,3 +212,24 @@ correct ([domains/pex.md §11](domains/pex.md#11-validation-as-built)):
 `check: TEXT` under an outcome; the events `confirmed "OUTCOME"` and
 `rejected "OUTCOME"`; the command `vivace story`. Three questions are
 left open there.
+
+## D15. Validation: the three questions (2026-12-14)
+
+1. **Work may start on a claimed fact** that awaits its check. A plan,
+   and any node of it, can be made *strict*, and then what needs a
+   checked outcome waits for the verdict.
+2. **Whoever finished the work may confirm it**, and it is remarked
+   on. A setting can prevent it. For now this is a setting particular
+   to P/Ex; how constraints are defined in general is a broader topic,
+   and later they may be stated through the logic model.
+3. **`check:` is text for now.** Anything a tool evaluates raises how
+   forgery is prevented, which is for later.
+
+The trial of validation waits for iteration 4.
+
+Built, with notation open to correction: a line `rules:` at the top of
+a plan or inside an outcome, holding `strict`, `independent`, `not
+strict`, `not independent`. A rule on an outcome holds for everything
+inside it. *An interpretation of mine:* under `independent`, the
+person who finished the work cannot settle the check by observing its
+facts either, since that would undo the rule.

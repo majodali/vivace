@@ -55,14 +55,11 @@ model here is a toy (D8).
 
 ## 2. Now
 
-**Waiting on the maintainer:** three questions on validation, each
-with a recommendation
-([domains/pex.md §11](domains/pex.md#11-validation-as-built)): whether
-work may start on an unchecked claim (V1), whether one may confirm
-one's own work (V2), whether `check:` is text or a condition (V3). The
-build follows the recommendations except V2, which waits.
+**Waiting on the maintainer:** nothing blocks. The notation of
+`rules:` (D15) is open to correction.
 
-**In review: P/Ex iteration 3, validation** (approved D14).
+**Built: P/Ex iteration 3, validation** (approved D14; questions ruled
+D15). Its trial runs with iteration 4's.
 
 | Outcome | Validated by | State |
 |---|---|---|
@@ -70,9 +67,10 @@ build follows the recommendations except V2, which waits.
 | The story of an outcome can be asked for (F12) | What was tried for Ben's passport, pinned | Done |
 | An outcome can state how it is validated; a verdict is recorded with its author | A hotel reservation claimed, then confirmed in one history and rejected in another, pinned | Done for ad hoc; formal is observation only (F14) |
 | Every report separates claimed from checked, and lists what nobody has checked | The status, pinned | Done |
-| The notation is usable by someone who did not design it | An agent trial | Not done: proposed to run with iteration 4's, since both change the same reports |
+| A plan or a node can be strict, and can ask for an independent check | Pinned in `test/history.t`: both rules on the plan, on one outcome, lifted, and broken | Done |
+| The notation is usable by someone who did not design it | An agent trial | With iteration 4's (D15) |
 
-**Next, outlined: P/Ex iteration 4, replanning**, shaped by F11.
+**In progress: P/Ex iteration 4, replanning**, shaped by F11.
 
 | Outcome | Validated by |
 |---|---|

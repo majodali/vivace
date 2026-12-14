@@ -25,6 +25,10 @@ module Make (D : Domain.S) = struct
     done_when : literal list option;
     restates : bool;  (** [done when:] only repeats what the name says *)
     check : string option;  (** how someone is to check that it is done *)
+    strict : bool option;
+        (** what needs its facts waits for its check; unsaid, as its parent *)
+    independent : bool option;
+        (** whoever finished its way may not check it; unsaid, as its parent *)
     how : how;
   }
 
@@ -54,6 +58,8 @@ module Make (D : Domain.S) = struct
     title : string;
     things : Domain.thing list;
     known : literal list;
+    strict_plan : bool;  (** the plan's own [rules:] *)
+    independent_plan : bool;
     goals : outcome list;  (** what the plan exists for *)
     support : outcome list;  (** top-level outcomes that serve the goals *)
   }
@@ -89,6 +95,26 @@ module Make (D : Domain.S) = struct
   let read text : (plan, (int * string) list) result =
     let errors = ref [] in
     let err line msg = errors := (line, msg) :: !errors in
+    (* [rules: strict, not independent] *)
+    let rules line rest strict independent =
+      if commas rest = [] then err line "No rule is listed here.";
+      List.iter
+        (fun r ->
+          match lower r with
+          | "strict" -> strict := Some true
+          | "not strict" -> strict := Some false
+          | "independent" -> independent := Some true
+          | "not independent" -> independent := Some false
+          | _ ->
+              err line
+                (Printf.sprintf
+                   "%s is not a rule. The rules are: `strict` (what needs a \
+                    checked outcome waits for its check), `independent` \
+                    (whoever finished the work may not check it), and `not \
+                    strict`, `not independent` to lift one."
+                   (quoted r)))
+        (commas rest)
+    in
     let nodes =
       try Source.parse text
       with Source.Error (line, msg) ->
@@ -147,6 +173,7 @@ module Make (D : Domain.S) = struct
     let rec outcome (n : Source.node) name : outcome =
       if name = "" then err n.line "This outcome has no name.";
       let note = ref None and done_when = ref None and check = ref None in
+      let strict = ref None and independent = ref None in
       let parts = ref [] and ways = ref [] and others = ref false in
       List.iter
         (fun (c : Source.node) ->
@@ -186,12 +213,16 @@ module Make (D : Domain.S) = struct
                         "Say after `check:` what someone should look at to \
                          know the outcome is really done."
                     else check := Some rest
+                | Some ("rules", rest) ->
+                    no_children c;
+                    rules c.line rest strict independent
                 | _ ->
                     err c.line
                       (Printf.sprintf
                          "I don't understand %s inside an outcome. An outcome \
-                          can hold: `done when:`, `check:`, `note:`, `outcome \
-                          NAME`, `by NAME`, `or by NAME`, `or others`."
+                          can hold: `done when:`, `check:`, `rules:`, `note:`, \
+                          `outcome NAME`, `by NAME`, `or by NAME`, `or \
+                          others`."
                          (quoted c.text))))
         n.children;
       let parts = List.rev !parts and ways = List.rev !ways in
@@ -218,6 +249,8 @@ module Make (D : Domain.S) = struct
         done_when;
         restates;
         check = !check;
+        strict = !strict;
+        independent = !independent;
         how =
           (if ways <> [] then Ways (ways, !others)
            else if parts <> [] then Parts parts
@@ -279,6 +312,7 @@ module Make (D : Domain.S) = struct
       }
     in
     let title = ref None and known = ref [] and goals = ref [] in
+    let strict = ref None and independent = ref None in
     let support = ref [] in
     List.iter
       (fun (n : Source.node) ->
@@ -294,13 +328,16 @@ module Make (D : Domain.S) = struct
             match key n.text with
             | Some ("domain", _) -> no_children n
             | Some ("known", rest) -> known := !known @ facts n rest
+            | Some ("rules", rest) ->
+                no_children n;
+                rules n.line rest strict independent
             | Some (k, _) when T.kind_of_plural k <> None -> ()
             | _ ->
                 err n.line
                   (Printf.sprintf
                      "I don't understand %s at the top of a plan. The top can \
-                      hold: `plan NAME`, `domain: %s`, %s, `known:`, `goal \
-                      NAME`, `outcome NAME`."
+                      hold: `plan NAME`, `domain: %s`, %s, `known:`, `rules:`, \
+                      `goal NAME`, `outcome NAME`."
                      (quoted n.text) D.name
                      (String.concat ", "
                         (List.map
@@ -339,7 +376,16 @@ module Make (D : Domain.S) = struct
     List.iter names (goals @ support);
     if !errors <> [] then Error (List.sort compare !errors)
     else
-      Ok { title = Option.get !title; things; known = !known; goals; support }
+      Ok
+        {
+          title = Option.get !title;
+          things;
+          known = !known;
+          strict_plan = !strict = Some true;
+          independent_plan = !independent = Some true;
+          goals;
+          support;
+        }
 
   (* ---- Checking --------------------------------------------------- *)
 
@@ -733,6 +779,18 @@ module Make (D : Domain.S) = struct
                 reached. Add `check:` with what to look at. [line %d]"
                (quoted o.name) o.line))
       p.goals;
+    List.iter
+      (fun ((o : outcome), _) ->
+        if
+          o.strict = Some true && o.check = None && o.how <> Unplanned
+          && match o.how with Parts _ -> false | _ -> true
+        then
+          add Problem
+            (Printf.sprintf
+               "%s is `strict`, so what needs it waits for its check, but it \
+                does not say how it is checked. Add `check:`. [line %d]"
+               (quoted o.name) o.line))
+      entries;
     List.iter
       (fun ((o : outcome), _) ->
         if o.restates then
@@ -1243,6 +1301,7 @@ module Make (D : Domain.S) = struct
     ruled : ((string * string) * (string * string * string option)) list;
         (** ways ruled out: by whom, when, and the remark made *)
     broken : string list;  (** events that broke the plan's rules *)
+    remarks : string list;  (** events worth a second look; nothing broken *)
     as_of : string option;  (** the date of the last event taken in *)
     asked : string option;  (** the date the state was asked for, if any *)
     left_out : int;  (** events later than the date asked for *)
@@ -1256,6 +1315,7 @@ module Make (D : Domain.S) = struct
       log = [];
       ruled = [];
       broken = [];
+      remarks = [];
       as_of = None;
       asked = None;
       left_out = 0;
@@ -1265,6 +1325,65 @@ module Make (D : Domain.S) = struct
     match List.assoc_opt f st.facts with
     | Some (v, _) -> v = pos
     | None -> false
+
+  (** Every outcome with the rules in force for it: strict, independent. A rule
+      said on an outcome holds for everything inside it. *)
+  let rules_in_force (p : plan) : (outcome * bool * bool) list =
+    let rec go strict independent (o : outcome) =
+      let strict = Option.value o.strict ~default:strict
+      and independent = Option.value o.independent ~default:independent in
+      (o, strict, independent)
+      ::
+      (match o.how with
+      | Unplanned -> []
+      | Parts ps -> List.concat_map (go strict independent) ps
+      | Ways (ws, _) ->
+          List.concat_map
+            (fun w ->
+              List.concat_map (go strict independent)
+                (match w.detail with Outline -> [] | Detailed d -> d.steps))
+            ws)
+    in
+    List.concat_map (go p.strict_plan p.independent_plan) (p.goals @ p.support)
+
+  let makes (o : outcome) f =
+    List.exists (fun (g, _) -> g = f) (Option.value o.done_when ~default:[])
+
+  (** A fact that is only claimed, made by a strict outcome that has a check:
+      what needs it waits for the verdict. *)
+  let awaits_check st f =
+    (match List.assoc_opt f st.facts with
+      | Some (_, Claimed _) -> true
+      | _ -> false)
+    && List.exists
+         (fun ((o : outcome), strict, _) ->
+           strict && o.check <> None && makes o f)
+         (rules_in_force st.plan)
+
+  (** Whether a need is met: the fact holds, and is not waiting for a check. *)
+  let met st ((f, _) as l) = holds_in st l && not (awaits_check st f)
+
+  let need st ((f, _) as l) =
+    quoted (T.show l)
+    ^
+    if holds_in st l && awaits_check st f then
+      " (claimed, and strict: it waits for its check)"
+    else ""
+
+  (** Whether [who] finished the work behind a claimed fact that an independent
+      outcome makes. *)
+  let own_work st who f =
+    (match List.assoc_opt f st.facts with
+      | Some (_, Claimed (by, _, _)) -> by = who
+      | _ -> false)
+    && List.exists
+         (fun ((o : outcome), _, independent) -> independent && makes o f)
+         (rules_in_force st.plan)
+
+  let claimed_by st who f =
+    match List.assoc_opt f st.facts with
+    | Some (_, Claimed (by, _, _)) -> by = who
+    | _ -> false
 
   let attempts_of st key =
     Option.value (List.assoc_opt key st.attempts) ~default:[]
@@ -1492,9 +1611,7 @@ module Make (D : Domain.S) = struct
                         }
                   in
                   let missing =
-                    List.filter
-                      (fun l -> not (holds_in st l))
-                      (outer @ needs_of w)
+                    List.filter (fun l -> not (met st l)) (outer @ needs_of w)
                   in
                   let st =
                     if missing = [] then st
@@ -1505,8 +1622,7 @@ module Make (D : Domain.S) = struct
                           Printf.sprintf
                             "%s: %s started %s before what it needs held: %s."
                             e.date e.who (quoted w.wname)
-                            (String.concat ", "
-                               (List.map (fun l -> quoted (T.show l)) missing))
+                            (String.concat ", " (List.map (need st) missing))
                           :: st.broken;
                       }
                   in
@@ -1557,28 +1673,75 @@ module Make (D : Domain.S) = struct
                    (quoted name));
               st
           | Some ({ done_when = Some ls; _ } as o) ->
-              {
-                st with
-                facts =
-                  List.fold_left
-                    (fun facts (f, v) ->
-                      List.remove_assoc f facts
-                      @ [
-                          (match verdict with
-                          | Confirmed _ ->
-                              (f, (v, Checked (e.who, e.date, o.name)))
-                          | _ -> (f, (not v, Refuted (e.who, e.date, o.name))));
-                        ])
-                    st.facts ls;
-              })
+              let confirming =
+                match verdict with Confirmed _ -> true | _ -> false
+              in
+              let own =
+                confirming
+                && List.exists (fun (f, _) -> claimed_by st e.who f) ls
+              in
+              let barred =
+                confirming && List.exists (fun (f, _) -> own_work st e.who f) ls
+              in
+              if barred then
+                {
+                  st with
+                  broken =
+                    Printf.sprintf
+                      "%s: %s confirmed %s, having finished the work. The \
+                       plan's rule `independent` asks for someone else, so it \
+                       is still to be checked."
+                      e.date e.who (quoted o.name)
+                    :: st.broken;
+                }
+              else
+                {
+                  st with
+                  remarks =
+                    (if own then
+                       Printf.sprintf
+                         "%s: %s confirmed %s, having finished the work. \
+                          Nothing forbids it; a check by someone else is worth \
+                          more."
+                         e.date e.who (quoted o.name)
+                       :: st.remarks
+                     else st.remarks);
+                  facts =
+                    List.fold_left
+                      (fun facts (f, v) ->
+                        List.remove_assoc f facts
+                        @ [
+                            (if confirming then
+                               (f, (v, Checked (e.who, e.date, o.name)))
+                             else (f, (not v, Refuted (e.who, e.date, o.name))));
+                          ])
+                      st.facts ls;
+                })
       | Observed ls ->
           {
             st with
             facts =
               List.fold_left
                 (fun facts (f, v) ->
-                  List.remove_assoc f facts @ [ (f, (v, Seen (e.who, e.date))) ])
+                  if holds_in st (f, v) && own_work st e.who f then facts
+                  else
+                    List.remove_assoc f facts
+                    @ [ (f, (v, Seen (e.who, e.date))) ])
                 st.facts ls;
+            broken =
+              List.filter_map
+                (fun (f, v) ->
+                  if holds_in st (f, v) && own_work st e.who f then
+                    Some
+                      (Printf.sprintf
+                         "%s: %s observed %s, having finished the work that \
+                          claims it. The plan's rule `independent` asks for \
+                          someone else, so it is still only claimed."
+                         e.date e.who
+                         (quoted (T.show (f, v))))
+                  else None)
+                ls
+              @ st.broken;
           }
       | Chose r -> (
           match resolve st e.eline r with
@@ -1611,7 +1774,13 @@ module Make (D : Domain.S) = struct
     if !errors <> [] then Error (List.sort compare !errors)
     else
       match as_of with
-      | None -> Ok { st with broken = List.rev st.broken }
+      | None ->
+          Ok
+            {
+              st with
+              broken = List.rev st.broken;
+              remarks = List.rev st.remarks;
+            }
       | Some d ->
           let before, after = List.partition (fun e -> e.date <= d) h.events in
           let st = List.fold_left step (initial p) before in
@@ -1619,6 +1788,7 @@ module Make (D : Domain.S) = struct
             {
               st with
               broken = List.rev st.broken;
+              remarks = List.rev st.remarks;
               asked = Some d;
               left_out = List.length after;
             }
@@ -1748,7 +1918,7 @@ module Make (D : Domain.S) = struct
           in
           let key = (o.name, w.wname) in
           let missing =
-            List.filter (fun l -> not (holds_in st l)) (outer @ needs_of w)
+            List.filter (fun l -> not (met st l)) (outer @ needs_of w)
           in
           match (attempts_of st key, closed st o w) with
           | { ended = None; began; starter } :: _, _ ->
@@ -1828,14 +1998,14 @@ module Make (D : Domain.S) = struct
                     (children_standing (outer @ needs_of w) steps)
                 with
                 | Not_started when missing <> [] ->
-                    Waiting (waiting_for w missing)
+                    Waiting (waiting_for st w missing)
                 | Done ->
                     Under_way
                       (Printf.sprintf
                          "the steps of %s are done; it is not yet finished"
                          (quoted w.wname))
                 | s -> s
-              else if missing <> [] then Waiting (waiting_for w missing)
+              else if missing <> [] then Waiting (waiting_for st w missing)
               else
                 Ready
                   (Printf.sprintf "%s can start%s" (quoted w.wname)
@@ -1843,9 +2013,9 @@ module Make (D : Domain.S) = struct
                         " (it is only outlined, so what it needs is not known)"
                       else "")))
 
-  and waiting_for w missing =
+  and waiting_for st w missing =
     Printf.sprintf "%s needs %s" (quoted w.wname)
-      (String.concat ", " (List.map (fun l -> quoted (T.show l)) missing))
+      (String.concat ", " (List.map (need st) missing))
 
   and nth n =
     match n with 2 -> "second" | 3 -> "third" | n -> string_of_int n ^ "th"
@@ -2066,6 +2236,9 @@ module Make (D : Domain.S) = struct
       Printf.bprintf b "\nProblems in what happened (%d)\n"
         (List.length st.broken);
       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.broken);
+    if st.remarks <> [] then (
+      Printf.bprintf b "\nRemarks (%d)\n" (List.length st.remarks);
+      List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.remarks);
     Buffer.contents b
 
   let next (st : state) : string =

@@ -88,7 +88,8 @@ let runner (module D : Domain.S) : (module RUNNER) =
                       items =
                         List.map (fun m -> (Pex.Problem, m)) st.broken
                         @ List.map (fun m -> (Pex.Open, m)) (P.decisions st)
-                        @ r.items;
+                        @ r.items
+                        @ List.map (fun m -> (Pex.Suggestion, m)) st.remarks;
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)

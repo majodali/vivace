@@ -677,3 +677,99 @@ A goal that does not say how it is checked draws advice, no more.
     - The goal "Both arrive in Tokyo" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 13]
   
   Sound and complete: every goal has a way, and every need is met.
+
+Rules. Under `strict`, what needs a checked outcome waits for the
+verdict; a claim is not enough. The rule can stand on the plan or on
+one outcome, and holds for everything inside.
+
+  $ cat > claim.history <<END
+  > history of Two weeks in Tokyo
+  > plan: strict.plan
+  > 
+  > 2027-01-08 Ana: observed: the dates are agreed, Flight out is paid for, Ana has packed, Ben has packed, Ben has a valid passport
+  > 2027-01-11 Ana: started "Reserve with free cancellation"
+  > 2027-01-12 Ana: finished "Reserve with free cancellation"
+  > END
+  $ sed 's/^domain: trip/&\nrules: strict/' tokyo.plan > strict.plan
+  $ vivace status claim.history | grep -A1 "Both arrive"
+    waiting     Both arrive in Tokyo
+                  "Fly and take the train" needs "Hotel in Shinjuku is reserved" (claimed, and strict: it waits for its check)
+  $ sed 's/^    check: the confirmation.*/&\n    rules: strict/' tokyo.plan > strict.plan
+  $ vivace status claim.history | grep -A1 "Both arrive"
+    waiting     Both arrive in Tokyo
+                  "Fly and take the train" needs "Hotel in Shinjuku is reserved" (claimed, and strict: it waits for its check)
+  $ cp tokyo.plan strict.plan
+  $ vivace status claim.history | grep -A1 "Both arrive"
+    ready       Both arrive in Tokyo
+                  "Fly and take the train" can start
+
+Starting on the claim all the same is kept, and reported.
+
+  $ sed 's/^domain: trip/&\nrules: strict/' tokyo.plan > strict.plan
+  $ cp claim.history early-strict.history
+  $ cat >> early-strict.history <<END
+  > 2027-04-03 Ana: started "Fly and take the train"
+  > END
+  $ vivace status early-strict.history | sed -n '/^Problems/,$p'
+  Problems in what happened (1)
+    - 2027-04-03: Ana started "Fly and take the train" before what it needs held: "Hotel in Shinjuku is reserved" (claimed, and strict: it waits for its check).
+
+Whoever finished the work may confirm it, and it is remarked on.
+
+  $ cp claim.history own.history
+  $ cat >> own.history <<END
+  > 2027-01-13 Ana: confirmed "Somewhere to stay"
+  > END
+  $ vivace status own.history | grep -A1 "Somewhere to stay" | head -2
+    done          Somewhere to stay
+                    checked: Ana confirmed "Somewhere to stay", 2027-01-13
+  $ vivace status own.history | sed -n '/^Remarks/,$p'
+  Remarks (1)
+    - 2027-01-13: Ana confirmed "Somewhere to stay", having finished the work. Nothing forbids it; a check by someone else is worth more.
+  $ vivace check own.history | sed -n '/^Suggestions/,/^$/p'
+  Suggestions (1)
+    - 2027-01-13: Ana confirmed "Somewhere to stay", having finished the work. Nothing forbids it; a check by someone else is worth more.
+  
+
+Under `independent` they may not: it is reported, and the outcome is
+still to be checked, by a verdict or by an observation of their own.
+
+  $ sed 's/^domain: trip/&\nrules: strict, independent/' tokyo.plan > strict.plan
+  $ cat >> own.history <<END
+  > 2027-01-14 Ana: observed: Hotel in Shinjuku is reserved
+  > END
+  $ vivace status own.history | grep -A1 "Somewhere to stay" | head -2
+    to check      Somewhere to stay
+                    Claimed, and not yet checked. To check: the confirmation names both travellers and the agreed dates
+  $ vivace status own.history | sed -n '/^Problems/,$p'
+  Problems in what happened (2)
+    - 2027-01-13: Ana confirmed "Somewhere to stay", having finished the work. The plan's rule `independent` asks for someone else, so it is still to be checked.
+    - 2027-01-14: Ana observed "Hotel in Shinjuku is reserved", having finished the work that claims it. The plan's rule `independent` asks for someone else, so it is still only claimed.
+  $ cat >> own.history <<END
+  > 2027-01-15 Ben: confirmed "Somewhere to stay"
+  > END
+  $ vivace status own.history | grep -A1 "Somewhere to stay" | head -2
+    done          Somewhere to stay
+                    checked: Ben confirmed "Somewhere to stay", 2027-01-15
+
+A rule can be lifted for one outcome.
+
+  $ sed 's/^    check: the confirmation.*/&\n    rules: not independent, not strict/' strict.plan > lifted.plan
+  $ sed 's/strict.plan/lifted.plan/; $d' own.history > lifted.history
+  $ vivace status lifted.history | grep -A1 "Somewhere to stay" | head -2
+    done          Somewhere to stay
+                    observed by Ana, 2027-01-14
+
+Rules that cannot be read, and a strict outcome with nothing to check.
+
+  $ sed 's/^domain: trip/&\nrules: strict, careful/' tokyo.plan > bad-rules.plan
+  $ vivace check bad-rules.plan
+  The plan could not be read (1 error).
+  
+    line 3: "careful" is not a rule. The rules are: `strict` (what needs a checked outcome waits for its check), `independent` (whoever finished the work may not check it), and `not strict`, `not independent` to lift one.
+  [2]
+  $ sed 's/^      done when: the dates are agreed$/&\n      rules: strict/' tokyo.plan > nocheck.plan
+  $ vivace check nocheck.plan | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - "Dates fixed" is `strict`, so what needs it waits for its check, but it does not say how it is checked. Add `check:`. [line 26]
+  

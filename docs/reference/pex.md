@@ -49,6 +49,7 @@ comment. A trailing colon after a name is allowed.
 | `domain: NAME` | The domain the plan is about. Required. `vivace domains` lists them |
 | `pages: Home, Menu` | The things of one kind that this plan is about. The kinds come from the domain |
 | `known:` | Facts that are already true, or already false, before anything is done |
+| `rules: strict` | Rules for the whole plan. See "Rules" |
 | `goal NAME` | What the plan exists for. At least one, and usually only one |
 | `outcome NAME` | An outcome that serves the goals without being part of one of them |
 
@@ -131,6 +132,22 @@ finished, until someone records `confirmed` or `rejected` in the
 history, or observes its facts. Without `check:`, it is done on the
 claim, and reports list its facts as checked by nobody. Give every
 goal a `check:`.
+
+## Rules
+
+By default, work may start on a claim, and whoever finished some work
+may also confirm it. A line `rules:` changes that, for the whole plan
+when it stands at the top, or for one outcome and everything inside it.
+
+| Rule | Meaning |
+|---|---|
+| `strict` | What needs an outcome that has a `check:` waits until it is confirmed or its facts observed |
+| `independent` | Whoever finished the work may not be the one who checks it |
+| `not strict`, `not independent` | Lifts the rule for this outcome and what is inside it |
+
+```
+rules: strict, independent
+```
 
 ## Ways
 

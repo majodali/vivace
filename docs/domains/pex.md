@@ -198,7 +198,7 @@ built: `vivace log`, since the history file is the log; and the plan
 document as events, which moves to iteration 4, where a change to a
 plan first has to be an event.
 
-**Iteration 3. Validation.** *(built; three questions open in §11)*
+**Iteration 3. Validation.** *(built; its trial runs with iteration 4)*
 Formal and ad hoc validations; observed facts; the difference between
 claimed and achieved shown in every report. With two repairs from the
 second trial: every command reads one state (F13), and the story of an
@@ -427,10 +427,37 @@ the decision, `order` places the outcome as "needs a decision",
 for the outcome and everything inside it, in order, with their notes,
 and ends with where it stands now.
 
-Open questions, with a recommendation each:
+The three questions of this section were ruled in D15: work may start
+on a claim unless the outcome is strict; one may confirm one's own
+work unless the outcome is independent; `check:` is text.
 
-| # | Question | Options | Recommended |
-|---|---|---|---|
-| V1 | **May work start on a fact that is claimed and awaits its check?** | (a) Yes, as D12 rules for every claimed fact. (b) No: where the producing outcome has a `check:`, what needs its facts waits for the verdict. (c) The plan says, per need | **(a) now**, as built, with the status showing that a start rested on an unchecked claim once iteration 4 can mark things in doubt. (b) is safer and slower; real work usually proceeds on claims |
-| V2 | **May the person who finished the way confirm it?** | (a) Yes. (b) No: refused. (c) Yes, and remarked on as advice | **(c).** It can have happened, so by D12 it is not refused; a second pair of eyes is good practice, which is what the advice level is for. Built as (a) so far |
-| V3 | **Is `check:` free text, or a condition?** | (a) Text, judged by a person. (b) A condition the tool evaluates. (c) Either | **(a) now, (c) when facts have values.** With true-or-false facts, a condition can say nothing that `done when:` does not |
+**Rules.** A line `rules:` stands at the top of a plan, for all of it,
+or inside an outcome, for it and everything inside it.
+
+```
+plan Two weeks in Tokyo
+domain: trip
+rules: strict, independent
+
+outcome Somewhere to stay
+  check: the confirmation names both travellers and the agreed dates
+  rules: not strict
+```
+
+| Rule | Effect |
+|---|---|
+| `strict` | A fact made by an outcome that has a `check:` does not meet a need while it is only claimed. What needs it waits, and says why. A start made all the same is recorded and reported (D12) |
+| `independent` | A `confirmed` by whoever finished the work is recorded, reported, and does not count: the outcome is still to be checked. Nor can they settle it by observing its facts |
+| `not strict`, `not independent` | Lifts the rule for this outcome and what is inside it |
+
+Without `independent`, a confirmation of one's own work counts and
+draws a remark: in `status` under "Remarks", in `check` as a
+suggestion. An outcome made `strict` in its own `rules:` with no
+`check:` is a problem, since nothing could ever release what waits on
+it.
+
+These two rules are settings of P/Ex and nothing more general. They
+are the first *constraints on how work may be done* (vision commitment
+6), written as fixed words because there is not yet a way to state a
+constraint. Iteration 5 has to replace fixed words with stated
+constraints, and should be able to restate these two (finding F15).
