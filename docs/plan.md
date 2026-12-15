@@ -60,25 +60,24 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-D26: choice, repeat and any order are built; the domain model comes
-third; the terms are in [terms.md](terms.md).
+D27: how a step ends is built; the terms are settled in
+[terms.md](terms.md); the "data model" document is renamed.
 
-**Waiting on the maintainer:**
+**Waiting on the maintainer:** the system model's third increment, the
+domain model, [domains/system.md §9](domains/system.md#9-increment-3-the-domain-model-proposed).
 
-1. **What follows an ending** (system.md §8, E1), explained with
-   examples on request. Recommended now: every `when` block says
-   `stops` or `continues`, and one that says neither is listed as
-   open.
-2. **Whether an edge joins two nodes or any number**, in the modeling
-   system's default formalism. The fact notation built has forms with
-   one, two and more slots.
-3. **Where "not known" lives**: in the modeling system, or in each
-   metamodel that needs it.
-4. **Renaming**: `docs/domains/data.md` to describe a notation of the
-   modeling system; a new, narrower data model domain begun when the
-   system model needs data components.
+1. **How the things of an activity are named** (M1). Recommended:
+   `about: a stay, a place`, then "the stay".
+2. **Where the formal part of a step goes** (M2). Recommended: a
+   `carries:` line beneath the step.
+3. **How far the first check goes** (M3). Recommended: each achieved
+   fact is carried to something that holds it, on every way through.
 
-Still open from D23: whether `due:` should read `must be done by:`.
+Open to correction without blocking: the default for `when` blocks and
+the words `goes to:` (D27); `gets from`, `sets in` and the words for an
+open place (D25); whether the notation's own word `domain` should
+change. Still open from D23: whether `due:` should read `must be done
+by:`.
 
 ## 3. Done
 
@@ -95,3 +94,4 @@ Still open from D23: whether `due:` should read `must be done by:`.
 | 2026-12-15 | D23 built: days before and after in date comparisons; `should be done by:`. System model iteration 1: a system as a document (`lib/system.ml`), users, components, external systems, activities as steps with `asks` and `tells`; `check` with what is open; `show` for the system, a participant, an activity; three examples; the first trial (both tasks done at the first attempt; eight faults, seven fixed). Not tried: the mapping to plans; error messages on a reader. D23, D24; findings F26 to F28; debt H8 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D25 built: `calls`, `gets from`, `sets in`, `updates`; any place `unknown` or `to be decided` with a note; a fourth example, Lockers, as one long workflow with a declared timer. Recorded and not built: the domain model behind a system; incremental development as a facet of any model. D25; findings F29, F30 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D26 built: `WHO chooses:`, `WHO repeats until WORDS:`, `in any order:`; a participant who acts in a way of a choice without being told is pointed out. Terms recorded. Not built: how a step ends | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | D27 built: `ends:`, `when WAY:` blocks ending `stops`, `continues` or `goes to: ACTIVITY`; where an activity can finish; the check of who knows a branch extended to endings. `docs/domains/data.md` renamed `metamodel.md`. Recorded: gaps belong in a facet metamodel (debt H9) | the branch `claude/dreamy-cerf-apf9g4` |

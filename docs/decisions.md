@@ -264,7 +264,7 @@ The maintainer: "I agree with both recommendations".
 
 ## D18. The data model domain: sentences, the document first, domains by name
 
-2026-12-14. On the outline [domains/data.md](domains/data.md).
+2026-12-14. On the outline [domains/metamodel.md](domains/metamodel.md).
 
 1. Facts are sentences; a grouped shorthand may come later if wide
    things prove tedious.
@@ -302,7 +302,7 @@ The maintainer: "All asks approved as recommended."
 
 ## D20. The notation of values
 
-2026-12-14. On [domains/data.md §8](domains/data.md#8-iteration-2-the-notation-proposed).
+2026-12-14. On [domains/metamodel.md §8](domains/metamodel.md#8-iteration-2-the-notation-proposed).
 
 1. A comparison is written with a named value: the domain names a
    fact's one value with `called:`, and a plan writes `NAME is known`
@@ -463,3 +463,42 @@ brackets or after a colon.
 The maintainer: "2. & 3. I agree with your recommendations." The
 definitions are quoted in terms.md. The maintainer added: "I wanted
 these prototypes to stay on the concrete side of things."
+
+## D27. How a step ends; edges, gaps and facets; the rename
+
+2026-12-15.
+
+**What follows an ending** (system.md §8, E1). "The goal is good
+ergonomics for any use case, and activity choices aren't just for
+failure handling."
+
+1. For failure handling, every `when` block says whether the activity
+   stops or continues (option D).
+2. For plain choices and conditionals, every ending has its own block
+   (option B); "the nesting is then a visual feature that aids
+   comprehension".
+3. A block may forward to another activity, so that exception handling
+   can be defined apart; so may a nested clause.
+4. To tell the two apart: `continue` is the default "if multiple
+   `when`s are present (or if no `ends:` is present, not sure which)",
+   and saying it is required "when only one is present". "We may
+   change these defaults later."
+
+**As built, open to correction.** Going on is the default only where
+a step has two or more `when` blocks and no `ends:` line; otherwise
+each block must say, and one that does not is listed as open. Both of
+the maintainer's conditions are required together because with
+"multiple `when`s" alone, a step with `ends: paid, declined, no
+answer` and two failure blocks would go on to reserve an unpaid stay
+in silence. Forwarding is written `goes to: ACTIVITY`, as the last
+line of a `when` block or of a way of a choice, and ends this
+activity there.
+
+**The modeling system** (see [terms.md](terms.md)).
+
+5. An edge can have any number of roles.
+6. "Not yet known" is represented by each metamodel, preferably
+   through a facet metamodel such as Incremental Development, not by
+   placeholder nodes and not in the core metamodel.
+7. The rule of which formalism is used for what is agreed, and the
+   current "data model" is renamed.

@@ -2,7 +2,7 @@ A system is a document: who and what takes part, and what they do
 together (docs/domains/system.md). The three examples check clean.
 
   $ vivace check ../examples/systems/stays.system
-  Stays (a system): 2 users, 2 components, 1 external system, 2 activities
+  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
   
   Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
   $ vivace check ../examples/systems/vivace.system
@@ -124,19 +124,18 @@ What cannot be read is said, with what was expected.
   >     ends: yes, no
   > END
   $ vivace check unread.system
-  The system could not be read (5 errors).
+  The system could not be read (4 errors).
   
     line 3: Participants are listed under `users:`, `components:` or `external systems:`.
     line 4: I can't read "colour: blue" here. The top lines of a system are `system NAME`, `about:`, `users:`, `components:`, `external systems:` and `activity NAME`.
     line 6: A step is not written with "sends". Here, probably `tells`: `WHO tells WHOM: WHAT`. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`.
     line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`. Steps may sit under `WHO chooses:` (in named branches), `WHO repeats until WORDS:` or `in any order:`; the other lines of an activity are `started by:`, `goal:` and `about:`.
-    line 9: Nothing belongs under a step yet: how it ends and what is inside it come later.
   [2]
 
 The whole system, one participant, one activity.
 
   $ vivace show ../examples/systems/stays.system
-  Stays (a system): 2 users, 2 components, 1 external system, 2 activities
+  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
     Travellers find and reserve places to stay; hosts offer them.
   
   Users
@@ -153,17 +152,22 @@ The whole system, one participant, one activity.
   Who exchanges with whom
     traveller asks site; tells site
     host tells site
-    site tells host, traveller, ledger; calls card service; gets from ledger; sets in ledger
+    site tells traveller, host, ledger; calls card service; gets from ledger; sets in ledger
     ledger begins no step
     card service begins no step
   
   Activities
-    Reserve a stay: started by traveller, 10 steps
+    Reserve a stay: started by traveller, 11 steps
         goal: the traveller holds a paid reservation for the nights they asked for
+    Tell the traveller to try later: started by site, 1 step
+        goal: the traveller knows nothing was charged or reserved, and can try again
     List a place: started by host, 2 steps
         goal: the host's place can be found on the nights it is free
   $ vivace show ../examples/systems/stays.system site
   site (a component of Stays): where travellers search and reserve, and hosts list places
+  
+  Starts
+    - Tell the traveller to try later, wanting: the traveller knows nothing was charged or reserved, and can try again
   
   Is asked
     - by traveller: which places are free on my dates  [Reserve a stay, step 1]
@@ -171,13 +175,15 @@ The whole system, one participant, one activity.
   Is told
     - by traveller: the place I want  [Reserve a stay, step 3]
     - by traveller: I will pay now, with this card  [Reserve a stay, step 4]
-    - by traveller: I will pay when I arrive  [Reserve a stay, step 6]
+    - by traveller: I will pay when I arrive  [Reserve a stay, step 7]
     - by host: the place, its price and the nights it is free  [List a place, step 1]
   
   Tells
-    - host: the traveller will pay on arrival  [Reserve a stay, step 7]
-    - host: a stay was reserved  [Reserve a stay, step 9]
-    - traveller: the reservation is confirmed  [Reserve a stay, step 10]
+    - traveller: the payment failed  [Reserve a stay, step 6]
+    - host: the traveller will pay on arrival  [Reserve a stay, step 8]
+    - host: a stay was reserved  [Reserve a stay, step 10]
+    - traveller: the reservation is confirmed  [Reserve a stay, step 11]
+    - traveller: the card service did not answer; nothing was charged  [Tell the traveller to try later, step 1]
     - ledger: the place and its free nights  [List a place, step 2]
   
   Calls
@@ -187,7 +193,7 @@ The whole system, one participant, one activity.
     - ledger: the places free on these dates  [Reserve a stay, step 2]
   
   Sets
-    - ledger: the place is reserved for these nights  [Reserve a stay, step 8]
+    - ledger: the place is reserved for these nights  [Reserve a stay, step 9]
   $ vivace show ../examples/systems/stays.system "the card service"
   card service (an external system of Stays): takes card payments
   
@@ -209,13 +215,24 @@ The whole system, one participant, one activity.
       pay now:
         4. traveller tells site: I will pay now, with this card
         5. site calls card service: take the payment
+           ends: paid, declined, no answer
+           when declined:
+             6. site tells traveller: the payment failed
+             stops
+           when no answer:
+             goes to: Tell the traveller to try later
       pay on arrival:
-        6. traveller tells site: I will pay when I arrive
-        7. site tells host: the traveller will pay on arrival
+        7. traveller tells site: I will pay when I arrive
+        8. site tells host: the traveller will pay on arrival
     in any order, or together:
-      8. site sets in ledger: the place is reserved for these nights
-      9. site tells host: a stay was reserved
-    10. site tells traveller: the reservation is confirmed
+      9. site sets in ledger: the place is reserved for these nights
+      10. site tells host: a stay was reserved
+    11. site tells traveller: the reservation is confirmed
+  
+  Where it can finish
+    - at its last step
+    - stopped when step 5 ends "declined"
+    - in "Tell the traveller to try later", when step 5 ends "no answer"
   $ vivace show ../examples/systems/vivace.system registry
   registry (a component of Vivace): tells what kind of document a file holds and finds the domain a plan names
   
@@ -244,7 +261,7 @@ The whole system, one participant, one activity.
   
   In this model no step is addressed to it.
   $ vivace show ../examples/systems/stays.system ledgr
-  Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, List a place.
+  Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, Tell the traveller to try later, List a place.
   [2]
 
 Low-level exchanges have verbs of their own, and any place may be
@@ -254,8 +271,8 @@ left `unknown` or `to be decided`, with a note (D25).
   Lockers (a system): 4 users, 4 components, 3 external systems, 3 activities
   
   Still open (2)
-    - To be decided: who begins the step: the locker bank or the back office. [line 36]
-    - To be decided: the goal of "Chase uncollected parcels": reminded after three days; collected after seven, by whom? [line 44]
+    - To be decided: who begins the step: the locker bank or the back office. [line 40]
+    - To be decided: the goal of "Chase uncollected parcels": reminded after three days; collected after seven, by whom? [line 51]
   
   Sound so far: 2 things are still open.
   $ vivace show ../examples/systems/lockers.system
@@ -281,10 +298,10 @@ left `unknown` or `to be decided`, with a note (D25).
   
   Who exchanges with whom
     sender tells dispatch system
-    courier asks locker bank
+    courier asks locker bank; tells dispatch system
     recipient asks locker bank
     support staff asks back office
-    locker bank asks back office; tells back office
+    locker bank asks back office; tells back office, recipient
     back office tells depot tracking, dispatch system; calls sms gateway; gets from parcel records; sets in parcel records; updates parcel records
     parcel records begins no step
     nightly timer tells back office
@@ -293,7 +310,7 @@ left `unknown` or `to be decided`, with a note (D25).
     depot tracking begins no step
   
   Activities
-    Send a parcel to its recipient: started by sender, 14 steps
+    Send a parcel to its recipient: started by sender, 16 steps
         goal: the recipient has the parcel
     Chase uncollected parcels: started by nightly timer, 4 steps
         goal: to be decided (reminded after three days; collected after seven, by whom?)
@@ -303,14 +320,14 @@ left `unknown` or `to be decided`, with a note (D25).
   parcel records (a component of Lockers): holds every parcel, its compartment and its pickup code
   
   Is read
-    - by back office: the code and compartment of this parcel  [Send a parcel to its recipient, step 11]
+    - by back office: the recipient's number  [Send a parcel to its recipient, step 7]
     - by back office: the parcels left more than three days  [Chase uncollected parcels, step 2]
   
   Is set
-    - by back office: the compartment and a new pickup code  [Send a parcel to its recipient, step 5]
+    - by back office: the compartment and a new pickup code  [Send a parcel to its recipient, step 6]
   
   Is updated
-    - by back office: the parcel is collected  [Send a parcel to its recipient, step 13]
+    - by back office: the parcel is collected  [Send a parcel to its recipient, step 15]
     - by back office: a new code for this parcel  [Reissue a code, step 2]
   
   In this model it begins no step.
@@ -318,32 +335,32 @@ left `unknown` or `to be decided`, with a note (D25).
   back office (a component of Lockers): decides who is told what about each parcel
   
   Is asked
-    - by locker bank: is this code good, and for which compartment  [Send a parcel to its recipient, step 10]
+    - by locker bank: is this code good, and for which compartment  [Send a parcel to its recipient, step 12]
     - by support staff: reissue the code for this parcel  [Reissue a code, step 1]
   
   Is told
     - by locker bank: this parcel is in this compartment  [Send a parcel to its recipient, step 4]
-    - by locker bank: the parcel was collected  [Send a parcel to its recipient, step 12]
+    - by locker bank: the parcel was collected  [Send a parcel to its recipient, step 14]
     - by nightly timer: it is night  [Chase uncollected parcels, step 1]
   
   Tells
-    - depot tracking: the parcel was picked up  [Send a parcel to its recipient, step 14]
+    - depot tracking: the parcel was picked up  [Send a parcel to its recipient, step 16]
     - dispatch system: collect the parcels left more than seven days  [Chase uncollected parcels, step 4]
   
   Calls
-    - sms gateway: text the recipient the pickup code  [Send a parcel to its recipient, step 6]
+    - sms gateway: text the recipient the pickup code  [Send a parcel to its recipient, step 8]
     - sms gateway: text each of those recipients a reminder  [Chase uncollected parcels, step 3]
     - sms gateway: text the recipient the new code  [Reissue a code, step 3]
   
   Gets
-    - parcel records: the code and compartment of this parcel  [Send a parcel to its recipient, step 11]
+    - parcel records: the recipient's number  [Send a parcel to its recipient, step 7]
     - parcel records: the parcels left more than three days  [Chase uncollected parcels, step 2]
   
   Sets
-    - parcel records: the compartment and a new pickup code  [Send a parcel to its recipient, step 5]
+    - parcel records: the compartment and a new pickup code  [Send a parcel to its recipient, step 6]
   
   Updates
-    - parcel records: the parcel is collected  [Send a parcel to its recipient, step 13]
+    - parcel records: the parcel is collected  [Send a parcel to its recipient, step 15]
     - parcel records: a new code for this parcel  [Reissue a code, step 2]
   $ vivace show ../examples/systems/lockers.system "Chase uncollected parcels"
   Chase uncollected parcels (an activity of Lockers)
@@ -443,7 +460,7 @@ without being told of it is pointed out.
     - The choice by "librarian" has 1 way. A choice is between at least two ways. [line 24]
   
   Suggestions (1)
-    - In "Borrow a book", "shelf robot" acts in the way "from the stack" of a choice made by "member", and no step before it there tells "shelf robot" which way was chosen. [line 19]
+    - In "Borrow a book", "shelf robot" begins a step in the way "from the stack" of a choice made by "member", and nothing before it there reaches "shelf robot" to say so. [line 19]
   
   Sound so far: 2 things are still open.
   $ vivace show blocks2.system "Borrow a book"
@@ -467,6 +484,143 @@ without being told of it is pointed out.
     librarian chooses one of:
       only way:
         7. librarian tells member: goodbye
+
+A step may end in more than one way (D27). For a failure, the block
+says whether the activity stops or continues. Where every ending has
+its own block, going on is the plain reading. A block may hand over to
+another activity.
+
+  $ vivace show ../examples/systems/stays.system "Reserve a stay"
+  Reserve a stay (an activity of Stays)
+    started by: traveller
+    goal: the traveller holds a paid reservation for the nights they asked for
+  
+  Steps, in order
+    repeated until a place suits, as traveller decides:
+      1. traveller asks site: which places are free on my dates
+      2. site gets from ledger: the places free on these dates
+    3. traveller tells site: the place I want
+    traveller chooses one of:
+      pay now:
+        4. traveller tells site: I will pay now, with this card
+        5. site calls card service: take the payment
+           ends: paid, declined, no answer
+           when declined:
+             6. site tells traveller: the payment failed
+             stops
+           when no answer:
+             goes to: Tell the traveller to try later
+      pay on arrival:
+        7. traveller tells site: I will pay when I arrive
+        8. site tells host: the traveller will pay on arrival
+    in any order, or together:
+      9. site sets in ledger: the place is reserved for these nights
+      10. site tells host: a stay was reserved
+    11. site tells traveller: the reservation is confirmed
+  
+  Where it can finish
+    - at its last step
+    - stopped when step 5 ends "declined"
+    - in "Tell the traveller to try later", when step 5 ends "no answer"
+  $ vivace show ../examples/systems/lockers.system "Send a parcel to its recipient"
+  Send a parcel to its recipient (an activity of Lockers)
+    started by: sender
+    goal: the recipient has the parcel
+  
+  Steps, in order
+    1. sender tells dispatch system: a parcel and who it is for
+    2. dispatch system tells courier: take this parcel to this locker bank
+    3. courier asks locker bank: a compartment for this scanned parcel
+       ends: one opens, none is free
+       when one opens:
+         4. locker bank tells back office: this parcel is in this compartment
+         continues
+       when none is free:
+         5. courier tells dispatch system: the parcel goes back to the depot
+         stops
+    6. back office sets in parcel records: the compartment and a new pickup code
+    7. back office gets from parcel records: the recipient's number
+    8. back office calls sms gateway: text the recipient the pickup code
+    9. sms gateway tells recipient: your parcel is waiting, and the code
+    10. (to be decided: the locker bank or the back office) tells depot tracking: the parcel was delivered
+    11. recipient asks locker bank: open my compartment, here is my code
+    12. locker bank asks back office: is this code good, and for which compartment
+       ends: good, wrong
+       when wrong:
+         13. locker bank tells recipient: that code is not right
+         stops
+    14. locker bank tells back office: the parcel was collected
+    15. back office updates parcel records: the parcel is collected
+    16. back office tells depot tracking: the parcel was picked up
+  
+  Where it can finish
+    - at its last step
+    - stopped when step 3 ends "none is free"
+    - stopped when step 12 ends "wrong"
+  $ cat > ends.system <<END
+  > system Lending
+  > about: Members borrow and return books.
+  > users:
+  >   member: someone with a card
+  >   librarian: staffs the desk
+  > components:
+  >   catalogue: what the library holds
+  > activity Borrow a book
+  >   started by: member
+  >   goal: the member has the book
+  >   member asks catalogue: is this book in
+  >     ends: in, out, not held
+  >     when out:
+  >       catalogue tells member: it is due back on Friday
+  >     when lost:
+  >       stops
+  >   member asks librarian: lend me this book
+  >     when the card has expired:
+  >       librarian tells member: renew your card first
+  >   librarian updates catalogue: the book is out
+  >     when it works:
+  >       catalogue tells member: a receipt
+  >     when the catalogue is down:
+  >       goes to: Write it in the day book
+  >     when it is slow:
+  >       goes to: unknown (wait, or use the day book?)
+  > END
+  $ vivace check ends.system
+  Lending (a system): 2 users, 1 component, 0 external systems, 1 activity
+  
+  Problems (2)
+    - `when lost:` names an ending that `ends:` does not list (in, out, not held). Did you mean "out"? [line 15]
+    - `goes to: Write it in the day book` names no activity of this system. [line 24]
+  
+  Still open (4)
+    - "member" asks "catalogue" can end "not held", and nothing says what happens then (`when not held:`). [line 11]
+    - When "member" asks "catalogue" ends "out", nothing says whether the activity goes on. End the block with `stops`, `continues` or `goes to: ACTIVITY`. [line 13]
+    - When "member" asks "librarian" ends "the card has expired", nothing says whether the activity goes on. End the block with `stops`, `continues` or `goes to: ACTIVITY`. [line 18]
+    - To be decided: which activity this goes to: wait, or use the day book? [line 26]
+  
+  Not sound: 2 problems to fix.
+  [1]
+  $ cat > misplaced.system <<END
+  > system Lending
+  > users: member
+  > components: catalogue
+  > activity Borrow a book
+  >   member asks catalogue: is this book in
+  >     when out:
+  >       stops
+  >       catalogue tells member: sorry
+  >     because: it is
+  >   in any order:
+  >     member tells catalogue: thanks
+  >     continues
+  > END
+  $ vivace check misplaced.system
+  The system could not be read (3 errors).
+  
+    line 7: "stops" says how a block finishes, so it is the block's last line.
+    line 9: Under a step belong `ends: WAY, WAY`, naming the ways it can end, and `when WAY:` with what happens then.
+    line 10: `stops`, `continues` and `goes to:` end a `when` block or a way of a choice, not this kind of block.
+  [2]
 
 The other commands say what a system can be asked.
 

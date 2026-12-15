@@ -43,12 +43,32 @@ component of the system.
 
 | Built | Called so far | Is |
 |---|---|---|
-| `NAME.domain` documents; `lib/model.ml`; `docs/domains/data.md` §1 to §8 | "the data model", "a domain" | A notation for writing a metamodel: a first, concrete piece of the modeling system. Kinds are node types; a fact form is an edge type whose slots are its roles; a value slot is an attribute; `at most one` limits a role |
+| `NAME.domain` documents; `lib/model.ml`; `docs/domains/metamodel.md` §1 to §8 | "the data model", "a domain" | A notation for writing a metamodel: a first, concrete piece of the modeling system. Kinds are node types; a fact form is an edge type whose slots are its roles; a value slot is an attribute; `at most one` limits a role |
 | Trip, Website, the trials' moving and garden documents | "domains" | Metamodels |
 | P/Ex, the system model | "models", "meta-models" | Metamodels, written in OCaml and not yet in the modeling system (debts H2 to H8). P/Ex takes another metamodel as a parameter; the system model will |
 | A plan, a history, a system document | "a plan", "a system" | Models |
-| `docs/domains/data.md` increments 4 to 6 (data checked against a model, a schema derived, versions) | "the data model" | Nearer the data model domain, which is not begun |
+| `docs/domains/metamodel.md` increments 4 to 6 (data checked against a model, a schema derived, versions) | "the data model" | Nearer the data model domain, which is not begun |
 
-## Open
+## Ruled since (D27)
 
-Raised with the maintainer 2026-12-15; see the plan.
+- **An edge may have any number of roles.** So a fact form of one,
+  two or more slots is an edge type as it stands.
+- **"Not yet known" is not part of a core metamodel.** "Each metamodel
+  must define how it represents "not yet known" elements." Placeholder
+  nodes are possible and not favoured. Preferred: a *facet metamodel*
+  such as Incremental Development, which does not belong to the core
+  metamodel and is "intended for additional description, process
+  information or metadata", with "nodes that describe gaps or what
+  process is still to happen". A facet metamodel can be applied to a
+  domain metamodel "without having to reinvent". Facets can also add
+  common features to a metamodel, though the maintainer prefers
+  transforms for that.
+- **Which formalism for what.** A system's domain model is written in
+  the modeling system; its data components in the data model domain;
+  the passage from one to the other is a transformation written as a
+  model. The data model domain is itself to be a metamodel in the
+  modeling system.
+- **The rename.** `docs/domains/data.md` is now
+  [domains/metamodel.md](domains/metamodel.md), the fact notation.
+  The word `domain` in the notation itself (`domain: trip`,
+  `trip.domain`) is unchanged; whether it should change is open.

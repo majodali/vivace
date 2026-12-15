@@ -135,8 +135,60 @@ Only the one who chooses knows the way chosen. If another participant
 begins a step inside a way, something earlier in that way should have
 reached it; `check` suggests so when nothing has.
 
-Not yet in the notation: how a step can end and what happens then,
-and what is inside a component.
+## How a step ends
+
+A step may end in more than one way. There are two ways to write
+that.
+
+**Something can go wrong.** List the ways the step can end under it
+with `ends:`. The first is the ordinary one, and the lines after the
+step are what happens then. For another, a `when` block says what
+happens, and its last line says where that leaves the activity:
+
+```
+  site calls card service: take the payment
+    ends: paid, declined, no answer
+    when declined:
+      site tells traveller: the payment failed
+      stops
+    when no answer:
+      goes to: Tell the traveller to try later
+  site sets in ledger: the place is reserved
+```
+
+| Last line of a block | Meaning |
+|---|---|
+| `stops` | The activity is over, short of its goal |
+| `continues` | The activity goes on with the line after the step |
+| `goes to: ACTIVITY` | The activity is over here, and the named activity takes up from this point |
+
+A block that says none of these is listed under "Still open", and so
+is an ending in `ends:` (other than the first) with no `when` block.
+
+**The step simply has several outcomes.** Leave `ends:` out and give
+every outcome its own `when` block. After whichever block applies the
+activity goes on with the line after the step, unless the block says
+`stops` or `goes to:`.
+
+```
+  courier asks locker bank: a compartment for this parcel
+    when one opens:
+      locker bank tells back office: this parcel is in this compartment
+    when none is free:
+      courier tells dispatch system: the parcel goes back to the depot
+      stops
+```
+
+A way of a choice may also end with `stops` or `goes to:`. Only the
+two participants of a step know how it ended: if another begins a
+step in a `when` block, something earlier in the block should have
+reached it, and `check` suggests so when nothing has.
+
+`vivace show FILE ACTIVITY` lists under "Where it can finish" every
+place the activity can stop or hand over.
+
+Not yet in the notation: what is inside a component, and content and
+goals written as facts of a domain.
 
 ## Unfinished is allowed
 

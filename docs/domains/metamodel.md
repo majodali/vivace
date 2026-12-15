@@ -1,4 +1,15 @@
-# The data model domain
+# Writing a metamodel: the fact notation
+
+> **Renamed 2026-12-15 (D27).** This document was "The data model
+> domain". What it describes and what is built from it (§1 to §8,
+> `lib/model.ml`, the `.domain` documents) is a notation for writing a
+> metamodel, and so a first piece of the modeling system
+> ([terms.md](../terms.md)): kinds are node types, a fact form is an
+> edge type whose slots are its roles, a value slot is an attribute.
+> The text below still says "data model" and "domain" in the old
+> sense. Increments 4 to 6 of §5 (data checked against a model, a
+> derived schema, versions) belong to the data model domain proper,
+> which is not begun.
 
 > **Status: accepted 2026-12-14 (D18). Iteration 1 is built.** §7
 > records the questions and how they were ruled. The notation is

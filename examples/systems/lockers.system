@@ -25,18 +25,25 @@ external systems:
 activity Send a parcel to its recipient
   started by: sender
   goal: the recipient has the parcel
-  about: If no compartment is free the courier takes the parcel back; if the code is wrong the door stays shut. Neither can be said as steps yet.
   sender tells dispatch system: a parcel and who it is for
   dispatch system tells courier: take this parcel to this locker bank
   courier asks locker bank: a compartment for this scanned parcel
-  locker bank tells back office: this parcel is in this compartment
+    when one opens:
+      locker bank tells back office: this parcel is in this compartment
+    when none is free:
+      courier tells dispatch system: the parcel goes back to the depot
+      stops
   back office sets in parcel records: the compartment and a new pickup code
+  back office gets from parcel records: the recipient's number
   back office calls sms gateway: text the recipient the pickup code
   sms gateway tells recipient: your parcel is waiting, and the code
   unknown (the locker bank or the back office) tells depot tracking: the parcel was delivered
   recipient asks locker bank: open my compartment, here is my code
   locker bank asks back office: is this code good, and for which compartment
-  back office gets from parcel records: the code and compartment of this parcel
+    ends: good, wrong
+    when wrong:
+      locker bank tells recipient: that code is not right
+      stops
   locker bank tells back office: the parcel was collected
   back office updates parcel records: the parcel is collected
   back office tells depot tracking: the parcel was picked up

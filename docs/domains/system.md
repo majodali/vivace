@@ -38,7 +38,7 @@ Five commitments shape it.
    exchanges carry, what a stateful component holds (the system's data
    model, which is part of the system and is not the domain model),
    pre- and post-conditions, invariants, goals. The domain model is a
-   document of [data.md](data.md). What builds the system is a plan
+   document of [metamodel.md](metamodel.md). What builds the system is a plan
    ([pex.md](pex.md)) whose outcomes are this model's elements.
 6. **Every activity is between participants** (D25). Nothing is done
    alone. What a component does inside is an activity between its
@@ -275,8 +275,13 @@ alternative is to deepen the system model first.
 
 ## 8. Increment 2: the notation, proposed
 
-> **Status: proposed 2026-12-15, for the maintainer's ruling.** Not
-> built.
+> **Status: ruled 2026-12-15 (D26, D27) and built**, with changes: a
+> `when` block ends with `stops`, `continues` or `goes to: ACTIVITY`;
+> going on is the default only where every ending has its block (two
+> or more `when` blocks and no `ends:` line). The text below is the
+> proposal as put. The notation as built is in
+> [the reference](../reference/system.md). E3: the domain model comes
+> third (§9). E4 was answered by [terms.md](../terms.md).
 
 ```
 activity Reserve a stay
@@ -352,9 +357,79 @@ compute. Cost: refinement, the charter's other test for this domain,
 waits one iteration longer.
 
 **E4. The name of Vivace's model of domains.** The project calls it
-"the data model" (`docs/domains/data.md`, `lib/model.ml`), and D25
+"the data model" (`docs/domains/metamodel.md`, `lib/model.ml`), and D25
 keeps "data model" for a part of a system. Recommended: rename ours
 to "the domain model", and move what data.md plans for data proper
 (data checked against a model, a database schema derived from it) to
 where a system's data model is defined from its domain model. Cost: a
 rename across the documents, done once.
+
+## 9. Increment 3: the domain model, proposed
+
+> **Status: proposed 2026-12-15, for the maintainer's ruling.** Not
+> built.
+
+A system names the metamodel of its domain, written in the fact
+notation ([metamodel.md](metamodel.md)), as a plan does:
+
+```
+system Stays
+domain: lodging
+
+activity Reserve a stay
+  started by: traveller
+  about: a stay, a place, a traveller
+  needs: the place is free for the stay
+  goal: the traveller holds a paid reservation
+  achieves: the stay is reserved, the stay is paid for
+  traveller asks site: which places are free on my dates
+    carries: the place is free for the stay
+  site calls card service: take the payment
+    carries: the price of the stay
+  site sets in ledger: the place is reserved for these nights
+    carries: the stay is reserved
+```
+
+- `about:` names the things an activity concerns, each by its kind.
+  In the lines beneath, "the stay" is that one thing.
+- `carries:` beneath a step says what it carries in the domain's
+  terms: facts, and named values. The words after the step's colon
+  stay as they are.
+- `needs:` and `achieves:` on an activity are its pre- and
+  post-condition, as facts. `goal:` stays in words; `achieves:` is its
+  formal part.
+- `holds:` on a component (not shown) says which facts it keeps: the
+  first statement of a system's data, before the data model domain.
+
+**Checked.** Every fact and kind exists in the metamodel. Each fact an
+activity `achieves:` is carried by some step that reaches a component
+that holds it, on every way to the activity's last step: the first
+check of what a goal rests on. One that is not is flagged; the model
+stays valid.
+
+### Questions
+
+**M1. How the things of an activity are named.**
+
+- *A. `about:` with a kind each, then "the stay" (recommended).* Reads
+  as prose. Two of a kind are told apart by a word: `about: an old
+  stay, a new stay`. Cost: the tool matches "the old stay" to a
+  declared thing by its words.
+- *B. Slots left open, as in the metamodel:* `{stay} is reserved`.
+  Nothing to declare. Cost: two stays in one activity cannot be told
+  apart, and braces in every line.
+
+**M2. Where the formal part of a step goes.**
+
+- *A. A `carries:` line beneath the step (recommended).* Words and
+  facts side by side; either may be missing. Cost: a second line for
+  most steps of a finished model.
+- *B. In place of the words:* `site sets in ledger: the stay is
+  reserved`, read as a fact when it is one. Shorter. Cost: a typing
+  slip turns a fact into prose in silence, which is finding F26
+  again.
+
+**M3. How far the first check goes.** Recommended: only "every
+achieved fact is carried to something that holds it, on every way
+through". Pre-conditions of steps, invariants on components and
+values compared with one another wait for the iteration after.

@@ -43,6 +43,13 @@ open items and suggestions in its own OCaml (`lib/pex.ml`,
 `lib/model.ml`, `lib/system.ml`). Stands in for a model of documents
 and of findings about them (F28).
 
+### H9. A gap is a placeholder in the system model's code
+
+`lib/system.ml` keeps an undecided participant as a stand-in name and
+an undecided field as its own text, and finds them again by looking.
+The maintainer prefers gaps described in a facet metamodel, apart
+from the core model (D27, F29). Stands in for that facet.
+
 ## Entries
 
 ### F1. A plan needs supporting outcomes that are not goals
@@ -576,11 +583,12 @@ between two models and not as optional fields in one.
 
 *Found.* D25 separates the domain model, which describes a domain
 apart from any solution, from a system's data model, which is a
-component of the system. Vivace's `docs/domains/data.md` uses "data
+component of the system. Vivace's `docs/domains/metamodel.md` uses "data
 model" for the first and plans features of the second (data checked
 against it, a schema derived from it).
 *Evidence.* D25; data.md §1 and §5.
 *Consequence for Vivace.* The two need two names, and the later
 increments of data.md belong where a system's data model is derived
 from its domain model.
-*Status.* Open; a question for the maintainer (system.md §8, E4).
+*Status.* Ruled in D27. The document is renamed to
+`docs/domains/metamodel.md`; the data model domain is not begun.

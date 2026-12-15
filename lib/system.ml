@@ -12,13 +12,20 @@ type step = {
   verb : verb;
   towards : string;
   content : string;  (** empty while it is not said *)
+  ends : string list;  (** the ways it can end, where they are said *)
+  whens : branch list;  (** what happens for an ending *)
 }
 
+and branch = { bname : string; bline : int; body : item list; finish : finish }
+(** What happens in one way of a choice, or for one ending of a step. *)
+
+(** What the activity does once a branch is through. *)
+and finish = Unsaid | Stops | Continues | Goes_to of string
+
 (** What an activity is made of: steps, and the blocks that order them. *)
-type item =
+and item =
   | Step of step
-  | Choice of int * string * (string * item list) list
-      (** who chooses, and each named branch *)
+  | Choice of int * string * branch list  (** who chooses, and each named way *)
   | Repeat of int * string * string * item list
       (** who decides when it is over, and until what *)
   | Any_order of int * item list
@@ -26,9 +33,8 @@ type item =
 let rec flat items =
   List.concat_map
     (function
-      | Step s -> [ s ]
-      | Choice (_, _, branches) ->
-          List.concat_map (fun (_, b) -> flat b) branches
+      | Step s -> s :: List.concat_map (fun b -> flat b.body) s.whens
+      | Choice (_, _, ways) -> List.concat_map (fun b -> flat b.body) ways
       | Repeat (_, _, _, body) | Any_order (_, body) -> flat body)
     items
 
@@ -279,13 +285,8 @@ let read text : (checked, (int * string) list) result =
              (closest n (names ())));
         None
   in
-  let step (c : Source.node) : step option =
-    (match c.children with
-    | g :: _ ->
-        err g.line
-          "Nothing belongs under a step yet: how it ends and what is inside it \
-           come later."
-    | [] -> ());
+  let forwards = ref [] in
+  let rec step (c : Source.node) : step option =
     let head, content = colon c.text in
     let content = Option.value content ~default:"" in
     let cuts =
@@ -342,23 +343,142 @@ let read text : (checked, (int * string) list) result =
                   does alone is not a step."
                  (quoted f) (verb_word verb))
         | _ -> ());
-        Some
+        let st : step =
           {
             sline = c.line;
             from = Option.value from ~default:a;
             verb;
             towards = Option.value towards ~default:b;
             content;
+            ends = [];
+            whens = [];
           }
-  in
+        in
+        let ends, whens = endings c st in
+        Some { st with ends; whens }
+  (* The steps beneath a line, and how the block finishes if it says. *)
+  and block (c : Source.node) what : item list * finish =
+    let last_word (k : Source.node) =
+      let t = lower k.text in
+      if t = "stops" || t = "and stops" then Some Stops
+      else if t = "continues" || t = "and continues" then Some Continues
+      else if starts "goes to:" k.text then
+        Some (Goes_to (after "goes to:" k.text))
+      else None
+    in
+    let rec split = function
+      | [] -> ([], Unsaid)
+      | [ k ] when last_word k <> None ->
+          let f = Option.get (last_word k) in
+          (match f with
+          | Goes_to name -> forwards := (k.line, name) :: !forwards
+          | _ -> ());
+          ([], f)
+      | k :: rest when last_word k <> None ->
+          err k.line
+            (Printf.sprintf
+               "%s says how a block finishes, so it is the block's last line."
+               (quoted k.text));
+          split rest
+      | k :: rest ->
+          let nodes, f = split rest in
+          (k :: nodes, f)
+    in
+    let nodes, finish = split c.children in
+    let items = List.filter_map item nodes in
+    if nodes = [] && finish = Unsaid then
+      still c.line (Printf.sprintf "%s has no steps yet." what);
+    (items, finish)
+  (* What is said beneath a step: how it can end, and what happens then. *)
+  and endings (c : Source.node) (st : step) : string list * branch list =
+    let said = ref None and whens = ref [] in
+    let about =
+      Printf.sprintf "%s %s %s" (quoted st.from) (verb_word st.verb)
+        (quoted st.towards)
+    in
+    List.iter
+      (fun (k : Source.node) ->
+        let n = String.length k.text in
+        if starts "ends:" k.text then (
+          (match k.children with
+          | g :: _ -> err g.line "Nothing belongs under `ends:`."
+          | [] -> ());
+          said :=
+            Some
+              (List.filter
+                 (fun x -> x <> "")
+                 (List.map String.trim
+                    (String.split_on_char ',' (after "ends:" k.text)))))
+        else if starts "when " k.text && k.text.[n - 1] = ':' then (
+          let bname = String.trim (String.sub k.text 5 (n - 6)) in
+          if List.exists (fun b -> lower b.bname = lower bname) !whens then
+            problem k.line
+              (Printf.sprintf "There are two `when %s:` under one step." bname);
+          let body, finish =
+            block k
+              (Printf.sprintf "What happens when %s ends %s" about
+                 (quoted bname))
+          in
+          whens := !whens @ [ { bname; bline = k.line; body; finish } ])
+        else
+          err k.line
+            "Under a step belong `ends: WAY, WAY`, naming the ways it can end, \
+             and `when WAY:` with what happens then.")
+      c.children;
+    let listed = Option.value !said ~default:[] in
+    if !said <> None then
+      List.iter
+        (fun b ->
+          if not (List.exists (fun e -> lower e = lower b.bname) listed) then
+            problem b.bline
+              (Printf.sprintf
+                 "`when %s:` names an ending that `ends:` does not list (%s).%s"
+                 b.bname
+                 (String.concat ", " listed)
+                 (closest b.bname listed)))
+        !whens;
+    (* Only where every ending has its block, and there is more than one, is
+       going on the plain reading (D27). *)
+    let must_say = !said <> None || List.length !whens < 2 in
+    let whens =
+      List.map
+        (fun b ->
+          if b.finish <> Unsaid then b
+          else if must_say then (
+            still b.bline
+              (Printf.sprintf
+                 "When %s ends %s, nothing says whether the activity goes on. \
+                  End the block with `stops`, `continues` or `goes to: \
+                  ACTIVITY`."
+                 about (quoted b.bname));
+            b)
+          else { b with finish = Continues })
+        !whens
+    in
+    (match listed with
+    | _ :: others ->
+        List.iter
+          (fun e ->
+            if not (List.exists (fun b -> lower b.bname = lower e) whens) then
+              still c.line
+                (Printf.sprintf
+                   "%s can end %s, and nothing says what happens then (`when \
+                    %s:`)."
+                   about (quoted e) e))
+          others
+    | [] -> ());
+    ( (if !said <> None then listed else List.map (fun b -> b.bname) whens),
+      whens )
   (* A step, or a block of them. *)
-  let rec item (c : Source.node) : item option =
+  and item (c : Source.node) : item option =
     let t = c.text in
     let n = String.length t in
     let body_of (c : Source.node) what =
-      let items = List.filter_map item c.children in
-      if c.children = [] then
-        still c.line (Printf.sprintf "%s has no steps yet." what);
+      let items, finish = block c what in
+      if finish <> Unsaid then
+        err c.line
+          "`stops`, `continues` and `goes to:` end a `when` block or a way of \
+           a choice, not this kind of block.";
       items
     in
     let headed = n > 0 && t.[n - 1] = ':' in
@@ -388,11 +508,18 @@ let read text : (checked, (int * string) list) result =
               None)
             else
               let bname = String.trim (String.sub b.text 0 (m - 1)) in
+              let body, finish =
+                block b
+                  (Printf.sprintf "The way %s of the choice by %s"
+                     (quoted bname) (quoted by))
+              in
               Some
-                ( bname,
-                  body_of b
-                    (Printf.sprintf "The way %s of the choice by %s"
-                       (quoted bname) (quoted by)) ))
+                {
+                  bname;
+                  bline = b.line;
+                  body;
+                  finish = (if finish = Unsaid then Continues else finish);
+                })
           c.children
       in
       if List.length branches < 2 && !errors = [] then
@@ -511,6 +638,21 @@ let read text : (checked, (int * string) list) result =
             };
           ])
     !pending;
+  List.iter
+    (fun (line, target) ->
+      match undecided target with
+      | Some note ->
+          still line
+            (Printf.sprintf "To be decided: which activity this goes to%s"
+               (noted note))
+      | None ->
+          let all = List.map (fun a -> a.aname) !activities in
+          if not (List.exists (fun n -> lower n = lower target) all) then
+            problem line
+              (Printf.sprintf
+                 "`goes to: %s` names no activity of this system.%s" target
+                 (closest target all)))
+    (List.rev !forwards);
   if !name = None && !errors = [] then
     err 1 "A system begins with its name: `system NAME`.";
   if !errors <> [] then Error (List.sort compare !errors)
@@ -587,36 +729,41 @@ let read text : (checked, (int * string) list) result =
                  (noted note))
         | None -> ());
         if a.steps = [] then open_ "has no steps yet.";
-        (* Someone who acts in one way of a choice without having been told
-           which way was taken. *)
+        (* Someone who begins a step in a branch without anything there having
+           reached them: they cannot know the branch was taken. *)
         let rec told items =
           List.iter
             (function
-              | Step _ -> ()
-              | Repeat (_, _, _, body) | Any_order (_, body) -> told body
-              | Choice (line, by, branches) ->
+              | Step st ->
                   List.iter
-                    (fun (bname, body) ->
-                      told body;
-                      let seen = ref [ by ] in
-                      List.iter
-                        (fun (st : step) ->
-                          if
-                            (not (List.mem st.from !seen))
-                            && not (is_open_place st.from)
-                          then
-                            suggest st.sline
-                              (Printf.sprintf
-                                 "In %s, %s acts in the way %s of a choice \
-                                  made by %s, and no step before it there \
-                                  tells %s which way was chosen."
-                                 (quoted a.aname) (quoted st.from)
-                                 (quoted bname) (quoted by) (quoted st.from));
-                          seen := st.from :: st.towards :: !seen)
-                        (flat body))
-                    branches;
-                  ignore line)
+                    (within [ st.from; st.towards ] (fun b ->
+                         Printf.sprintf "after %s %s %s ended %s"
+                           (quoted st.from) (verb_word st.verb)
+                           (quoted st.towards) (quoted b.bname)))
+                    st.whens
+              | Repeat (_, _, _, body) | Any_order (_, body) -> told body
+              | Choice (_, by, ways) ->
+                  List.iter
+                    (within [ by ] (fun b ->
+                         Printf.sprintf "in the way %s of a choice made by %s"
+                           (quoted b.bname) (quoted by)))
+                    ways)
             items
+        and within knowing where b =
+          told b.body;
+          let seen = ref knowing in
+          List.iter
+            (fun (st : step) ->
+              if (not (List.mem st.from !seen)) && not (is_open_place st.from)
+              then
+                suggest st.sline
+                  (Printf.sprintf
+                     "In %s, %s begins a step %s, and nothing before it there \
+                      reaches %s to say so."
+                     (quoted a.aname) (quoted st.from) (where b)
+                     (quoted st.from));
+              seen := st.from :: st.towards :: !seen)
+            (flat b.body)
         in
         told a.body;
         List.iter
@@ -871,22 +1018,51 @@ let show_one (s : t) name : (string, string) result =
         (if a.goal = "" then "(not said)" else a.goal);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
       let i = ref 0 in
+      let finishes = ref [] in
+      let finish pad always where (w : branch) =
+        match w.finish with
+        | Stops ->
+            finishes := !finishes @ [ "stopped " ^ where ];
+            Printf.bprintf b "%sstops\n" pad
+        | Goes_to name ->
+            finishes :=
+              !finishes @ [ Printf.sprintf "in %s, %s" (quoted name) where ];
+            Printf.bprintf b "%sgoes to: %s\n" pad name
+        | Continues -> if always then Printf.bprintf b "%scontinues\n" pad
+        | Unsaid -> Printf.bprintf b "%s(stops or continues: not said)\n" pad
+      in
       let rec print pad items =
         List.iter
           (function
             | Step st ->
                 incr i;
-                Printf.bprintf b "%s%d. %s %s %s%s\n" pad !i st.from
+                let n = !i in
+                Printf.bprintf b "%s%d. %s %s %s%s\n" pad n st.from
                   (verb_word st.verb) st.towards
                   (if st.content = "" then " (what is not said)"
-                   else ": " ^ st.content)
-            | Choice (_, by, branches) ->
+                   else ": " ^ st.content);
+                let pad = pad ^ "   " in
+                if st.ends <> [] then
+                  Printf.bprintf b "%sends: %s\n" pad
+                    (String.concat ", " st.ends);
+                List.iter
+                  (fun w ->
+                    Printf.bprintf b "%swhen %s:\n" pad w.bname;
+                    print (pad ^ "  ") w.body;
+                    finish (pad ^ "  ") true
+                      (Printf.sprintf "when step %d ends %s" n (quoted w.bname))
+                      w)
+                  st.whens
+            | Choice (_, by, ways) ->
                 Printf.bprintf b "%s%s chooses one of:\n" pad by;
                 List.iter
-                  (fun (name, body) ->
-                    Printf.bprintf b "%s  %s:\n" pad name;
-                    print (pad ^ "    ") body)
-                  branches
+                  (fun w ->
+                    Printf.bprintf b "%s  %s:\n" pad w.bname;
+                    print (pad ^ "    ") w.body;
+                    finish (pad ^ "    ") false
+                      (Printf.sprintf "when %s chooses %s" by (quoted w.bname))
+                      w)
+                  ways
             | Repeat (_, by, until, body) ->
                 Printf.bprintf b "%srepeated until %s, as %s decides:\n" pad
                   until by;
@@ -897,6 +1073,9 @@ let show_one (s : t) name : (string, string) result =
           items
       in
       print "  " a.body;
+      if !finishes <> [] then (
+        Printf.bprintf b "\nWhere it can finish\n  - at its last step\n";
+        List.iter (fun f -> Printf.bprintf b "  - %s\n" f) !finishes);
       Ok (Buffer.contents b)
   | None, None ->
       let all =
