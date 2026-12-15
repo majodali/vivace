@@ -365,3 +365,28 @@ deadline should have the form "should be done by: WHEN"".
 Noted, not ruled: the hard form is still `due:` while the soft one is
 `should be done by:`. Whether the hard form should read `must be done
 by:` is open.
+
+## D24. The software system model: iteration 1 and its notation
+
+2026-12-15. On [domains/system.md §7](domains/system.md#7-questions-for-the-maintainer).
+
+1. A step is a sentence with one of two verbs, `asks` and `tells`.
+   More may be added, such as `subscribes`.
+2. Participants are listed under `users:`, `components:` and
+   `external systems:`. The recommendation was `parts:` and
+   `outside:`; the maintainer chose the engineering words.
+3. Steps happen in the order written, for now.
+4. The examples are three: the small service Stays, Vivace's own
+   tool, and a second invented service. (Read from "Those three
+   work"; the recommendation named the first two and the alternative
+   the third.)
+5. The mapping from plans to a system may be tried, and is not a
+   priority of this iteration.
+
+The maintainer: "1. The two words work - we may add more such as
+"subscribes". 2. Let's go with `users`, `components` and `external
+systems` 3. As written works for now 4. Those three work 5. No harm
+in trying, but it's not a priority in this iteration."
+
+Still open from D23: whether the hard deadline `due:` should read
+`must be done by:`.

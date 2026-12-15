@@ -9,6 +9,7 @@ type question =
   | Holds of string
   | Story of string
   | Propose of string  (** a new version of the plan, by its file *)
+  | Show of string option  (** a system, or one of its elements *)
 
 let unreadable what errors =
   ( 2,
@@ -160,7 +161,11 @@ let runner (module D : Domain.S) : (module RUNNER) =
                       ( (if Pex.has_problems r || P.stranded after <> [] then 1
                          else 0),
                         text ^ "\nThe plan as it would then stand\n\n"
-                        ^ Pex.render r ))))
+                        ^ Pex.render r ))
+              | Show _ ->
+                  ( 2,
+                    "`show` is asked of a system. Of a plan, ask `status`, \
+                     `next`, `order`, `waits`, `holds` or `story`.\n" )))
   end)
 
 type resolver =
@@ -255,6 +260,13 @@ let is_domain text =
   in
   (has "facts:" || has "kinds:") && not (has "plan ")
 
+(** A system document begins `system NAME`. *)
+let is_system text =
+  List.exists
+    (fun line -> starts_with "system " (Source.strip_comment line))
+    (String.split_on_char '\n' text)
+  && line_after "plan " text = None
+
 (** Answer a question about a plan, a history or a domain in a file. A history
     names its plan, which is read from beside it. The exit code is 0 when all is
     well, 1 when there are problems that can be fixed, 2 when something could
@@ -288,6 +300,21 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
       in
       match loaded with
       | Error m -> (2, m ^ "\n")
+      | Ok (text, None) when is_system text -> (
+          match (q, System.read text) with
+          | (Check | Show _), Error errors -> unreadable "system" errors
+          | Check, Ok c -> ((if c.problems = [] then 0 else 1), System.report c)
+          | Show None, Ok c -> (0, System.show c.system)
+          | Show (Some name), Ok c -> (
+              match System.show_one c.system name with
+              | Ok text -> (0, text)
+              | Error m -> (2, m ^ "\n"))
+          | _ ->
+              ( 2,
+                "This file is a system. `vivace check` checks it, and `vivace \
+                 show FILE [NAME]` shows it or one of its participants or \
+                 activities; the other commands are asked of a plan or a \
+                 history.\n" ))
       | Ok (text, None) when is_domain text -> (
           match (q, Model.read text) with
           | Check, Error errors -> unreadable "domain" errors

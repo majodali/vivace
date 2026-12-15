@@ -1,0 +1,39 @@
+system Clinic appointments
+about: Patients book, change and attend appointments at a small clinic.
+
+users:
+  patient: someone who needs to see a clinician
+  receptionist: runs the front desk and the day's list
+  clinician: sees patients and writes up each visit
+
+components:
+  booking page: where a patient picks a time
+  diary: holds every clinician's free and taken times
+  reminders: sends a message the day before an appointment
+
+external systems:
+  message service: delivers text messages
+  records system: the clinic's patient records, run by someone else
+
+activity Book an appointment
+  started by: patient
+  goal: the patient has a time with a clinician, and the diary shows it taken
+  patient asks booking page: which times are free this week
+  booking page asks diary: the free times of each clinician
+  patient tells booking page: the time I want
+  booking page asks diary: take this time for this patient
+  booking page tells patient: the appointment is booked
+
+activity Remind a patient
+  started by: reminders
+  goal: every patient with an appointment tomorrow has been told
+  reminders asks diary: tomorrow's appointments
+  reminders asks message service: send this reminder to this patient
+
+activity See a patient
+  started by: receptionist
+  goal: the visit is written into the patient's record
+  receptionist asks diary: today's list
+  receptionist tells clinician: the patient has arrived
+  clinician asks records system: this patient's record
+  clinician tells records system: what was found and done at the visit

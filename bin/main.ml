@@ -12,10 +12,12 @@ let usage =
   \  vivace story FILE OUTCOME  what has happened for an outcome, in order\n\
   \  vivace propose HISTORY PLAN\n\
   \                             what a new version of the plan would change\n\
+  \  vivace show SYSTEM [NAME] a system, or one participant or activity of it\n\
   \  vivace domains             list the domains shipped with the tool\n\
   \  vivace domain NAME|FILE    show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
-   FILE is a plan, a history that names its plan, or (for `check`) a domain.\n\
+   FILE is a plan, a history that names its plan, or (for `check`) a domain or \
+   a system.\n\
    A plan's domain NAME is the file NAME.domain beside it, or a shipped one. \
    Given a history, every\n\
    command answers for the plan as it stands after the events; add\n\
@@ -56,6 +58,8 @@ let () =
   | [ "holds"; file; name ] -> ask (Registry.Holds name) file
   | [ "story"; file; name ] -> ask (Registry.Story name) file
   | [ "propose"; file; plan ] -> ask (Registry.Propose plan) file
+  | [ "show"; file ] -> ask (Registry.Show None) file
+  | [ "show"; file; name ] -> ask (Registry.Show (Some name)) file
   | [ "domains" ] ->
       List.iter
         (fun name ->

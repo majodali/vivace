@@ -1,0 +1,58 @@
+system Vivace
+about: A tool that reads plans, histories, domains and systems written as documents, checks them, and answers questions about them.
+
+users:
+  author: a person or agent who writes a plan, a domain or a system
+  worker: a person or agent who does the work of a plan and records what happened
+  maintainer: rules on notation and semantics, and reads the trials
+
+components:
+  command line: takes a command and a file, and prints the answer with an exit code
+  registry: tells what kind of document a file holds and finds the domain a plan names
+  outline reader: reads a text as lines with the lines indented beneath them
+  data model: reads a domain document and gives its kinds, facts and values
+  planning model: reads a plan and a history, works out the state, and answers for it
+  system model: reads a system document and answers for its participants and activities
+
+external systems:
+  file system: holds the documents
+  version control: keeps the versions of every document
+
+activity Check a plan
+  started by: author
+  goal: the author knows what is wrong with the plan and what is still open
+  author asks command line: check this plan
+  command line asks registry: answer `check` for this file
+  registry asks file system: the text of the plan
+  registry asks file system: the domain document the plan names
+  registry asks data model: read this domain
+  data model asks outline reader: the lines of the domain
+  registry asks planning model: check this plan over this domain
+  planning model asks outline reader: the lines of the plan
+  command line tells author: problems, what is open, suggestions
+
+activity Record what happened
+  started by: worker
+  goal: the history says what was done, and the next report takes it into account
+  worker tells file system: one more line of the history
+  worker asks command line: what can start now
+  command line asks registry: answer `next` for this history
+  registry asks file system: the history and the plan it names
+  registry asks planning model: replay the history and say what is next
+  command line tells worker: what can start, what waits, what needs a decision
+
+activity Describe a system
+  started by: author
+  goal: the author can ask of any participant what is asked of it and what it asks
+  author asks command line: show this system, or one participant
+  command line asks registry: answer `show` for this file
+  registry asks system model: read this system
+  system model asks outline reader: the lines of the system
+  command line tells author: the participants, their exchanges and the activities
+
+activity Rule on a question
+  started by: author
+  goal: a question of notation or meaning is ruled, logged, and followed by the code
+  author tells maintainer: the options, their costs and a recommendation
+  maintainer tells author: the ruling
+  author tells version control: the decision, the specification and the code together

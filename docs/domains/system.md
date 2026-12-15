@@ -1,7 +1,9 @@
 # The software system model
 
-> **Status: proposed 2026-12-14, for the maintainer's ruling.** Nothing
-> here is built. §7 holds the questions. Allegro's
+> **Status: accepted 2026-12-15 (D24). Iteration 1 is built.** §7
+> holds the questions as they were put; D24 records the rulings, which
+> changed the words of §4 (`components:`, `external systems:`). The
+> notation as built is in [the reference](../reference/system.md). Allegro's
 > `next/models/specs/software-system.md` was read as input and is not
 > followed where this differs (D3, D5).
 
@@ -94,11 +96,11 @@ users:
   traveller: someone planning a trip
   host: someone offering a place
 
-parts:
+components:
   site: where travellers search and reserve
   ledger: keeps what is reserved
 
-outside:
+external systems:
   card service: takes card payments
 
 activity Reserve a stay
@@ -115,7 +117,7 @@ activity Reserve a stay
   site tells host: a stay was reserved
 
 inside site                                                (3)
-  parts:
+  components:
     search: finds free places
     checkout: takes a reservation through payment
 

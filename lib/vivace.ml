@@ -8,4 +8,5 @@ module Source = Source
 module Pex = Pex
 module Model = Model
 module Shipped = Shipped
+module System = System
 module Registry = Registry
