@@ -1,7 +1,7 @@
 # Writing a data model
 
 A data model says what records a service keeps: what each is made of,
-how one is told from another, and which records point to which. It is
+how one is identified, and which records point to which. It is
 a text file whose name ends `.data`. Beside the types you write
 example records, and the tool checks them against the types.
 
@@ -118,8 +118,8 @@ examples you write it out beneath the field:
     town: Ely
 ```
 
-**A private copy** is how to hold inside a record that *is* told
-apart. `as booked: a private copy of a place` copies the place's
+**A private copy** is how to hold inside a record that *is*
+identified. `as booked: a private copy of a place` copies the place's
 values into the stay; they then belong to the stay, and a later
 change to the place does not reach them. Add `immutable` when the
 copy must never change either: `an immutable private copy of a
