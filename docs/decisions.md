@@ -650,3 +650,13 @@ be asked for.
 **Built.** Nothing. The data model proposal
 ([domains/data.md](domains/data.md)) takes running and examples into
 its increments.
+
+## D34. Other words for an element are subtypes
+
+2026-12-15. On [domains/system.md §10.5](domains/system.md#105-other-words-for-the-same-element):
+"alternate words must have differentiated definitions. I'd go as far
+as saying such terms represent types within the model, e.g. `system`
+is a subtype of `component` with additional rules."
+
+**Built.** Nothing; in the backlog with the rest of §10. It asks of
+the modeling system that node types can have subtypes that add rules.

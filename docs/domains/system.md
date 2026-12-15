@@ -563,6 +563,13 @@ carry a small rule that is checked (an organization unit contains
 people and units; a subsystem has a boundary of its own) or be said
 to be a word only.
 
+*Ruled (D34).* Alternate words must have differentiated definitions,
+and such terms are types within the model: `system` is a subtype of
+`component` with additional rules. So there is no "word only" case.
+Each term is a subtype with its own rules, and anything said of a
+component holds of it. The present `users`, `components` and
+`external systems` are to be read the same way when this is built.
+
 ### 10.6 Ruled since (D33)
 
 Choreography, distributed components and asynchronous exchanges are
