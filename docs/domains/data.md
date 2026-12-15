@@ -153,10 +153,7 @@ system, derivation, versions.
    now, with a record allowed to say which kind it is a record of;
    (b) as increment 5, when there are two hand-written models to
    compare a derivation with.
-3. **References.** A field of a record type that has a key is held as
-   a reference; one without a key is held inside. Or every field says
-   which. *Recommended:* the rule; an example set shows the
-   difference, since a reference appears there as the key's value.
+3. **References.** Not ruled; see §7.3 below.
 4. **Example data: where.** In the data document under `examples:`,
    or in files of their own. *Recommended:* in the document for
    increment 1; scenario files of their own from increment 4, which
@@ -165,3 +162,61 @@ system, derivation, versions.
    sketched, or one record per block with `field: value` lines.
    *Recommended:* tables, with the block form allowed for a record
    with a nested list.
+
+Ruled by D35: 1 words (a second, concise form later); 2 by hand,
+naming the relation; 4 either place; 5 both forms.
+
+### 7.3 References, in detail
+
+When a loan has `copy: a copy`, either the loan points to a copy kept
+elsewhere, or it holds the copy's values inside itself.
+
+**Pointing (a reference).** The copy is a record of its own, in
+`copies`. The loan holds only what tells that copy apart.
+
+```
+copies:
+  | barcode | title       | condition |
+  | B-104   | Middlemarch | good      |
+loans:
+  | copy  | member | due        |
+  | B-104 | Ana    | 2026-12-22 |
+```
+
+Change the copy's condition and every loan sees it. A loan of `B-999`
+is a fault: no such copy. Removing a copy that loans point to is a
+question the model must answer.
+
+**Holding inside.** An address has no life of its own; it is part of
+a member.
+
+```
+a member has:
+  name: text
+  address: an address
+an address has:
+  street: text
+  town: text
+```
+
+Two members at one address hold two addresses. Nothing can point to
+an address. In an example it is written within its member.
+
+**The options.**
+
+- *R, the rule.* A field whose type has `told apart by:` points;
+  one whose type has none is held inside. Nothing more is written.
+  *Cost:* a record with a key cannot be held as it was at a moment.
+  A sale that must keep the price and title as sold, though the
+  title's record changes later, cannot be said. And adding a key to a
+  type changes the meaning of every field of that type elsewhere.
+- *E, every field says.* `copy: a copy, by reference`. *Cost:* more
+  words on nearly every field, for a choice that is nearly always the
+  one the rule would make.
+- *M, the rule with one exception written.* As R, and a field may say
+  that it keeps the values as they were: `title sold: a title, as it
+  was`. *Cost:* one more form to learn; the action-at-a-distance cost
+  of R remains.
+
+*Recommended:* M. A reference says nothing of how it is stored (a
+foreign key, a pointer, an address on a network), in keeping with D33.

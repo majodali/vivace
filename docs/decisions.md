@@ -660,3 +660,34 @@ is a subtype of `component` with additional rules."
 
 **Built.** Nothing; in the backlog with the rest of §10. It asks of
 the modeling system that node types can have subtypes that add rules.
+
+## D35. The data model: words first, named relation to the domain, examples in both places and forms
+
+2026-12-15. On the questions of [domains/data.md §7](domains/data.md#7-questions-for-the-maintainer).
+
+1. *Surface.* "We need two distinct language forms, one for each. We
+   should start with words and model the data specification language
+   formally so their is no ambiguity, but at some point we'll need a
+   more precise functional language to define types concisely. It's
+   possible the two can be blended unambiguously, but that's a
+   question we need to answer in the future. For now we'll go with (A)
+   words."
+2. *Relation to the domain metamodel.* "(a), just name the
+   relationship. Deriving one model's representation from another
+   model's is a transformation involving many choices. There won't
+   ever be a single canonical mapping, but there may be one or more
+   standard mappings we provide."
+3. *References.* Not ruled: more detail and examples asked for, now
+   in data.md §7.3.
+4. *Where examples live.* "Example data can go in either place,
+   locally or in separate modules."
+5. *Form of examples.* Both. "I find most activity examples and many
+   structured data examples to big to fit in a table, but if they're
+   small enough, a table is the best for comprehension."
+
+On the sentence cut off in D33: it was only "... there's no avoiding
+it" (that the activity-as-function model ends up a complete
+programming language).
+
+**Built.** Nothing yet; iteration 1 waits on question 3.
+
