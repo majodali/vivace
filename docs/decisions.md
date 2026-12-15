@@ -763,3 +763,29 @@ line is the one a pointer is written with; a record with only
 `unique` fields is not pointed to; a unique field that may be missing
 is compared only where present.
 
+## D38. Data model increment 2, as built on "Go ahead"
+
+2026-12-15. "Go ahead with increment 2". No notation was ruled
+beforehand; these were chosen in building and are open to correction.
+
+- `repositories:` with `NAME: keeps RECORDS`. Every repository has
+  the same five operations. A record is kept in one repository; one
+  that is not identified is kept inside its holder.
+- Questions: `RECORDS`, `RECORDS where CONDITION`, `how many ...`;
+  named under `questions:`; asked with `vivace ask FILE SET QUESTION`.
+- Conditions in words: `is`, `is not`, `is one of`, `is before/after`,
+  `is on or before/after`, `is more than/less than/at least/at most`,
+  `is missing/given`, `includes`, `is empty`; `and`, `or`, `not`,
+  brackets; `'s` to go through a pointer or into a record held inside.
+- An example set may begin `from:` another and then `add a`, `change
+  the`, `remove the`, in order; a change is whole or not at all.
+- `expect:` gives a question's answer in an example set; `refused:`
+  gives changes that must be refused. Both are checked.
+- Refused: changing an `immutable` field; changing what identifies a
+  record; removing a record that is pointed to; a duplicate of what
+  identifies; a pointer to nothing.
+
+The operations are not yet a notation of their own: they exist as the
+changes of an example set. Increment 3 is where a step of an activity
+would name them.
+

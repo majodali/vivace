@@ -2,16 +2,17 @@ A data model is a document: record types with fields, and example
 records checked against them (D35, D36).
 
   $ vivace check ../examples/data/library.data
-  Library records (a data model): 8 record types, 1 example set
+  Library records (a data model): 8 record types, 2 example sets
   
-  Sound: every type can be read, and every example fits its type. Not checked: whether the examples are true to the world.
+  Sound: every type can be read, and every example fits its type. 10 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace show ../examples/data/library.data
-  Library records (a data model): 8 record types, 1 example set
+  Library records (a data model): 8 record types, 2 example sets
     The records a library keeps to lend copies of titles to members.
     domain: library
   
   A title (titles), identified by name
     A work the library has, in one or more copies.
+    kept in: catalogue
     a record of the domain's kind: title
     name: text
     author: text
@@ -19,12 +20,14 @@ records checked against them (D35, D36).
   
   A copy (copies), identified by barcode
     One physical book.
+    kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
     title: points to a title, by its name
     condition: one of good, worn, withdrawn
   
   A member (members), identified by card number; also by email
+    kept in: membership
     a record of the domain's kind: member
     card number: text
     name: text
@@ -39,6 +42,7 @@ records checked against them (D35, D36).
   
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
+    kept in: loans register
     copy: points to a copy, by its barcode
     member: points to a member, by its card number
     lent on: a date; never changed once written
@@ -48,6 +52,7 @@ records checked against them (D35, D36).
   
   A notice (notices), identified by number; also by member and sent on
     A letter sent to a member, with the lines it carried.
+    kept in: post book
     number: text
     member: points to a member, by its card number
     sent on: a date; never changed once written
@@ -58,16 +63,32 @@ records checked against them (D35, D36).
     due: a date
   
   A hold (holds), identified by title and member
+    kept in: loans register
     title: points to a title, by its name
     member: points to a member, by its card number
     placed on: a date
     set aside: points to a copy, by its barcode, if any
   
+  Repositories
+    catalogue: keeps titles and copies
+    membership: keeps members
+    loans register: keeps loans and holds
+    post book: keeps notices
+    Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
+  
+  Questions
+    still out: loans where returned on is missing
+    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
+    worn copies of novels: copies where condition is worn and title's subjects includes novels
+    loans to Ely: loans where member's address's town is Ely
+  
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
+    after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
   $ vivace show ../examples/data/library.data loan
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
+    kept in: loans register
     copy: points to a copy, by its barcode
     member: points to a member, by its card number
     lent on: a date; never changed once written
@@ -87,9 +108,30 @@ records checked against them (D35, D36).
         sent to:
           street: 1 High Street
           town: Ely
+  
+  In the examples "after the return"
+    loans (2)
+      a loan:
+        copy: B-104
+        member: M-7
+        lent on: 2026-12-01
+        due: 2026-12-22
+        returned on: 2026-12-18
+        sent to:
+          street: 1 High Street
+          town: Ely
+      a loan:
+        copy: B-104
+        member: M-9
+        lent on: 2026-12-18
+        due: 2027-01-08
+        sent to:
+          street: 4 Mill Lane
+          town: Ely
   $ vivace show ../examples/data/library.data copy
   A copy (copies), identified by barcode
     One physical book.
+    kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
     title: points to a title, by its name
@@ -101,6 +143,13 @@ records checked against them (D35, D36).
     - "set aside" of a hold: points to a copy, by its barcode
   
   In the examples "a quiet week"
+    copies (3)
+      | barcode | title       | condition |
+      | B-104   | Middlemarch | good      |
+      | B-105   | Middlemarch | worn      |
+      | B-220   | Walden      | good      |
+  
+  In the examples "after the return"
     copies (3)
       | barcode | title       | condition |
       | B-104   | Middlemarch | good      |
@@ -159,6 +208,12 @@ records checked against them (D35, D36).
   holds (1)
     | title       | member | placed on  |
     | Middlemarch | M-9    | 2026-12-05 |
+  
+  Expected
+    still out: B-104 / 2026-12-01
+    overdue on the 20th: none
+    worn copies of novels: B-105
+    how many copies where condition is not withdrawn: 3
 
 A record that is told apart is pointed to; one that is not is held
 inside. A private copy holds the values of a record that is told apart,
@@ -202,19 +257,23 @@ What does not fit its type is a problem, each said once.
   $ cp ../examples/data/library.domain .
   $ sed -e 's/| B-105   | Middlemarch | worn /| B-105   | Middlemarsh | torn /' -e 's/      due: 2026-12-22/      due: 22 Dec/' -e 's/      member: M-7/      borrower: M-7/' -e 's/    | Middlemarch | M-9    | 2026-12-05 |/    | Middlemarch | M-9    | 2026-12-05 |\n    | Middlemarch | M-9    | 2026-12-06 |/' -e 's/      phones: 555 0101, 555 0102/      phones:\n        street: x/' ../examples/data/library.data > bad.data
   $ vivace check bad.data
-  Library records (a data model): 8 record types, 1 example set
+  Library records (a data model): 8 record types, 2 example sets
   
-  Problems (8)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 76]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 76]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 95]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 97]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 99]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 104]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 106]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 114]
+  Problems (12)
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 88]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 88]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 107]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 109]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 111]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 116]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 118]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 126]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 130]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 151]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 155]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 156]
   
-  Not sound: 8 problems to fix.
+  Not sound: 12 problems to fix.
   [1]
 
 Faults in the types themselves.
@@ -313,6 +372,7 @@ records held inside may be a table beneath its field (D37).
   $ vivace show ../examples/data/library.data notice
   A notice (notices), identified by number; also by member and sent on
     A letter sent to a member, with the lines it carried.
+    kept in: post book
     number: text
     member: points to a member, by its card number
     sent on: a date; never changed once written
@@ -330,25 +390,36 @@ records held inside may be a table beneath its field (D37).
           a notice line:
             copy: B-104
             due: 2026-12-22
+  
+  In the examples "after the return"
+    notices (1)
+      a notice:
+        number: N-31
+        member: M-7
+        sent on: 2026-12-15
+        lines:
+          a notice line:
+            copy: B-104
+            due: 2026-12-22
   $ vivace show ../examples/data/library.data member | sed -n 1,8p
   A member (members), identified by card number; also by email
+    kept in: membership
     a record of the domain's kind: member
     card number: text
     name: text
     email: text, unique, if any
     address: an address, held inside
     phones: a list of text, if any
-  
   $ sed -e 's/      name: Tom Reyes/      name: Tom Reyes\n      email: ana@example.org/' -e 's/      sent on: 2026-12-15/      sent on: 2026-12-15\n    a notice:\n      number: N-32\n      member: M-7\n      sent on: 2026-12-15\n      lines:/' -e 's/        | B-104 | 2026-12-22 |/        | B-104 | 2026-12-22 |\n        | B-999 | soon |/' ../examples/data/library.data > keys.data
   $ vivace check keys.data
-  Library records (a data model): 8 record types, 1 example set
+  Library records (a data model): 8 record types, 2 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 87]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 104]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 108]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 116]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 116]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 99]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 116]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 120]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 128]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 128]
   
   Not sound: 5 problems to fix.
   [1]
@@ -441,3 +512,327 @@ not there is said.
   $ vivace show ../examples/data/stays.data guest
   Stays records has no record or example set named "guest". It has: place, traveller, stay, one booking.
   [2]
+
+Records are kept in repositories; questions have names and conditions;
+an example set may begin as another and be changed; and what a question
+answers in an example set may be expected and is then checked.
+
+  $ vivace show ../examples/data/library.data | sed -n '/^Repositories/,$p'
+  Repositories
+    catalogue: keeps titles and copies
+    membership: keeps members
+    loans register: keeps loans and holds
+    post book: keeps notices
+    Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
+  
+  Questions
+    still out: loans where returned on is missing
+    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
+    worn copies of novels: copies where condition is worn and title's subjects includes novels
+    loans to Ely: loans where member's address's town is Ely
+  
+  Example sets
+    a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
+    after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
+  $ vivace show ../examples/data/library.data "after the return" | sed -n '1,4p;/^loans/,/^notices/p;/^Expected/,$p'
+  after the return (an example set of Library records)
+    begins as "a quiet week"
+    then: changed the loan B-104 / 2026-12-01; removed the hold Middlemarch / M-9; added a loan B-104 / 2026-12-18
+  
+  loans (2)
+    a loan:
+      copy: B-104
+      member: M-7
+      lent on: 2026-12-01
+      due: 2026-12-22
+      returned on: 2026-12-18
+      sent to:
+        street: 1 High Street
+        town: Ely
+    a loan:
+      copy: B-104
+      member: M-9
+      lent on: 2026-12-18
+      due: 2027-01-08
+      sent to:
+        street: 4 Mill Lane
+        town: Ely
+  
+  notices (1)
+  Expected
+    still out: B-104 / 2026-12-18
+    how many loans: 2
+    how many holds: 0
+    loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
+  $ vivace ask ../examples/data/library.data "a quiet week" "still out"
+  still out (loans where returned on is missing), in "a quiet week"
+  
+  B-104 / 2026-12-01
+  
+  loans (1)
+    a loan:
+      copy: B-104
+      member: M-7
+      lent on: 2026-12-01
+      due: 2026-12-22
+      sent to:
+        street: 1 High Street
+        town: Ely
+  
+  1 of 1 loan
+  $ vivace ask ../examples/data/library.data "after the return" "copies where title's author is George Eliot and (condition is good or condition is worn)"
+  copies where title's author is George Eliot and (condition is good or condition is worn), in "after the return"
+  
+  B-104, B-105
+  
+  copies (2)
+    | barcode | title       | condition |
+    | B-104   | Middlemarch | good      |
+    | B-105   | Middlemarch | worn      |
+  
+  2 of 3 copies
+  $ vivace ask ../examples/data/library.data "a quiet week" "how many members where phones is empty"
+  how many members where phones is empty, in "a quiet week"
+  
+  1, of 2 members
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where due is on or before 2026-12-22 and not member is M-9"
+  loans where due is on or before 2026-12-22 and not member is M-9, in "a quiet week"
+  
+  B-104 / 2026-12-01
+  
+  loans (1)
+    a loan:
+      copy: B-104
+      member: M-7
+      lent on: 2026-12-01
+      due: 2026-12-22
+      sent to:
+        street: 1 High Street
+        town: Ely
+  
+  1 of 1 loan
+  $ vivace ask ../examples/data/library.data "a quiet week" "holds where set aside is missing"
+  holds where set aside is missing, in "a quiet week"
+  
+  Middlemarch / M-9
+  
+  holds (1)
+    | title       | member | placed on  |
+    | Middlemarch | M-9    | 2026-12-05 |
+  
+  1 of 1 hold
+
+A question that does not fit the types is refused, with why.
+
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where due is soon"
+  "due" is a date, written YYYY-MM-DD, and "soon" is not one. A date is compared with `is before`, `is after`, `is on or before`, `is on or after`.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where member's name's length is 3"
+  "name" is text, so there is nothing of its own to ask about (`name's length`).
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where due is missing"
+  "due" is never missing: its type does not say `if any`.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where borrower is M-7"
+  A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where copy's condition is torn"
+  "copy's condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"?
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where member is more than 3"
+  "member" points to a member, by its card number; `more than` and `less than` are asked of a number.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "books"
+  A question asks for records of one type: `titles`, `titles where CONDITION`, `how many titles`. "books" is not a record of this model. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet weak" "loans"
+  Library records has no example set named "a quiet weak". Did you mean "a quiet week"? It has: a quiet week, after the return.
+  [2]
+  $ vivace ask ../examples/data/library.data "a quiet week" "loans where overdue"
+  I can't read "overdue" as a condition. Write `FIELD is VALUE`, `FIELD is before DATE`, `FIELD is more than NUMBER`, `FIELD is missing`, `FIELD includes VALUE`; join with `and`, `or`, `not`, and brackets.
+  [2]
+
+A change that cannot be made is a problem: an immutable field, what
+identifies a record, a record that is pointed to, a record that is not
+there. An expectation that is not met is a problem.
+
+  $ cat > changes.data <<END
+  > data Desk records
+  > 
+  > a member has:
+  >   card: text
+  >   name: text
+  >   joined: an immutable date
+  >   email: text, if any
+  >   identified by: card
+  > 
+  > a loan has:
+  >   number: text
+  >   member: a member
+  >   out: yes or no
+  >   identified by: number
+  > 
+  > a note has:
+  >   words: text
+  > 
+  > repositories:
+  >   desk drawer: keeps members, notes
+  >   second drawer: keeps members
+  >   shelf: keeps books
+  > 
+  > questions:
+  >   out now: loans where out is yes
+  >   badly put: loans where out is maybe
+  > 
+  > examples: start
+  >   members:
+  >     | card | name | joined     | email         |
+  >     | M-1  | Ana  | 2026-01-05 | ana@example.org |
+  >     | M-2  | Tom  | 2026-02-01 |               |
+  >   loans:
+  >     | number | member | out |
+  >     | L-1    | M-1    | yes |
+  >   expect:
+  >     out now: L-1
+  >     how many members: 3
+  > 
+  > examples: later
+  >   from: start
+  >   change the member M-1:
+  >     joined: 2026-01-06
+  >     card: M-9
+  >     email: missing
+  >     name: missing
+  >     shoe size: 9
+  >   change the member M-7:
+  >     name: Bo
+  >   remove the member M-1
+  >   remove the member M-2
+  >   remove the note first
+  >   add a loan:
+  >     number: L-2
+  >     member: M-2
+  >     out: no
+  >   add a book:
+  >   expect:
+  >     out now: L-2
+  >     notes: none
+  > 
+  > examples: adrift
+  >   from: nowhere
+  > END
+  $ vivace check changes.data
+  Desk records (a data model): 3 record types, 3 example sets
+  
+  Problems (17)
+    - Members are kept in "desk drawer" and "second drawer". A record is kept in one place; if two places keep the same kind of record for different purposes, make them two records. [line 20]
+    - The repository "desk drawer" cannot keep notes: a note is not identified by anything, so it lives inside the record that holds it and is kept with that. [line 20]
+    - The repository "shelf" keeps "books", which is not a record of this model. [line 22]
+    - In the question "badly put": "out" is yes or no, not "maybe". [line 26]
+    - In "start", "how many members" was expected to be 3, and it is: 2. [line 38]
+    - "joined" of a member is immutable: it is never changed once written. [line 43]
+    - "card" is what identifies a member, and other records may point to it by that. Remove the member and add it again under its new card. [line 44]
+    - "name" is never missing: its type does not say `if any`. [line 46]
+    - A member has no field "shoe size". [line 47]
+    - There is no member "M-7" here. There are: M-1, M-2. Did you mean "M-1"? [line 48]
+    - The member "M-1" cannot be removed: it is pointed to by "member" of the loan L-1. Remove or change those first. [line 50]
+    - A note is not identified by anything, so one cannot be named; change the record that holds it. [line 52]
+    - "member" points to the member "M-2", and "later" has no such member. It has: M-1. Did you mean "M-1"? [line 55]
+    - To add a record write `add a RECORD:` with its fields beneath, as `add a loan:`. [line 57]
+    - In "later", "out now" was expected to be L-2, and it is: L-1. [line 59]
+    - Notes are not identified by anything, so an answer cannot name them. Expect `how many ...` instead. [line 60]
+    - `from:` names an example set written above this one, and "nowhere" is not one. [line 63]
+  
+  Still open (1)
+    - No repository keeps loans. [line 10]
+  
+  Suggestions (1)
+    - Nothing tells one note from another and no record holds one. Say what it is identified by (`identified by: FIELD`), or use it as a field of another record. [line 16]
+  
+  Not sound: 17 problems to fix.
+  [1]
+  $ vivace show changes.data later
+  later (an example set of Desk records)
+    begins as "start"
+    then: removed the member M-2; added a loan L-2
+  
+  members (1)
+    | card | name | joined     | email           |
+    | M-1  | Ana  | 2026-01-05 | ana@example.org |
+  
+  loans (2)
+    | number | member | out |
+    | L-1    | M-1    | yes |
+    | L-2    | M-2    | no  |
+  
+  Expected
+    out now: L-1  (not what was expected)
+
+A change is made whole or not at all, and one that must be refused can
+be written as such: it is then checked to be refused, and not made.
+What the second trial wrote is kept, with its refusals put that way.
+
+  $ vivace check ../usability/data-4/written/shop.data
+  Bicycle repair shop records (a data model): 5 record types, 3 example sets
+  
+  Sound: every type can be read, and every example fits its type. 10 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace show ../usability/data-4/written/shop.data "things a repository refuses" | sed -n '1,3p;/^Refused/,$p'
+  things a repository refuses (an example set of Bicycle repair shop records)
+    begins as "a week in March"
+  
+  Refused, as expected
+    change the repair job J-1
+      "booked in" of a repair job is immutable: it is never changed once written.
+    remove the customer 555 0102
+      The customer "555 0102" cannot be removed: it is pointed to by "owner" of the bicycle RM55501. Remove or change those first.
+    change the part P-003
+      "part number" is what identifies a part, and other records may point to it by that. Remove the part and add it again under its new part number.
+  $ vivace show ../examples/data/library.data "after the return" | sed -n '/^Refused/,$p'
+  Refused, as expected
+    change the loan B-104 / 2026-12-01
+      "lent on" of a loan is immutable: it is never changed once written.
+    remove the member M-7
+      The member "M-7" cannot be removed: it is pointed to by "member" of the loan B-104 / 2026-12-01 and "member" of the notice N-31. Remove or change those first.
+  
+  Expected
+    still out: B-104 / 2026-12-18
+    how many loans: 2
+    how many holds: 0
+    loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
+  $ vivace ask ../usability/data-4/written/shop.data "the week after" "repair jobs where bicycle's make is trek and status is one of done, collected" | head -3
+  repair jobs where bicycle's make is trek and status is one of done, collected, in "the week after"
+  
+  J-1, J-3, J-5
+  $ vivace ask ../usability/data-4/written/shop.data "the week after" "how many repair jobs where status is not one of done, collected"
+  how many repair jobs where status is not one of done, collected, in "the week after"
+  
+  2, of 6 repair jobs
+  $ vivace ask ../usability/data-4/written/shop.data "the week after" "parts where price is over 10"
+  "price" is a number, and "over 10" is not one. A number is compared with `is more than`, `is less than`, `is at least`, `is at most`.
+  [2]
+  $ vivace ask ../usability/data-4/written/shop.data "the week after" "jobs"
+  A question asks for records of one type: `customers`, `customers where CONDITION`, `how many customers`. "jobs" is not a record of this model. Its records: customers, bicycles, parts, pieces of work, repair jobs.
+  [2]
+  $ cat > refused.data <<END
+  > data Desk records
+  > a member has:
+  >   card: text
+  >   name: text
+  >   identified by: card
+  > examples: start
+  >   members:
+  >     | card | name |
+  >     | M-1  | Ana  |
+  >   refused:
+  >     change the member M-1:
+  >       name: Anna
+  > END
+  $ vivace check refused.data
+  Desk records (a data model): 1 record type, 1 example set
+  
+  Problems (1)
+    - In "start", `change the member M-1` was expected to be refused, and nothing refuses it. [line 11]
+  
+  Not sound: 1 problem to fix.
+  [1]
+

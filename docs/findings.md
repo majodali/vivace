@@ -713,3 +713,32 @@ three reserved words; nothing warns.
 *Consequence for Allegro.* A notation in words has reserved words
 too, and they are harder to see than keywords.
 *Status.* Open.
+
+### F38. Examples that carry their expected answers were written right at once
+
+*Found.* In the second data model trial a reader wrote five questions,
+their expected answers in two example sets, and a before-and-after,
+and all of it was accepted at the first check. The one thing missing
+was the negative case: a change expected to be refused had to be left
+as a fault, until `refused:` was built.
+*Evidence.* `usability/data-4/results.md`.
+*Consequence for Vivace.* Specification by example needs both halves
+from the start: what must hold and what must be refused. The second
+is as much a statement of the model as the first.
+*Consequence for Allegro.* A model's examples are tests when each
+carries what is expected of it, and only then.
+*Status.* Holds for one subject.
+
+### F39. A pointer can be followed one way only
+
+*Found.* "Customers who have no bicycles" could not be asked: the
+bicycle points to its owner and nothing lets a question start from
+the customer.
+*Evidence.* `usability/data-4/results.md`, "wanted and not sayable" 1.
+*Consequence for Vivace.* The fact notation has no direction (a fact
+form has roles); the data model introduced one by putting a relation
+in a field. A question for the maintainer (domains/data.md §9).
+*Consequence for Allegro.* A typed graph's edges are read both ways;
+a record notation must give the other way back.
+*Status.* Open.
+

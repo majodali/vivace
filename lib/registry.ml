@@ -10,6 +10,7 @@ type question =
   | Story of string
   | Propose of string  (** a new version of the plan, by its file *)
   | Show of string option  (** a system, or one of its elements *)
+  | Ask of string * string  (** an example set, and a question of it *)
 
 let unreadable what errors =
   ( 2,
@@ -162,6 +163,10 @@ let runner (module D : Domain.S) : (module RUNNER) =
                          else 0),
                         text ^ "\nThe plan as it would then stand\n\n"
                         ^ Pex.render r ))
+              | Ask _ ->
+                  ( 2,
+                    "`ask` puts a question to an example set of a data model.\n"
+                  )
               | Show _ ->
                   ( 2,
                     "`show` is asked of a system. Of a plan, ask `status`, \
@@ -328,6 +333,11 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
           | Show None, Ok c -> (0, Data.show c.data)
           | Show (Some name), Ok c -> (
               match Data.show_one c.data name with
+              | Ok text -> (0, text)
+              | Error m -> (2, m ^ "\n"))
+          | Ask _, Error errors -> unreadable "data model" errors
+          | Ask (set, text), Ok c -> (
+              match Data.ask c.data set text with
               | Ok text -> (0, text)
               | Error m -> (2, m ^ "\n"))
           | _ ->

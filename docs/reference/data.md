@@ -10,10 +10,13 @@ vivace check library.data            # what is wrong, what is still open
 vivace show library.data             # every record type, in words
 vivace show library.data loan        # one record type, where it is used, its examples
 vivace show library.data "a quiet week"   # one example set
+vivace ask library.data "a quiet week" "loans where returned on is missing"
 ```
 
 `check` exits with 0 when nothing is wrong, 1 when there are problems,
-2 when the document could not be read. Working examples are in
+2 when the document could not be read. What is listed under "Still
+open" does not change the exit code. `ask` exits with 2 when the
+question or the example set cannot be read. Working examples are in
 `examples/data/`.
 
 ## The top of the document
@@ -170,8 +173,8 @@ Two forms, and both may be used under one heading:
   A list with nothing in it is the field's line with nothing after
   the colon and nothing beneath.
 
-A short list of small records held inside may be a table beneath its
-field:
+A short list of small records held inside, private copies included,
+may be a table beneath its field:
 
 ```
     a notice:
@@ -194,8 +197,151 @@ does not have, a field left out that is not `if any`, two records
 identified by the same values, and a pointer to a record that the
 example set does not have.
 
+## Repositories
+
+A repository is where records are kept. Every record that is
+identified is kept in one.
+
+```
+repositories:
+  catalogue: keeps titles, copies
+  loans register: keeps loans, holds
+```
+
+Every repository can do the same five things: add a record, get one
+by what identifies it, find those where a condition holds, change
+one, and remove one. A record that is not identified is not kept on
+its own; it is kept inside the record that holds it. The section is
+optional; once it is there, `check` lists any identified record that
+nothing keeps.
+
+## Questions and conditions
+
+A question asks for the records of one type, or how many there are,
+where a condition holds.
+
+```
+loans
+loans where returned on is missing
+how many copies where condition is not withdrawn
+loans where returned on is missing and due is before 2026-12-20
+copies where title's author is George Eliot and (condition is good or condition is worn)
+```
+
+| Condition | Asked of |
+|---|---|
+| `FIELD is VALUE`, `FIELD is not VALUE` | A simple value (a date and a number included), or a record pointed to (give what identifies it) |
+| `FIELD is one of A, B`, `FIELD is not one of A, B` | The same, against several values |
+| `FIELD is before DATE`, `is after`, `is on or before`, `is on or after` | A date |
+| `FIELD is more than NUMBER`, `is less than`, `is at least`, `is at most` | A number |
+| `FIELD is missing`, `FIELD is given` | A field written `if any` |
+| `FIELD includes VALUE` | A list or a set |
+| `FIELD is empty`, `FIELD is not empty` | A list, a set or a map |
+
+Join conditions with `and`, `or` and `not`, with brackets where the
+grouping matters; without brackets `and` binds before `or`. Reach
+through a pointer, or into a record held inside, with `'s`:
+`member's address's town is Ely`. Put a value in double quotes if it
+contains `and`, `or` or `is`. Text is compared without regard to
+capitals. A record's name may be singular or plural (`loan where`,
+`loans where`). A comparison with a value that is missing is false,
+except `is not`, which is true.
+
+A question is checked against the types before it is asked: a field
+the record does not have, `before` asked of a number, or a word that
+is not one of a field's words is refused with the reason.
+
+A question you will ask again has a name:
+
+```
+questions:
+  still out: loans where returned on is missing
+```
+
+`repositories:`, `questions:`, records and example sets may stand in
+any order, except that an example set must come after one it begins
+as.
+
+Ask from the command line, of one example set, by name or in full:
+
+```bash
+vivace ask library.data "a quiet week" "still out"
+vivace ask library.data "a quiet week" "how many loans where member is M-7"
+```
+
+## Expecting answers
+
+An example set may say what questions answer in it. `check` asks each
+and reports any that answers otherwise, so the examples also test the
+questions.
+
+```
+examples: a quiet week
+  loans:
+    ...
+  expect:
+    still out: B-104 / 2026-12-01
+    how many copies where condition is not withdrawn: 3
+    overdue on the 20th: none
+```
+
+The answer is a number for `how many`; otherwise what identifies each
+record found, with commas between, in any order; or `none`.
+
+## An example set that begins as another
+
+An example set may begin as one written above it and say what was
+then done. This is how to show a before and an after.
+
+```
+examples: after the return
+  from: a quiet week
+  change the loan B-104 / 2026-12-01:
+    returned on: 2026-12-18
+  remove the hold Middlemarch / M-9
+  add a loan:
+    copy: B-104
+    member: M-9
+    lent on: 2026-12-18
+    due: 2027-01-08
+  expect:
+    still out: B-104 / 2026-12-18
+```
+
+| Line | Meaning |
+|---|---|
+| `from: NAME` | Begin with every record of that example set |
+| `add a RECORD:` | A new record, its fields beneath |
+| `change the RECORD KEY:` | The fields that change, beneath, as `FIELD: VALUE`. `FIELD: missing` takes away a field that is `if any` |
+| `remove the RECORD KEY` | Take the record away |
+
+They are done in the order written. `check` refuses what a repository
+would refuse: changing an `immutable` field; changing what identifies
+a record (remove it and add it again); removing a record that another
+points to; adding a record identified like one already there; a
+pointer to a record that is not there.
+
+A change is made whole or not at all. An example set that begins as
+another does not take over its `expect:` lines.
+
+**Expecting a refusal.** To show that something cannot be done, put
+it under `refused:`. `check` then reports it only if it would *not*
+be refused, and it is not made either way.
+
+```
+  refused:
+    change the loan B-104 / 2026-12-01:
+      lent on: 2026-12-02
+    remove the member M-7
+```
+
+`vivace show FILE "after the return"` shows the set as it ends up,
+what was done, and each expected answer.
+
 ## Not in the notation yet
 
-What is kept where and the operations on it; conditions and
-questions asked of the examples; any link from a system; examples in
-a file of their own.
+Questions that take a value when asked (`overdue on DAY`); comparing
+two fields; asking about each of a list held inside; counting or
+adding up across records; what happens to pointers when a record is
+removed, other than refusal; any link from a system; examples in a
+file of their own.

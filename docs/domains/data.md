@@ -271,3 +271,44 @@ Ruled by D37 and built: `identified by:`, compound and secondary;
 copy's origin; a table beneath a field. `told apart by:` in the
 sketches above is the earlier spelling.
 
+## 9. Iteration 2, as built
+
+Repositories, questions and conditions, example sets made from
+others by changes, and expectations (D38). Reference:
+[reference/data.md](../reference/data.md). Trial:
+`usability/data-4/results.md` (accepted at the first check; eight
+faults, all addressed).
+
+`immutable` now means something: a change to such a field is refused.
+A question is checked against the types before it is asked.
+
+Not built: questions that take a value when asked; comparing two
+fields; asking about each of a list held inside; totals; what happens
+to pointers on removal other than refusal; examples in a file of
+their own.
+
+### Questions from the trial
+
+1. **Who points to a record.** "Customers who have no bicycles" and
+   "a customer's jobs" cannot be asked. *Options:* (a) a condition on
+   what points here: `customers where no bicycle's owner is this
+   customer`; (b) declare the other direction on the record, as a
+   named view: `bicycles: every bicycle whose owner is this
+   customer`, then `customers where bicycles is empty`.
+   *Recommended:* (b). It is said once, it reads well in the record,
+   and every question after it is simple. It costs one more kind of
+   line in a record.
+2. **Another name for a record** ("jobs" for "repair jobs").
+   *Recommended:* allow `a repair job (repair jobs, also jobs) has:`.
+3. **A shop owner's words** ("has no email", "costs more than").
+   *Recommended:* not now. Each added synonym is one more thing that
+   may or may not work; the sentence model (later) is where this
+   belongs.
+4. **What happens when a pointed-to record is removed.** Today:
+   refused. The designer should be able to say otherwise (D36: "the
+   ultimate choice must be put in the hands of the designer").
+   *Options on the pointing field:* refuse (default); remove the
+   pointing record too; clear the field (only if `if any`).
+   *Recommended:* say it on the field when it is not the default,
+   in words to be chosen with you.
+

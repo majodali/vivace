@@ -65,6 +65,18 @@ a hold has:
   set aside: a copy, if any
   identified by: title, member
 
+repositories:
+  catalogue: keeps titles, copies
+  membership: keeps members
+  loans register: keeps loans, holds
+  post book: keeps notices
+
+questions:
+  still out: loans where returned on is missing
+  overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
+  worn copies of novels: copies where condition is worn and title's subjects includes novels
+  loans to Ely: loans where member's address's town is Ely
+
 examples: a quiet week
   titles:
     | name        | author       | subjects        |
@@ -110,3 +122,33 @@ examples: a quiet week
   holds:
     | title       | member | placed on  |
     | Middlemarch | M-9    | 2026-12-05 |
+  expect:
+    still out: B-104 / 2026-12-01
+    overdue on the 20th: none
+    worn copies of novels: B-105
+    how many copies where condition is not withdrawn: 3
+
+# The same week after Ana brings the book back and Tom borrows it. An
+# example set may begin as another and say what was then done.
+examples: after the return
+  from: a quiet week
+  change the loan B-104 / 2026-12-01:
+    returned on: 2026-12-18
+  remove the hold Middlemarch / M-9
+  add a loan:
+    copy: B-104
+    member: M-9
+    lent on: 2026-12-18
+    due: 2027-01-08
+    sent to:
+      street: 4 Mill Lane
+      town: Ely
+  refused:
+    change the loan B-104 / 2026-12-01:
+      lent on: 2026-12-02
+    remove the member M-7
+  expect:
+    still out: B-104 / 2026-12-18
+    how many loans: 2
+    how many holds: 0
+    loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18

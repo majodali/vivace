@@ -13,6 +13,8 @@ let usage =
   \  vivace propose HISTORY PLAN\n\
   \                             what a new version of the plan would change\n\
   \  vivace show FILE [NAME]    a system or a data model, or one element of it\n\
+  \  vivace ask FILE SET QUESTION\n\
+  \                             a question put to an example set of a data model\n\
   \  vivace domains             list the domains shipped with the tool\n\
   \  vivace domain NAME|FILE    show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\
@@ -59,6 +61,7 @@ let () =
   | [ "story"; file; name ] -> ask (Registry.Story name) file
   | [ "propose"; file; plan ] -> ask (Registry.Propose plan) file
   | [ "show"; file ] -> ask (Registry.Show None) file
+  | [ "ask"; file; set; text ] -> ask (Registry.Ask (set, text)) file
   | [ "show"; file; name ] -> ask (Registry.Show (Some name)) file
   | [ "domains" ] ->
       List.iter

@@ -56,13 +56,46 @@ type example = {
   ename : string;
   eline : int;
   rows : (string * row list) list;  (** by record type *)
+  from : string option;  (** the example set it begins as *)
+  changes : string list;  (** what was then done, in words *)
+  expects : (string * string * bool) list;
+      (** a question, its answer here, and whether that was the one expected *)
+  refusals : (string * string) list;
+      (** a change expected to be refused, and why it was *)
 }
+
+type cmp =
+  | Eq
+  | Ne
+  | Before
+  | After
+  | On_before
+  | On_after
+  | More
+  | Less
+  | At_least
+  | At_most
+  | Missing
+  | Given
+  | Empty
+  | Includes
+
+type cond =
+  | Atom of string list * cmp * string  (** a path of fields, and a value *)
+  | And of cond * cond
+  | Or of cond * cond
+  | Not of cond
+
+type query = { counting : bool; of_type : string; cond : cond option }
+type repo = { pname : string; pline : int; keeps : string list }
 
 type t = {
   name : string;
   domain : string option;
   summary : string;
   records : record list;
+  repos : repo list;
+  questions : (string * string * query) list;  (** name, as written, read *)
   examples : example list;
 }
 
@@ -170,6 +203,405 @@ let rec held records ty =
   | Open "" -> "to be decided"
   | Open note -> "to be decided (" ^ note ^ ")"
   | Bad -> "not read"
+
+let norm_key s =
+  String.concat " / " (List.map String.trim (String.split_on_char '/' s))
+
+let key_text (r : record) values =
+  String.concat " / "
+    (List.map
+       (fun k ->
+         match List.assoc_opt k values with Some (One s) -> s | _ -> "?")
+       r.key)
+
+(** [s] cut at every [sep] that stands outside brackets and quotes. *)
+let split_top sep s =
+  let n = String.length s and k = String.length sep in
+  let l = lower s in
+  let at i w =
+    i + String.length w <= n && String.sub l i (String.length w) = w
+  in
+  let parts = ref [] and start = ref 0 in
+  let depth = ref 0 and quote = ref false in
+  let i = ref 0 in
+  while !i < n do
+    let c = s.[!i] in
+    if c = '"' then quote := not !quote
+    else if not !quote then (
+      if c = '(' then incr depth;
+      if c = ')' then decr depth);
+    let on_or =
+      sep = " or " && !i >= 3
+      && String.sub l (!i - 3) 3 = " on"
+      && (at (!i + k) "before" || at (!i + k) "after")
+    in
+    if (not !quote) && !depth = 0 && at !i sep && not on_or then (
+      parts := String.sub s !start (!i - !start) :: !parts;
+      start := !i + k;
+      i := !i + k)
+    else incr i
+  done;
+  List.rev_map String.trim (String.sub s !start (n - !start) :: !parts)
+
+let unquote s =
+  let s = String.trim s in
+  let n = String.length s in
+  if n >= 2 && s.[0] = '"' && s.[n - 1] = '"' then String.sub s 1 (n - 2) else s
+
+let rec parse_cond s : (cond, string) result =
+  let s = String.trim s in
+  let join mk parts =
+    List.fold_left
+      (fun acc p ->
+        match (acc, parse_cond p) with
+        | Error m, _ | _, Error m -> Error m
+        | Ok None, Ok c -> Ok (Some c)
+        | Ok (Some a), Ok c -> Ok (Some (mk a c)))
+      (Ok None) parts
+    |> Result.map Option.get
+  in
+  match split_top " or " s with
+  | _ :: _ :: _ as parts -> join (fun a b -> Or (a, b)) parts
+  | _ -> (
+      match split_top " and " s with
+      | _ :: _ :: _ as parts -> join (fun a b -> And (a, b)) parts
+      | _ -> (
+          let n = String.length s in
+          if s = "" then Error "A condition is missing."
+          else if starts "not " s then
+            Result.map (fun c -> Not c) (parse_cond (after "not" s))
+          else if s.[0] = '(' && s.[n - 1] = ')' then
+            parse_cond (String.sub s 1 (n - 2))
+          else
+            let left, cmp_rest =
+              match split_top " is " s with
+              | l :: (_ :: _ as r) -> (l, Some (`Is, String.concat " is " r))
+              | _ -> (
+                  match split_top " includes " s with
+                  | l :: (_ :: _ as r) ->
+                      (l, Some (`Has, String.concat " includes " r))
+                  | _ -> (s, None))
+            in
+            let path =
+              let rec cut x =
+                match String.index_opt x '\'' with
+                | Some i
+                  when i + 2 < String.length x
+                       && x.[i + 1] = 's'
+                       && x.[i + 2] = ' ' ->
+                    String.trim (String.sub x 0 i)
+                    :: cut (String.sub x (i + 3) (String.length x - i - 3))
+                | _ -> [ String.trim x ]
+              in
+              cut left
+            in
+            match cmp_rest with
+            | None ->
+                Error
+                  (Printf.sprintf
+                     "I can't read %s as a condition. Write `FIELD is VALUE`, \
+                      `FIELD is before DATE`, `FIELD is more than NUMBER`, \
+                      `FIELD is missing`, `FIELD includes VALUE`; join with \
+                      `and`, `or`, `not`, and brackets."
+                     (quoted s))
+            | Some (`Has, v) -> Ok (Atom (path, Includes, unquote v))
+            | Some (`Is, r) -> (
+                let pre =
+                  [
+                    ("not missing", Given);
+                    ("missing", Missing);
+                    ("given", Given);
+                    ("empty", Empty);
+                  ]
+                in
+                match List.assoc_opt (lower r) pre with
+                | Some c -> Ok (Atom (path, c, ""))
+                | None -> (
+                    if lower r = "not empty" then
+                      Ok (Not (Atom (path, Empty, "")))
+                    else if starts "one of " r || starts "not one of " r then
+                      let no = starts "not " r in
+                      let words =
+                        commas (after (if no then "not one of" else "one of") r)
+                      in
+                      match
+                        List.map (fun w -> Atom (path, Eq, unquote w)) words
+                      with
+                      | [] -> Error "`is one of` needs its values, with commas."
+                      | a :: rest ->
+                          let any =
+                            List.fold_left (fun x y -> Or (x, y)) a rest
+                          in
+                          Ok (if no then Not any else any)
+                    else
+                      let forms =
+                        [
+                          ("not ", Ne);
+                          ("on or before ", On_before);
+                          ("on or after ", On_after);
+                          ("before ", Before);
+                          ("after ", After);
+                          ("more than ", More);
+                          ("less than ", Less);
+                          ("at least ", At_least);
+                          ("at most ", At_most);
+                        ]
+                      in
+                      match List.find_opt (fun (w, _) -> starts w r) forms with
+                      | Some (w, c) ->
+                          Ok (Atom (path, c, unquote (after (String.trim w) r)))
+                      | None -> Ok (Atom (path, Eq, unquote r))))))
+
+(** The field a path of names ends at, from a record. *)
+let rec resolve records (r : record) path : (field, string) result =
+  match path with
+  | [] -> Error "A field is missing before `is`."
+  | f :: rest -> (
+      match List.find_opt (fun g -> lower g.fname = lower f) r.fields with
+      | None ->
+          Error
+            (Printf.sprintf "%s has no field %s.%s Its fields: %s."
+               (String.capitalize_ascii (article r.rname))
+               (quoted f)
+               (closest f (List.map (fun g -> g.fname) r.fields))
+               (String.concat ", " (List.map (fun g -> g.fname) r.fields)))
+      | Some g -> (
+          if rest = [] then Ok g
+          else
+            match bare g.ty with
+            | Record n | Private n ->
+                resolve records (Option.get (find_record records n)) rest
+            | t ->
+                Error
+                  (Printf.sprintf
+                     "%s is %s, so there is nothing of its own to ask about \
+                      (`%s\'s %s`)."
+                     (quoted g.fname) (held records t) g.fname (List.hd rest))))
+
+let literal_fault what t v =
+  match t with
+  | Simple Number when float_of_string_opt v = None ->
+      Some (Printf.sprintf "%s is a number, and %s is not one." what (quoted v))
+  | Simple Date when not (is_date v) ->
+      Some
+        (Printf.sprintf "%s is a date, written YYYY-MM-DD, and %s is not one."
+           what (quoted v))
+  | Simple Yes_no when lower v <> "yes" && lower v <> "no" ->
+      Some (Printf.sprintf "%s is yes or no, not %s." what (quoted v))
+  | Simple (One_of ws) when not (List.mem (lower v) (List.map lower ws)) ->
+      Some
+        (Printf.sprintf "%s is one of %s, not %s.%s" what
+           (String.concat ", " ws) (quoted v) (closest v ws))
+  | _ -> None
+
+let rec cond_faults records (r : record) = function
+  | And (a, b) | Or (a, b) -> cond_faults records r a @ cond_faults records r b
+  | Not a -> cond_faults records r a
+  | Atom (path, cmp, v) -> (
+      match resolve records r path with
+      | Error m -> [ m ]
+      | Ok g -> (
+          let what = quoted (String.concat "\'s " path) in
+          let t = bare g.ty in
+          let wrong need =
+            let h = held records t in
+            [
+              Printf.sprintf "%s %s; %s." what
+                (if starts "points " h then h else "is " ^ h)
+                need;
+            ]
+          in
+          match cmp with
+          | Missing | Given ->
+              if g.optional then []
+              else
+                [
+                  Printf.sprintf
+                    "%s is never missing: its type does not say `if any`." what;
+                ]
+          | Empty -> (
+              match t with
+              | List _ | Set _ | Map _ -> []
+              | _ -> wrong "`is empty` is asked of a list, a set or a map")
+          | Includes -> (
+              match t with
+              | List e | Set e ->
+                  Option.to_list (literal_fault ("Each of " ^ what) e v)
+              | _ -> wrong "`includes` is asked of a list or a set")
+          | Before | After | On_before | On_after -> (
+              match t with
+              | Simple Date -> Option.to_list (literal_fault what t v)
+              | _ -> wrong "`before` and `after` are asked of a date")
+          | More | Less | At_least | At_most -> (
+              match t with
+              | Simple Number -> Option.to_list (literal_fault what t v)
+              | _ -> wrong "`more than` and `less than` are asked of a number")
+          | Eq | Ne -> (
+              match t with
+              | Simple _ ->
+                  List.map
+                    (fun m ->
+                      match t with
+                      | Simple Number ->
+                          m
+                          ^ " A number is compared with `is more than`, `is \
+                             less than`, `is at least`, `is at most`."
+                      | Simple Date ->
+                          m
+                          ^ " A date is compared with `is before`, `is after`, \
+                             `is on or before`, `is on or after`."
+                      | _ -> m)
+                    (Option.to_list (literal_fault what t v))
+              | Record n when keyed records n -> []
+              | _ ->
+                  wrong
+                    "`is` compares a simple value or a record that is pointed \
+                     to; ask about one of its fields (`FIELD\'s FIELD`)")))
+
+(** A question: `loans`, `loans where CONDITION`, `how many loans ...`. *)
+let parse_query records text : (query, string) result =
+  let s = String.trim text in
+  let counting = starts "how many " s in
+  let s = if counting then after "how many" s else s in
+  let what, cond =
+    match split_top " where " s with
+    | w :: (_ :: _ as c) -> (w, Some (String.concat " where " c))
+    | _ -> (s, None)
+  in
+  match find_record records (strip_article what) with
+  | None ->
+      Error
+        (Printf.sprintf
+           "A question asks for records of one type: `%s`, `%s where \
+            CONDITION`, `how many %s`. %s is not a record of this model.%s Its \
+            records: %s."
+           (match records with r :: _ -> r.plural | [] -> "loans")
+           (match records with r :: _ -> r.plural | [] -> "loans")
+           (match records with r :: _ -> r.plural | [] -> "loans")
+           (quoted what)
+           (closest what (List.map (fun r -> r.plural) records))
+           (String.concat ", " (List.map (fun r -> r.plural) records)))
+  | Some r -> (
+      match cond with
+      | None -> Ok { counting; of_type = r.rname; cond = None }
+      | Some c -> (
+          match parse_cond c with
+          | Error m -> Error m
+          | Ok c -> (
+              match cond_faults records r c with
+              | m :: _ -> Error m
+              | [] -> Ok { counting; of_type = r.rname; cond = Some c })))
+
+let rec fetch records lookup (r : record) values path : value option =
+  match path with
+  | [] -> None
+  | f :: rest -> (
+      match List.find_opt (fun g -> lower g.fname = lower f) r.fields with
+      | None -> None
+      | Some g -> (
+          match List.assoc_opt g.fname values with
+          | None -> None
+          | Some v -> (
+              if rest = [] then Some v
+              else
+                match (bare g.ty, v) with
+                | (Record n | Private n), Inside (_, fs) ->
+                    fetch records lookup
+                      (Option.get (find_record records n))
+                      fs rest
+                | Record n, One k -> (
+                    let o = Option.get (find_record records n) in
+                    match
+                      List.find_opt
+                        (fun (row : row) -> key_text o row.values = k)
+                        (lookup n)
+                    with
+                    | Some row -> fetch records lookup o row.values rest
+                    | None -> None)
+                | _ -> None)))
+
+let rec holds records lookup (r : record) values = function
+  | And (a, b) ->
+      holds records lookup r values a && holds records lookup r values b
+  | Or (a, b) ->
+      holds records lookup r values a || holds records lookup r values b
+  | Not a -> not (holds records lookup r values a)
+  | Atom (path, cmp, lit) -> (
+      let t =
+        match resolve records r path with Ok g -> bare g.ty | Error _ -> Bad
+      in
+      let same t a b =
+        match t with
+        | Simple Number -> float_of_string_opt a = float_of_string_opt b
+        | Record _ -> a = norm_key b
+        | _ -> lower a = lower b
+      in
+      let num f a b =
+        match (float_of_string_opt a, float_of_string_opt b) with
+        | Some x, Some y -> f x y
+        | _ -> false
+      in
+      match (cmp, fetch records lookup r values path) with
+      | Missing, v -> v = None
+      | Given, v -> v <> None
+      | Empty, (None | Some (Many []) | Some (Pairs [])) -> true
+      | Empty, _ -> false
+      | Includes, Some (Many vs) ->
+          let e = match t with List e | Set e -> e | _ -> Bad in
+          List.exists (function One x -> same e x lit | _ -> false) vs
+      | Includes, _ -> false
+      | Ne, None -> true
+      | _, None -> false
+      | Eq, Some (One a) -> same t a lit
+      | Ne, Some (One a) -> not (same t a lit)
+      | Before, Some (One a) -> a < lit
+      | After, Some (One a) -> a > lit
+      | On_before, Some (One a) -> a <= lit
+      | On_after, Some (One a) -> a >= lit
+      | More, Some (One a) -> num ( > ) a lit
+      | Less, Some (One a) -> num ( < ) a lit
+      | At_least, Some (One a) -> num ( >= ) a lit
+      | At_most, Some (One a) -> num ( <= ) a lit
+      | _ -> false)
+
+let run records (rows : (string * row list) list) (q : query) : row list =
+  let lookup n = Option.value ~default:[] (List.assoc_opt n rows) in
+  let r = Option.get (find_record records q.of_type) in
+  List.filter
+    (fun (row : row) ->
+      match q.cond with
+      | None -> true
+      | Some c -> holds records lookup r row.values c)
+    (lookup q.of_type)
+
+(** The answer on one line: a count, or what identifies each record found. *)
+let answer records rows (q : query) =
+  let found = run records rows q in
+  let r = Option.get (find_record records q.of_type) in
+  if q.counting then string_of_int (List.length found)
+  else if found = [] then "none"
+  else
+    String.concat ", "
+      (List.map (fun (row : row) -> key_text r row.values) found)
+
+(** Every pointer in a record's values: the field, the record pointed to and
+    what identifies it. *)
+let rec pointers records (r : record) values : (string * string * string) list =
+  let rec of_value f t v =
+    match (bare t, v) with
+    | Record n, One k when keyed records n -> [ (f, n, k) ]
+    | (Record n | Private n), Inside (_, fs) ->
+        pointers records (Option.get (find_record records n)) fs
+    | (List e | Set e), Many vs -> List.concat_map (of_value f e) vs
+    | Map (_, e), Pairs ps -> List.concat_map (fun (_, v) -> of_value f e v) ps
+    | _ -> []
+  in
+  List.concat_map
+    (fun (f, v) ->
+      match List.find_opt (fun g -> g.fname = f) r.fields with
+      | Some g -> of_value f g.ty v
+      | None -> [])
+    values
 
 let read ?kinds text : (checked, (int * string) list) result =
   let errors = ref [] in
@@ -460,6 +892,7 @@ let read ?kinds text : (checked, (int * string) list) result =
           ]
   in
   let example_nodes = ref [] in
+  let repo_nodes = ref [] and question_nodes = ref [] in
   List.iter
     (fun (n : Source.node) ->
       let t = n.text in
@@ -474,12 +907,16 @@ let read ?kinds text : (checked, (int * string) list) result =
           else if starts "about:" t then summary := after "about:" t
           else if starts "examples:" t then
             example_nodes := !example_nodes @ [ n ]
+          else if lower t = "repositories:" then
+            repo_nodes := !repo_nodes @ n.children
+          else if lower t = "questions:" then
+            question_nodes := !question_nodes @ n.children
           else
             err n.line
               (Printf.sprintf
                  "I can't read %s here. At the top of a data model stand `data \
-                  NAME`, `about:`, `domain:`, a record (`a loan has:`) and \
-                  `examples: NAME`."
+                  NAME`, `about:`, `domain:`, a record (`a loan has:`), \
+                  `repositories:`, `questions:` and `examples: NAME`."
                  (quoted t)))
     nodes;
   (match (kinds, !domain) with Some (Error m), Some _ -> err 1 m | _ -> ());
@@ -569,6 +1006,87 @@ let read ?kinds text : (checked, (int * string) list) result =
               a field of another record."
              r.rname))
     records;
+  (* Where records are kept, and the questions that have names. *)
+  let repos =
+    List.filter_map
+      (fun (c : Source.node) ->
+        match colon c.text with
+        | pname, Some rest when starts "keeps " rest ->
+            let keeps =
+              List.filter_map
+                (fun w ->
+                  match find_record records (strip_article w) with
+                  | None ->
+                      problem c.line
+                        (Printf.sprintf
+                           "The repository %s keeps %s, which is not a record \
+                            of this model.%s"
+                           (quoted pname) (quoted w)
+                           (closest w (List.map (fun r -> r.plural) records)));
+                      None
+                  | Some r when r.key = [] ->
+                      problem c.line
+                        (Printf.sprintf
+                           "The repository %s cannot keep %s: %s is not \
+                            identified by anything, so it lives inside the \
+                            record that holds it and is kept with that."
+                           (quoted pname) r.plural (article r.rname));
+                      None
+                  | Some r -> Some r.rname)
+                (commas (after "keeps" rest))
+            in
+            Some { pname; pline = c.line; keeps }
+        | _ ->
+            err c.line
+              "A repository is written `NAME: keeps RECORDS`, as `loans \
+               register: keeps loans`.";
+            None)
+      !repo_nodes
+  in
+  if repos <> [] then
+    List.iter
+      (fun r ->
+        if r.key <> [] then
+          match List.filter (fun p -> List.mem r.rname p.keeps) repos with
+          | [] ->
+              still r.rline (Printf.sprintf "No repository keeps %s." r.plural)
+          | [ _ ] -> ()
+          | p :: _ :: _ as ps ->
+              problem p.pline
+                (Printf.sprintf
+                   "%s are kept in %s. A record is kept in one place; if two \
+                    places keep the same kind of record for different \
+                    purposes, make them two records."
+                   (String.capitalize_ascii r.plural)
+                   (and_list (List.map (fun p -> quoted p.pname) ps))))
+      records;
+  let questions =
+    List.filter_map
+      (fun (c : Source.node) ->
+        match colon c.text with
+        | qname, Some text when text <> "" -> (
+            match parse_query records text with
+            | Ok q -> Some (qname, text, q)
+            | Error m ->
+                problem c.line
+                  (Printf.sprintf "In the question %s: %s" (quoted qname) m);
+                None)
+        | _ ->
+            err c.line
+              "A question is written `NAME: RECORDS where CONDITION`, as \
+               `still out: loans where returned on is missing`.";
+            None)
+      !question_nodes
+  in
+  let the_query text =
+    match
+      List.find_opt
+        (fun (n, _, _) -> lower n = lower (String.trim text))
+        questions
+    with
+    | Some (_, _, q) -> Ok q
+    | None -> parse_query records text
+  in
   (* Example sets. *)
   let cells line s =
     let s = String.trim s in
@@ -578,13 +1096,6 @@ let read ?kinds text : (checked, (int * string) list) result =
       [])
     else
       List.map String.trim (String.split_on_char '|' (String.sub s 1 (n - 2)))
-  in
-  let key_text (r : record) values =
-    String.concat " / "
-      (List.map
-         (fun k ->
-           match List.assoc_opt k values with Some (One s) -> s | _ -> "?")
-         r.key)
   in
   let refs = ref [] in
   let rec value ~in_cell line (f : string) t (s : string)
@@ -878,128 +1389,455 @@ let read ?kinds text : (checked, (int * string) list) result =
               { vline = c.line; values })
           body
   in
-  let examples =
-    List.map
-      (fun (n : Source.node) ->
-        let ename = after "examples:" n.text in
-        if ename = "" then
-          err n.line "An example set has a name: `examples: a quiet week`.";
-        refs := [];
-        let rows =
-          List.filter_map
-            (fun (h : Source.node) ->
-              let head, rest = colon h.text in
-              match (find_record records head, rest) with
-              | Some r, Some "" ->
-                  let trows, blocks =
-                    List.partition
-                      (fun (c : Source.node) ->
-                        c.text <> "" && c.text.[0] = '|')
-                      h.children
-                  in
-                  let from_table = table r trows in
-                  let from_blocks =
-                    List.filter_map
-                      (fun (c : Source.node) ->
-                        let bh, brest = colon c.text in
-                        if
-                          brest = Some ""
-                          && lower (strip_article bh) = lower r.rname
-                        then
-                          Some
-                            {
-                              vline = c.line;
-                              values = block c.line r c.children;
-                            }
-                        else (
-                          problem c.line
+  let built = ref [] in
+  List.iter
+    (fun (n : Source.node) ->
+      let ename = after "examples:" n.text in
+      if ename = "" then
+        err n.line "An example set has a name: `examples: a quiet week`.";
+      refs := [];
+      let is_op (c : Source.node) =
+        List.exists
+          (fun w -> starts w c.text)
+          [ "from:"; "add "; "change "; "remove "; "expect:"; "refused:" ]
+      in
+      let ops, headings = List.partition is_op n.children in
+      let rows =
+        List.filter_map
+          (fun (h : Source.node) ->
+            let head, rest = colon h.text in
+            match (find_record records head, rest) with
+            | Some r, Some "" ->
+                let trows, blocks =
+                  List.partition
+                    (fun (c : Source.node) -> c.text <> "" && c.text.[0] = '|')
+                    h.children
+                in
+                let from_table = table r trows in
+                let from_blocks =
+                  List.filter_map
+                    (fun (c : Source.node) ->
+                      let bh, brest = colon c.text in
+                      if
+                        brest = Some ""
+                        && lower (strip_article bh) = lower r.rname
+                      then
+                        Some
+                          { vline = c.line; values = block c.line r c.children }
+                      else (
+                        problem c.line
+                          (Printf.sprintf
+                             "Beneath `%s:` write a table (rows between `|`), \
+                              or each record as a block beginning `%s:`."
+                             head (article r.rname));
+                        None))
+                    blocks
+                in
+                Some (r.rname, from_table @ from_blocks)
+            | _ ->
+                problem h.line
+                  (Printf.sprintf
+                     "An example set lists records under the name of their \
+                      type, as `%s:`. %s is not one.%s"
+                     (match records with r :: _ -> r.plural | [] -> "loans")
+                     (quoted head)
+                     (closest head (List.map (fun r -> r.plural) records)));
+                None)
+          headings
+      in
+      (* It may begin as another example set, and be changed from there. *)
+      let from = ref None and changes = ref [] in
+      let inherited = ref [] in
+      let state = ref [] in
+      let rows_of rn = Option.value ~default:[] (List.assoc_opt rn !state) in
+      let set rn rs = state := (rn, rs) :: List.remove_assoc rn !state in
+      List.iter
+        (fun (c : Source.node) ->
+          if starts "from:" c.text then
+            let name = after "from:" c.text in
+            match
+              List.find_opt (fun e -> lower e.ename = lower name) !built
+            with
+            | Some e ->
+                from := Some e.ename;
+                inherited :=
+                  List.concat_map
+                    (fun (_, rs) -> List.map (fun (r : row) -> r.vline) rs)
+                    e.rows;
+                state := e.rows
+            | None ->
+                problem c.line
+                  (Printf.sprintf
+                     "`from:` names an example set written above this one, and \
+                      %s is not one.%s"
+                     (quoted name)
+                     (closest name (List.map (fun e -> e.ename) !built))))
+        ops;
+      List.iter (fun (rn, rs) -> set rn (rows_of rn @ rs)) rows;
+      (* [the loan B-104 / 2026-12-01] names one record of the state. *)
+      let named line what =
+        let what = strip_article what in
+        match
+          List.find_opt
+            (fun r -> starts (lower r.rname ^ " ") what)
+            (List.sort
+               (fun a b ->
+                 compare (String.length b.rname) (String.length a.rname))
+               records)
+        with
+        | None ->
+            problem line
+              (Printf.sprintf
+                 "%s does not name a record: write its type and what \
+                  identifies it, as `the %s`."
+                 (quoted what)
+                 (match List.find_opt (fun r -> r.key <> []) records with
+                 | Some r ->
+                     r.rname ^ " " ^ String.uppercase_ascii (and_list r.key)
+                 | None -> "loan KEY"));
+            None
+        | Some r when r.key = [] ->
+            problem line
+              (Printf.sprintf
+                 "%s is not identified by anything, so one cannot be named; \
+                  change the record that holds it."
+                 (String.capitalize_ascii (article r.rname)));
+            None
+        | Some r -> (
+            let k = norm_key (after r.rname what) in
+            match
+              List.find_opt
+                (fun (row : row) -> key_text r row.values = k)
+                (rows_of r.rname)
+            with
+            | Some row -> Some (r, k, row)
+            | None ->
+                let have =
+                  List.map
+                    (fun (row : row) -> key_text r row.values)
+                    (rows_of r.rname)
+                in
+                problem line
+                  (Printf.sprintf "There is no %s %s here.%s" r.rname (quoted k)
+                     (if have = [] then
+                        Printf.sprintf " There are no %s at all." r.plural
+                      else
+                        Printf.sprintf " There are: %s.%s"
+                          (String.concat ", " have) (closest k have)));
+                None)
+      in
+      let apply (c : Source.node) =
+        let head, rest = colon c.text in
+        if starts "add " head then
+          match
+            (find_record records (strip_article (after "add" head)), rest)
+          with
+          | Some r, Some "" ->
+              let values = block c.line r c.children in
+              set r.rname (rows_of r.rname @ [ { vline = c.line; values } ]);
+              changes :=
+                !changes
+                @ [
+                    Printf.sprintf "added %s%s" (article r.rname)
+                      (if r.key = [] then "" else " " ^ key_text r values);
+                  ]
+          | _ ->
+              problem c.line
+                "To add a record write `add a RECORD:` with its fields \
+                 beneath, as `add a loan:`."
+        else if starts "change " head then (
+          match (named c.line (after "change" head), rest) with
+          | None, _ -> ()
+          | Some _, (None | Some _) when c.children = [] ->
+              problem c.line
+                "To change a record write `change the RECORD KEY:` with the \
+                 fields that change beneath, as `FIELD: VALUE`."
+          | Some (r, k, row), _ ->
+              let values = ref row.values in
+              List.iter
+                (fun (g : Source.node) ->
+                  match colon g.text with
+                  | f, Some v -> (
+                      match
+                        List.find_opt
+                          (fun x -> lower x.fname = lower f)
+                          r.fields
+                      with
+                      | None ->
+                          problem g.line
+                            (Printf.sprintf "%s has no field %s.%s"
+                               (String.capitalize_ascii (article r.rname))
+                               (quoted f)
+                               (closest f
+                                  (List.map (fun x -> x.fname) r.fields)))
+                      | Some x
+                        when x.immutable
+                             || match x.ty with Frozen _ -> true | _ -> false ->
+                          problem g.line
                             (Printf.sprintf
-                               "Beneath `%s:` write a table (rows between \
-                                `|`), or each record as a block beginning \
-                                `%s:`."
-                               head (article r.rname));
-                          None))
-                      blocks
-                  in
-                  Some (r.rname, from_table @ from_blocks)
+                               "%s of %s is immutable: it is never changed \
+                                once written."
+                               (quoted x.fname) (article r.rname))
+                      | Some x when List.mem x.fname r.key ->
+                          problem g.line
+                            (Printf.sprintf
+                               "%s is what identifies %s, and other records \
+                                may point to it by that. Remove the %s and add \
+                                it again under its new %s."
+                               (quoted x.fname) (article r.rname) r.rname
+                               x.fname)
+                      | Some x when lower v = "missing" && g.children = [] ->
+                          if x.optional then
+                            values := List.remove_assoc x.fname !values
+                          else
+                            problem g.line
+                              (Printf.sprintf
+                                 "%s is never missing: its type does not say \
+                                  `if any`."
+                                 (quoted x.fname))
+                      | Some x -> (
+                          match
+                            value ~in_cell:false g.line x.fname x.ty v
+                              g.children
+                          with
+                          | Some nv ->
+                              values :=
+                                List.remove_assoc x.fname !values
+                                @ [ (x.fname, nv) ]
+                          | None -> ()))
+                  | _, None ->
+                      problem g.line
+                        "Beneath `change` each line is `FIELD: VALUE`.")
+                c.children;
+              (* Keep the fields in the order the record declares. *)
+              let ordered =
+                List.filter_map
+                  (fun x ->
+                    Option.map
+                      (fun v -> (x.fname, v))
+                      (List.assoc_opt x.fname !values))
+                  r.fields
+              in
+              set r.rname
+                (List.map
+                   (fun (o : row) ->
+                     if o == row then { row with values = ordered } else o)
+                   (rows_of r.rname));
+              changes :=
+                !changes @ [ Printf.sprintf "changed the %s %s" r.rname k ])
+        else if starts "remove " head then
+          match named c.line (after "remove" c.text) with
+          | None -> ()
+          | Some (r, k, row) -> (
+              let users =
+                List.concat_map
+                  (fun (rn, rs) ->
+                    let o = Option.get (find_record records rn) in
+                    List.concat_map
+                      (fun (u : row) ->
+                        List.filter_map
+                          (fun (f, n, key) ->
+                            if n = r.rname && key = k then
+                              Some
+                                (Printf.sprintf "%s of %s" (quoted f)
+                                   (if o.key = [] then article o.rname
+                                    else
+                                      "the " ^ o.rname ^ " "
+                                      ^ key_text o u.values))
+                            else None)
+                          (pointers records o u.values))
+                      rs)
+                  !state
+              in
+              match users with
+              | [] ->
+                  set r.rname
+                    (List.filter (fun (o : row) -> o != row) (rows_of r.rname));
+                  changes :=
+                    !changes @ [ Printf.sprintf "removed the %s %s" r.rname k ]
               | _ ->
-                  problem h.line
+                  problem c.line
                     (Printf.sprintf
-                       "An example set lists records under the name of their \
-                        type, as `%s:`. %s is not one.%s"
-                       (match records with r :: _ -> r.plural | [] -> "loans")
-                       (quoted head)
-                       (closest head (List.map (fun r -> r.plural) records)));
-                  None)
-            n.children
-        in
-        (* Two records identified the same way; a pointer to nothing. *)
-        let keys =
-          List.map
-            (fun (rn, rs) ->
-              let r = Option.get (find_record records rn) in
-              ( rn,
-                if r.key = [] then []
-                else List.map (fun row -> (row.vline, key_text r row.values)) rs
-              ))
-            rows
-        in
-        List.iter
+                       "The %s %s cannot be removed: it is pointed to by %s. \
+                        Remove or change those first."
+                       r.rname (quoted k) (and_list users)))
+      in
+      (* A change is made whole or not at all; one that must be refused is
+         tried and undone. *)
+      let refusals = ref [] in
+      let whole (c : Source.node) =
+        let p0 = !problems and s0 = !state and r0 = !refs and c0 = !changes in
+        apply c;
+        if List.length !problems > List.length p0 then (
+          state := s0;
+          refs := r0;
+          changes := c0;
+          false)
+        else true
+      in
+      List.iter
+        (fun (c : Source.node) ->
+          if starts "refused:" c.text then
+            List.iter
+              (fun (g : Source.node) ->
+                let p0 = !problems and s0 = !state in
+                let r0 = !refs and c0 = !changes in
+                let done_ = whole g in
+                let why =
+                  match !problems with
+                  | (_, m) :: _ when not done_ -> (
+                      match String.rindex_opt m '[' with
+                      | Some i -> String.trim (String.sub m 0 i)
+                      | None -> m)
+                  | _ -> ""
+                in
+                problems := p0;
+                state := s0;
+                refs := r0;
+                changes := c0;
+                let said = fst (colon g.text) in
+                if done_ then
+                  problem g.line
+                    (Printf.sprintf
+                       "In %s, `%s` was expected to be refused, and nothing \
+                        refuses it."
+                       (quoted ename) said)
+                else refusals := !refusals @ [ (said, why) ])
+              c.children
+          else if not (starts "from:" c.text || starts "expect:" c.text) then
+            ignore (whole c))
+        ops;
+      let rows =
+        List.filter_map
+          (fun r ->
+            match rows_of r.rname with [] -> None | rs -> Some (r.rname, rs))
+          records
+      in
+      (* Two records identified the same way; a pointer to nothing. *)
+      let keys =
+        List.map
           (fun (rn, rs) ->
             let r = Option.get (find_record records rn) in
-            List.iter
-              (fun key ->
-                if key <> [] then
-                  let ks =
-                    List.filter_map
-                      (fun row ->
-                        if
-                          List.for_all
-                            (fun k -> List.mem_assoc k row.values)
-                            key
-                        then Some (row.vline, key_text { r with key } row.values)
-                        else None)
-                      rs
-                  in
-                  let rec dup = function
-                    | (_, k) :: rest when List.exists (fun (_, x) -> x = k) rest
-                      ->
-                        let l, _ = List.find (fun (_, x) -> x = k) rest in
+            ( rn,
+              if r.key = [] then []
+              else List.map (fun row -> (row.vline, key_text r row.values)) rs
+            ))
+          rows
+      in
+      List.iter
+        (fun (rn, rs) ->
+          let r = Option.get (find_record records rn) in
+          List.iter
+            (fun key ->
+              if key <> [] then
+                let ks =
+                  List.filter_map
+                    (fun row ->
+                      if List.for_all (fun k -> List.mem_assoc k row.values) key
+                      then Some (row.vline, key_text { r with key } row.values)
+                      else None)
+                    rs
+                in
+                let rec dup = function
+                  | (l0, k) :: rest when List.exists (fun (_, x) -> x = k) rest
+                    ->
+                      let l, _ = List.find (fun (_, x) -> x = k) rest in
+                      (* A fault of the set this one begins as is said there. *)
+                      if not (List.mem l0 !inherited && List.mem l !inherited)
+                      then
                         problem l
                           (Printf.sprintf
                              "Two %s in %s have the same %s: %s. What a record \
                               is identified by must differ."
                              r.plural (quoted ename) (and_list key) (quoted k));
-                        dup (List.filter (fun (_, x) -> x <> k) rest)
-                    | _ :: rest -> dup rest
-                    | [] -> ()
-                  in
-                  dup ks)
-              (r.key :: r.also))
-          rows;
-        List.iter
-          (fun (line, f, rn, k) ->
-            let have =
-              List.concat_map
-                (fun (n, ks) -> if n = rn then List.map snd ks else [])
-                keys
-              |> List.sort_uniq compare
-            in
-            if not (List.mem k have) then
-              problem line
-                (Printf.sprintf
-                   "%s points to the %s %s, and %s has no such %s.%s" (quoted f)
-                   rn (quoted k) (quoted ename) rn
-                   (if have = [] then
-                      Printf.sprintf " It has no %s at all."
-                        (Option.get (find_record records rn)).plural
-                    else
-                      Printf.sprintf " It has: %s.%s" (String.concat ", " have)
-                        (closest k have))))
-          (List.rev !refs);
-        { ename; eline = n.line; rows })
-      !example_nodes
-  in
+                      dup (List.filter (fun (_, x) -> x <> k) rest)
+                  | _ :: rest -> dup rest
+                  | [] -> ()
+                in
+                dup ks)
+            (r.key :: r.also))
+        rows;
+      List.iter
+        (fun (line, f, rn, k) ->
+          let have =
+            List.concat_map
+              (fun (n, ks) -> if n = rn then List.map snd ks else [])
+              keys
+            |> List.sort_uniq compare
+          in
+          if not (List.mem k have) then
+            problem line
+              (Printf.sprintf "%s points to the %s %s, and %s has no such %s.%s"
+                 (quoted f) rn (quoted k) (quoted ename) rn
+                 (if have = [] then
+                    Printf.sprintf " It has no %s at all."
+                      (Option.get (find_record records rn)).plural
+                  else
+                    Printf.sprintf " It has: %s.%s" (String.concat ", " have)
+                      (closest k have))))
+        (List.rev !refs);
+      (* What the questions are expected to answer here. *)
+      let expects =
+        List.concat_map
+          (fun (c : Source.node) ->
+            if not (starts "expect:" c.text) then []
+            else
+              List.filter_map
+                (fun (g : Source.node) ->
+                  match colon g.text with
+                  | qtext, Some want when want <> "" -> (
+                      match the_query qtext with
+                      | Error m ->
+                          problem g.line m;
+                          None
+                      | Ok q ->
+                          let r = Option.get (find_record records q.of_type) in
+                          if (not q.counting) && r.key = [] then (
+                            problem g.line
+                              (Printf.sprintf
+                                 "%s are not identified by anything, so an \
+                                  answer cannot name them. Expect `how many \
+                                  ...` instead."
+                                 (String.capitalize_ascii r.plural));
+                            None)
+                          else
+                            let got = answer records rows q in
+                            let norm x =
+                              List.sort compare
+                                (List.map norm_key (commas (lower x)))
+                            in
+                            let ok = norm got = norm want in
+                            if not ok then
+                              problem g.line
+                                (Printf.sprintf
+                                   "In %s, %s was expected to be %s, and it \
+                                    is: %s."
+                                   (quoted ename) (quoted qtext) want got);
+                            Some (qtext, got, ok))
+                  | _ ->
+                      problem g.line
+                        "Beneath `expect:` each line is `QUESTION: ANSWER`. \
+                         The answer is a number for `how many`, or what \
+                         identifies each record found, or `none`.";
+                      None)
+                c.children)
+          ops
+      in
+      built :=
+        !built
+        @ [
+            {
+              ename;
+              eline = n.line;
+              rows;
+              from = !from;
+              changes = !changes;
+              expects;
+              refusals = !refusals;
+            };
+          ])
+    !example_nodes;
+  let examples = !built in
   if !errors <> [] then Error (List.sort_uniq compare !errors)
   else
     let data =
@@ -1008,6 +1846,8 @@ let read ?kinds text : (checked, (int * string) list) result =
         domain = !domain;
         summary = !summary;
         records;
+        repos;
+        questions;
         examples;
       }
     in
@@ -1055,16 +1895,26 @@ let report (c : checked) : string =
   section "Still open" c.opens;
   section "Suggestions" c.suggestions;
   Buffer.add_char b '\n';
-  if c.problems <> [] then
-    Printf.bprintf b "Not sound: %s to fix.\n"
-      (count (List.length c.problems) "problem" "problems")
-  else if c.opens <> [] then
-    Printf.bprintf b "Sound so far: %s still open.\n"
-      (count (List.length c.opens) "thing is" "things are")
-  else
-    Buffer.add_string b
-      "Sound: every type can be read, and every example fits its type. Not \
-       checked: whether the examples are true to the world.\n";
+  (if c.problems <> [] then
+     Printf.bprintf b "Not sound: %s to fix.\n"
+       (count (List.length c.problems) "problem" "problems")
+   else if c.opens <> [] then
+     Printf.bprintf b "Sound so far: %s still open.\n"
+       (count (List.length c.opens) "thing is" "things are")
+   else
+     let n =
+       List.fold_left
+         (fun n e -> n + List.length e.expects + List.length e.refusals)
+         0 c.data.examples
+     in
+     Printf.bprintf b
+       "Sound: every type can be read, and every example fits its type.%s Not \
+        checked: whether the examples are true to the world.\n"
+       (if n = 0 then ""
+        else
+          Printf.sprintf " %s."
+            (count n "thing expected of the examples holds"
+               "things expected of the examples hold")));
   Buffer.contents b
 
 let field_line records (f : field) =
@@ -1089,6 +1939,9 @@ let show_record (d : t) b (r : record) =
        ", identified by " ^ and_list r.key
        ^ String.concat "" (List.map (fun k -> "; also by " ^ and_list k) r.also));
   if r.about <> "" then Printf.bprintf b "  %s\n" r.about;
+  (match List.find_opt (fun p -> List.mem r.rname p.keeps) d.repos with
+  | Some p -> Printf.bprintf b "  kept in: %s\n" p.pname
+  | None -> ());
   (match r.record_of with
   | Some k -> Printf.bprintf b "  a record of the domain's kind: %s\n" k
   | None -> ());
@@ -1181,6 +2034,24 @@ let show (d : t) : string =
       Buffer.add_char b '\n';
       show_record d b r)
     d.records;
+  if d.repos <> [] then (
+    Buffer.add_string b "\nRepositories\n";
+    List.iter
+      (fun p ->
+        Printf.bprintf b "  %s: keeps %s\n" p.pname
+          (and_list
+             (List.map
+                (fun n -> (Option.get (find_record d.records n)).plural)
+                p.keeps)))
+      d.repos;
+    Buffer.add_string b
+      "  Each can add a record, get one by what identifies it, find those \
+       where a condition holds, change one, and remove one.\n");
+  if d.questions <> [] then (
+    Buffer.add_string b "\nQuestions\n";
+    List.iter
+      (fun (n, text, _) -> Printf.bprintf b "  %s: %s\n" n text)
+      d.questions);
   if d.examples <> [] then (
     Buffer.add_string b "\nExample sets\n";
     List.iter
@@ -1232,11 +2103,28 @@ let show_one (d : t) name : (string, string) result =
       Ok (Buffer.contents b)
   | None, Some e ->
       Printf.bprintf b "%s (an example set of %s)\n" e.ename d.name;
+      (match e.from with
+      | Some f -> Printf.bprintf b "  begins as %s\n" (quoted f)
+      | None -> ());
+      if e.changes <> [] then
+        Printf.bprintf b "  then: %s\n" (String.concat "; " e.changes);
       List.iter
         (fun (rn, rows) ->
           Buffer.add_char b '\n';
           show_rows d b "" rn rows)
         e.rows;
+      if e.refusals <> [] then (
+        Buffer.add_string b "\nRefused, as expected\n";
+        List.iter
+          (fun (what, why) -> Printf.bprintf b "  %s\n    %s\n" what why)
+          e.refusals);
+      if e.expects <> [] then (
+        Buffer.add_string b "\nExpected\n";
+        List.iter
+          (fun (q, got, ok) ->
+            Printf.bprintf b "  %s: %s%s\n" q got
+              (if ok then "" else "  (not what was expected)"))
+          e.expects);
       Ok (Buffer.contents b)
   | None, None ->
       let all =
@@ -1247,3 +2135,52 @@ let show_one (d : t) name : (string, string) result =
         (Printf.sprintf
            "%s has no record or example set named %s.%s It has: %s." d.name
            (quoted name) (closest name all) (String.concat ", " all))
+
+(** A question asked of one example set. *)
+let ask (d : t) set text : (string, string) result =
+  match
+    List.find_opt (fun e -> lower e.ename = lower (String.trim set)) d.examples
+  with
+  | None ->
+      Error
+        (Printf.sprintf "%s has no example set named %s.%s It has: %s." d.name
+           (quoted set)
+           (closest set (List.map (fun e -> e.ename) d.examples))
+           (match d.examples with
+           | [] -> "none"
+           | es -> String.concat ", " (List.map (fun e -> e.ename) es)))
+  | Some e -> (
+      let q =
+        match
+          List.find_opt
+            (fun (n, _, _) -> lower n = lower (String.trim text))
+            d.questions
+        with
+        | Some (_, written, q) -> Ok (q, Printf.sprintf "%s (%s)" text written)
+        | None -> Result.map (fun q -> (q, text)) (parse_query d.records text)
+      in
+      match q with
+      | Error m -> Error m
+      | Ok (q, said) ->
+          let b = Buffer.create 256 in
+          let r = Option.get (find_record d.records q.of_type) in
+          let all =
+            Option.value ~default:[] (List.assoc_opt q.of_type e.rows)
+          in
+          let found = run d.records e.rows q in
+          Printf.bprintf b "%s, in %s\n\n" said (quoted e.ename);
+          if q.counting then
+            Printf.bprintf b "%d, of %s\n" (List.length found)
+              (count (List.length all) r.rname r.plural)
+          else if found = [] then
+            Printf.bprintf b "None, of %s.\n"
+              (count (List.length all) r.rname r.plural)
+          else (
+            if r.key <> [] then
+              Printf.bprintf b "%s\n\n"
+                (String.concat ", "
+                   (List.map (fun (row : row) -> key_text r row.values) found));
+            show_rows d b "" q.of_type found;
+            Printf.bprintf b "\n%d of %s\n" (List.length found)
+              (count (List.length all) r.rname r.plural));
+          Ok (Buffer.contents b))
