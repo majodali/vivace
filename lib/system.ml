@@ -407,6 +407,36 @@ let read text : (checked, (int * string) list) result =
                    (quoted a.aname) (quoted s.from) (verb_word s.verb)
                    (quoted s.towards)))
           a.steps;
+        (* Someone the goal speaks of, whom no step reaches. *)
+        (if a.goal <> "" && a.steps <> [] then
+           let padded =
+             " "
+             ^ String.map
+                 (fun c ->
+                   match c with 'a' .. 'z' | '0' .. '9' -> c | _ -> ' ')
+                 (lower a.goal)
+             ^ " "
+           in
+           let mentions n =
+             List.exists
+               (fun w -> places w padded <> [])
+               [ lower n; lower n ^ "s" ]
+           in
+           List.iter
+             (fun p ->
+               if
+                 mentions p.pname && a.starter <> Some p.pname
+                 && not
+                      (List.exists
+                         (fun s -> s.from = p.pname || s.towards = p.pname)
+                         a.steps)
+               then
+                 suggest a.aline
+                   (Printf.sprintf
+                      "The goal of %s speaks of %s, who takes no part in its \
+                       steps. If something reaches them, a step should say so."
+                      (quoted a.aname) (quoted p.pname)))
+             system.participants);
         match (a.starter, a.steps) with
         | Some w, s :: _ when s.from <> w ->
             suggest s.sline
@@ -452,8 +482,10 @@ let report (c : checked) : string =
        Printf.sprintf "Sound so far: %s still open."
          (count (List.length c.opens) "thing is" "things are")
      else
-       "Sound and complete at this level: every participant is described and \
-        takes part, and every activity has a starter, a goal and steps.");
+       "Sound, and nothing is open at this level: every participant is \
+        described and takes part, and every activity has a starter, a goal and \
+        steps. Not checked: whether the steps reach the goal, and anything \
+        said only in words.");
   Buffer.contents b
 
 (** The whole system: who there is, who exchanges with whom, what happens. *)
@@ -475,25 +507,32 @@ let show (s : t) : string =
   group User "Users";
   group Component "Components";
   group External "External systems";
-  let pairs =
-    List.concat_map
-      (fun a ->
-        List.map (fun st -> ((st.from, st.verb, st.towards), a.aname)) a.steps)
-      s.activities
-  in
-  let distinct =
-    List.fold_left
-      (fun acc (k, _) -> if List.mem k acc then acc else acc @ [ k ])
-      [] pairs
-  in
-  if distinct <> [] then (
+  let steps = List.concat_map (fun a -> a.steps) s.activities in
+  if steps <> [] then (
     Printf.bprintf b "\nWho exchanges with whom\n";
     List.iter
-      (fun ((f, v, t) as k) ->
-        let n = List.length (List.filter (fun (k', _) -> k' = k) pairs) in
-        Printf.bprintf b "  %s %s %s%s\n" f (verb_word v) t
-          (if n > 1 then Printf.sprintf " (%d times)" n else ""))
-      distinct);
+      (fun p ->
+        let towards verb =
+          List.fold_left
+            (fun acc st ->
+              if
+                st.from = p.pname && st.verb = verb
+                && not (List.mem st.towards acc)
+              then acc @ [ st.towards ]
+              else acc)
+            [] steps
+        in
+        let part verb =
+          match towards verb with
+          | [] -> []
+          | l -> [ verb_word verb ^ " " ^ String.concat ", " l ]
+        in
+        match part Asks @ part Tells with
+        | [] ->
+            if List.exists (fun st -> st.towards = p.pname) steps then
+              Printf.bprintf b "  %s asks and tells nobody\n" p.pname
+        | l -> Printf.bprintf b "  %s %s\n" p.pname (String.concat "; " l))
+      s.participants);
   if s.activities <> [] then (
     Printf.bprintf b "\nActivities\n";
     List.iter
@@ -524,7 +563,9 @@ let show_one (s : t) name : (string, string) result =
       List.find_opt (fun a -> same a.aname) s.activities )
   with
   | Some p, _ ->
-      Printf.bprintf b "%s (a %s of %s)%s\n" p.pname (sort_word p.sort) s.name
+      Printf.bprintf b "%s (%s %s of %s)%s\n" p.pname
+        (if p.sort = External then "an" else "a")
+        (sort_word p.sort) s.name
         (if p.about = "" then ", not described" else ": " ^ p.about);
       let numbered =
         List.concat_map
@@ -565,13 +606,34 @@ let show_one (s : t) name : (string, string) result =
       section "Tells"
         (fun st -> st.from = p.pname && st.verb = Tells)
         (fun st -> st.towards);
-      if
-        started = []
-        && not
-             (List.exists
-                (fun (_, _, st) -> st.from = p.pname || st.towards = p.pname)
-                numbered)
-      then Printf.bprintf b "\nTakes part in no activity yet.\n";
+      (if
+         started = []
+         && not
+              (List.exists
+                 (fun (_, _, st) -> st.from = p.pname || st.towards = p.pname)
+                 numbered)
+       then Printf.bprintf b "\nTakes part in no activity yet.\n"
+       else
+         let none pick =
+           not (List.exists (fun (_, _, st) -> pick st) numbered)
+         in
+         let absent =
+           List.filter_map
+             (fun (missing, words) -> if missing then Some words else None)
+             [
+               ( none (fun st -> st.towards = p.pname && st.verb = Asks),
+                 "is asked nothing" );
+               ( none (fun st -> st.towards = p.pname && st.verb = Tells),
+                 "is told nothing" );
+               ( none (fun st -> st.from = p.pname && st.verb = Asks),
+                 "asks nobody" );
+               ( none (fun st -> st.from = p.pname && st.verb = Tells),
+                 "tells nobody" );
+             ]
+         in
+         if absent <> [] then
+           Printf.bprintf b "\nIn this model it %s.\n"
+             (String.concat ", " absent));
       Ok (Buffer.contents b)
   | None, Some a ->
       Printf.bprintf b "%s (an activity of %s)\n" a.aname s.name;

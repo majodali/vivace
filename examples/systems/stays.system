@@ -25,6 +25,6 @@ activity Reserve a stay
 
 activity List a place
   started by: host
-  goal: travellers can find the host's place on the nights it is free
+  goal: the host's place can be found on the nights it is free
   host tells site: the place, its price and the nights it is free
   site tells ledger: the place and its free nights

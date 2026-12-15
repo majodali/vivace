@@ -1,0 +1,57 @@
+system Lockers
+about: Couriers leave parcels in banks of lockers; recipients collect them with a code sent by text.
+
+users:
+  courier: someone who brings parcels to a locker bank and takes back what cannot be left
+  recipient: someone a parcel is addressed to, who comes to collect it
+  support staff: someone who answers questions about parcels and reissues pickup codes
+
+components:
+  locker bank: a bank of compartments with a scanner and a keypad, where parcels are left and collected
+  back office: keeps every parcel, its compartment and its pickup code, and decides who is told what
+
+external systems:
+  sms gateway: sends text messages to recipients; rented
+  dispatch system: the courier firm's system that sends couriers to collect parcels
+  depot tracking: the depot's own system that follows where each parcel is
+
+activity Deliver a parcel
+  started by: courier
+  goal: the parcel is shut in a compartment and the recipient has a pickup code, or the courier knows to take it back to the depot
+  about: If no compartment of the right size is free, the bank says so and the activity ends there; the courier takes the parcel back to the depot.
+  courier asks locker bank: a compartment for this scanned parcel
+  courier tells locker bank: the parcel is in and the door is shut
+  locker bank tells back office: this parcel is in this compartment
+  back office asks sms gateway: text the recipient their pickup code
+  sms gateway tells recipient: your parcel is waiting, and the pickup code
+  back office tells depot tracking: the parcel was delivered
+
+activity Collect a parcel
+  started by: recipient
+  goal: the recipient has their parcel
+  about: If the code is wrong the door stays shut and nothing further happens.
+  recipient asks locker bank: open my compartment, here is my code
+  locker bank asks back office: is this code good, and for which compartment
+  locker bank tells recipient: the door is open
+  locker bank tells back office: the parcel was collected
+  back office tells depot tracking: the parcel was picked up
+
+activity Chase uncollected parcels
+  started by: back office
+  goal: recipients of parcels left more than three days are reminded, and parcels left more than seven days are set to be collected
+  about: A nightly job. The back office works out from its own records which parcels are overdue.
+  back office asks sms gateway: text a reminder to each recipient whose parcel has sat more than three days
+  sms gateway tells recipient: a reminder that your parcel is waiting
+  back office asks dispatch system: collect the parcels that have sat more than seven days
+
+activity Look up a parcel
+  started by: support staff
+  goal: the support staff know where the parcel is and what has happened to it
+  support staff asks back office: where is this parcel and what is its history
+
+activity Reissue a code
+  started by: support staff
+  goal: the recipient has a new pickup code that works, and the old one does not
+  support staff asks back office: reissue the pickup code for this parcel
+  back office asks sms gateway: text the recipient their new pickup code
+  sms gateway tells recipient: your new pickup code

@@ -64,8 +64,16 @@ toward a goal. Beneath it:
 
 The steps happen in the order they are written. There are two verbs,
 `asks` and `tells`, and no others yet. A participant may be written
-with `the` before it: `site tells the host: ...`. What is after the
-colon is free text.
+with `the` before it: `site tells the host: ...`. Names are matched
+without regard to capitals. What is after the colon is free text, on
+one line.
+
+The answer to an `asks` is part of that step and is not written as a
+step of its own; write a later `tells` only for something new, such as
+a confirmation. A step may be between any two participants, an
+external system and a user included. What a participant does alone is
+not a step: for now it belongs in `about:`, with anything else the
+notation cannot yet say, and `check` does not read it.
 
 Not yet in the notation: how a step can end, branches, steps that
 need no order, and what is inside a component.
@@ -80,6 +88,14 @@ steps, a step that does not say what. None of these is a problem.
 A **problem** is something said that cannot be so: a step or a
 `started by:` naming someone who is not a participant, a name used
 twice, a participant asking or telling itself.
+
+A **suggestion** is something that looks unmeant: a goal that speaks
+of a participant no step reaches, or an activity whose first step is
+begun by someone other than its starter.
+
+When nothing is open, that means every place the notation has is
+filled. It does not mean the steps reach the goal: that is not checked
+yet.
 
 ## Asking
 

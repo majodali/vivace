@@ -36,6 +36,13 @@ listed here until a model replaces it.
 | H7 | The comparisons a value takes, their words, how each kind of value is written and read, and the sentences made for a named value are OCaml (`lib/model.ml`, `comparisons`, `scan_*`, `domain`). "At most one" is the only rule a domain can state, and it is a keyword | A kind of value as a model element with its order and its written form; a rule as a statement over facts, of which "at most one" is an instance; a derived fact as a definition |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 
+### H8. Reading and reporting, three times over
+
+Each model reads its document, resolves names and reports problems,
+open items and suggestions in its own OCaml (`lib/pex.ml`,
+`lib/model.ml`, `lib/system.ml`). Stands in for a model of documents
+and of findings about them (F28).
+
 ## Entries
 
 ### F1. A plan needs supporting outcomes that are not goals
@@ -491,3 +498,55 @@ scope of a limit needs to be sayable more finely than "this outcome
 and all beneath it".
 *Consequence for Allegro.* None new.
 *Status.* Recorded.
+
+### F26. A notation easy to write lets what it cannot say pass silently
+
+*Found.* The first system trial wrote a model that passed at the first
+attempt. A third of what the description said (three branches, work
+done alone, a nightly schedule) went into `about:` lines, and `check`
+called the result complete.
+*Evidence.* `usability/system-1/results.md`; `written/lockers.system`.
+*Consequence for Vivace.* "Can begin in words" (system.md §1) needs a
+second half: words the model does not read must show as such in every
+report. An informal part is an open item of a particular kind, not a
+comment. The same holds of `note:` in a plan.
+*Consequence for Allegro.* Its draft says a check that rests on a
+description is "assumed". The trial supports making that visible from
+the first level, before any check exists.
+*Status.* Partly met: `check` now says what it does not check. Open:
+marking prose that stands in for model.
+
+### F27. Writing a model forces decisions, and the model then shows them as given
+
+*Found.* The description did not say which component tells the depot.
+The notation needs a sender, so the writer picked one and reported
+"an invented design decision that the notation forced me to make
+silently".
+*Evidence.* `usability/system-1/results.md`, item 7.
+*Consequence for Vivace.* "Not knowing is a state" has so far meant a
+fact not known or an outcome with no way. Here it is a place in a
+structure with no filler: someone tells the depot, and who is open. A
+notation needs a way to leave a place open and have it listed. P/Ex
+has the same gap for "who" and the data model for a thing not yet
+named.
+*Consequence for Allegro.* Its "undetermined" details cover kinds and
+synchrony, not participants. This is a wider case.
+*Status.* Open; a question for the maintainer.
+
+### F28. Three models, and three copies of the same reading and reporting
+
+*Found.* The system model was built beside P/Ex and the data model
+without touching them. It has its own reader over the shared outline,
+its own "closest name", its own report of problems, open items and
+suggestions, its own verdict line and exit codes. So have the other
+two.
+*Evidence.* `lib/system.ml`, `lib/model.ml`, `render` in `lib/pex.ml`.
+*Consequence for Vivace.* What is common is now visible: a document
+of headed lines; named elements with descriptions; references by name
+with a suggestion when wrong; items sorted as problem, open or
+suggestion, each with a line; a verdict. That is the first candidate
+for a meta-model drawn from the work (D7): a model of documents and
+of findings about them. Views that answer "what of this element" are
+a second.
+*Consequence for Allegro.* None new.
+*Status.* Recorded as debt H8.

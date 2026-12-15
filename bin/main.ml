@@ -1,8 +1,8 @@
 open Vivace
 
 let usage =
-  "vivace: plans, and what has happened to them, in the Planning/Execution \
-   notation\n\n\
+  "vivace: plans and what has happened to them, the domains they are about, \
+   and systems, each written as a document\n\n\
   \  vivace check FILE          report what is wrong and what is open\n\
   \  vivace status FILE         where every outcome stands, and what is true\n\
   \  vivace next FILE           what can start now, and what needs a decision\n\
@@ -12,7 +12,7 @@ let usage =
   \  vivace story FILE OUTCOME  what has happened for an outcome, in order\n\
   \  vivace propose HISTORY PLAN\n\
   \                             what a new version of the plan would change\n\
-  \  vivace show SYSTEM [NAME] a system, or one participant or activity of it\n\
+  \  vivace show FILE [NAME]    a system, or one participant or activity of it\n\
   \  vivace domains             list the domains shipped with the tool\n\
   \  vivace domain NAME|FILE    show a domain's kinds of thing and its facts\n\
   \  vivace version\n\n\

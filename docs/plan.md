@@ -60,11 +60,26 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-D23 ruled on the four questions of the fourth trial; offsets in date
-comparisons and `should be done by:` are built.
+D24 ruled on the system model's notation, and its first iteration is
+built and tried.
 
-**Waiting on the maintainer:** the outline of the software system
-model, [domains/system.md](domains/system.md), and its questions.
+**Waiting on the maintainer:** five questions from the first system
+trial (`usability/system-1/results.md`).
+
+1. **What comes next for the system model.** Recommended: increment 2
+   as outlined (how a step ends, choices, repeats), since endings were
+   the largest loss in the trial.
+2. **What a participant does alone.** Recommended: a line `WHO does:
+   WHAT` among the steps, read as a step with one party.
+3. **What sets an activity going.** Recommended: a line `when: ...`
+   beside `started by:`, in words for now.
+4. **A place left open** (F27). Recommended: `someone` where a
+   participant is not decided, listed under "Still open".
+5. **Whether a step changes something or only asks.** Recommended: no
+   new verb now; decide when content is written as facts (increment
+   4).
+
+Still open from D23: whether `due:` should read `must be done by:`.
 
 ## 3. Done
 
@@ -78,3 +93,4 @@ model, [domains/system.md](domains/system.md), and its questions.
 | 2026-12-14 | Data model iteration 1: a domain is a document (`domains/`, `lib/model.ml`), checked by `vivace check`; Trip and Website ported with every pinned output unchanged; a domain beside its plan; lookup by a list of resolvers; the first trial (a domain and plan right at the first attempt). Not tested: the failure messages on a reader. D18; findings F19, F20; debt H1 paid | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | Data model iteration 2: facts that carry values (date, number, text, one of a list of words); `at most one`, on values and on things; named values, `is known` and comparisons; a new value replaces the old and unsettles work finished on it; Trip extended; the second trial (task done at the first attempt; seven faults found and fixed). Not fixed: doubt depends on how the history was written; nothing looks forward from a changed value; numbers written two ways. D19, D20; findings F21, F22; debt H7 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-14 | P/Ex iteration 5: `must:` and `should:` on an outcome or the plan; `due:` with a date, a named date, or days before or after; late, held up, done late, due; rules and limits scoped in one place; the fourth trial (three of five wishes said as meant; five faults, three fixed). Not fixed: work under way hidden on a stopped or done outcome; a deadline judged on the record's date; no soft deadline; differences between versions ignore limits. D21, D22; findings F23 to F25 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | D23 built: days before and after in date comparisons; `should be done by:`. System model iteration 1: a system as a document (`lib/system.ml`), users, components, external systems, activities as steps with `asks` and `tells`; `check` with what is open; `show` for the system, a participant, an activity; three examples; the first trial (both tasks done at the first attempt; eight faults, seven fixed). Not tried: the mapping to plans; error messages on a reader. D23, D24; findings F26 to F28; debt H8 | the branch `claude/dreamy-cerf-apf9g4` |

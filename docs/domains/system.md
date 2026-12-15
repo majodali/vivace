@@ -179,6 +179,20 @@ name" and "still open" is the same code as P/Ex and the data model
 use. That shared layer is the candidate for the first piece of
 Vivace's own meta-modelling.
 
+### As built
+
+`lib/system.ml` reads a system document, checks it and shows it. All
+five outcomes are met, with three examples (D24) in
+`examples/systems/`; the pinned test is `test/system.t`. Differences
+from the proposal: an activity with no starter is open, not a
+problem, so that a model is valid at every step; `check` also makes
+two suggestions (a goal that speaks of someone no step reaches; a
+first step begun by someone other than the starter).
+
+The trial is `usability/system-1/results.md`: both tasks done at the
+first attempt; eight faults, seven fixed; findings F26 to F28. The
+mapping to plans was not tried.
+
 ## 7. Questions for the maintainer
 
 **S1. How a step is written.**

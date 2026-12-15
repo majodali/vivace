@@ -4,15 +4,15 @@ together (docs/domains/system.md). The three examples check clean.
   $ vivace check ../examples/systems/stays.system
   Stays (a system): 2 users, 2 components, 1 external system, 2 activities
   
-  Sound and complete at this level: every participant is described and takes part, and every activity has a starter, a goal and steps.
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
   $ vivace check ../examples/systems/vivace.system
   Vivace (a system): 3 users, 6 components, 2 external systems, 4 activities
   
-  Sound and complete at this level: every participant is described and takes part, and every activity has a starter, a goal and steps.
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
   $ vivace check ../examples/systems/clinic.system
   Clinic appointments (a system): 3 users, 3 components, 2 external systems, 3 activities
   
-  Sound and complete at this level: every participant is described and takes part, and every activity has a starter, a goal and steps.
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
 
 A model is valid from its first lines, and says what is still open.
 
@@ -70,7 +70,7 @@ A model is valid from its first lines, and says what is still open.
   $ vivace check lending.system
   Lending (a system): 2 users, 1 component, 0 external systems, 1 activity
   
-  Sound and complete at this level: every participant is described and takes part, and every activity has a starter, a goal and steps.
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
 
 What is wrong is named with its line.
 
@@ -151,20 +151,17 @@ The whole system, one participant, one activity.
     card service: takes card payments
   
   Who exchanges with whom
-    traveller asks site
-    site asks ledger
-    traveller tells site
-    site asks card service
-    site tells ledger (2 times)
-    site tells host
-    site tells traveller
+    traveller asks site; tells site
     host tells site
+    site asks ledger, card service; tells ledger, host, traveller
+    ledger asks and tells nobody
+    card service asks and tells nobody
   
   Activities
     Reserve a stay: started by traveller, 7 steps
         goal: the traveller holds a paid reservation for the nights they asked for
     List a place: started by host, 2 steps
-        goal: travellers can find the host's place on the nights it is free
+        goal: the host's place can be found on the nights it is free
   $ vivace show ../examples/systems/stays.system site
   site (a component of Stays): where travellers search and reserve, and hosts list places
   
@@ -185,10 +182,12 @@ The whole system, one participant, one activity.
     - traveller: the reservation is confirmed  [Reserve a stay, step 7]
     - ledger: the place and its free nights  [List a place, step 2]
   $ vivace show ../examples/systems/stays.system "the card service"
-  card service (a external system of Stays): takes card payments
+  card service (an external system of Stays): takes card payments
   
   Is asked
     - by site: take the payment  [Reserve a stay, step 4]
+  
+  In this model it is told nothing, asks nobody, tells nobody.
   $ vivace show ../examples/systems/stays.system "Reserve a stay"
   Reserve a stay (an activity of Stays)
     started by: traveller
@@ -218,6 +217,8 @@ The whole system, one participant, one activity.
     - file system: the history and the plan it names  [Record what happened, step 4]
     - planning model: replay the history and say what is next  [Record what happened, step 5]
     - system model: read this system  [Describe a system, step 3]
+  
+  In this model it is told nothing, tells nobody.
   $ vivace show ../examples/systems/clinic.system reminders
   reminders (a component of Clinic appointments): sends a message the day before an appointment
   
@@ -227,6 +228,8 @@ The whole system, one participant, one activity.
   Asks
     - diary: tomorrow's appointments  [Remind a patient, step 1]
     - message service: send this reminder to this patient  [Remind a patient, step 2]
+  
+  In this model it is asked nothing, is told nothing, tells nobody.
   $ vivace show ../examples/systems/stays.system ledgr
   Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, List a place.
   [2]

@@ -17,7 +17,7 @@ external systems:
 
 activity Book an appointment
   started by: patient
-  goal: the patient has a time with a clinician, and the diary shows it taken
+  goal: the patient has a time to be seen, and the diary shows it taken
   patient asks booking page: which times are free this week
   booking page asks diary: the free times of each clinician
   patient tells booking page: the time I want
@@ -29,10 +29,12 @@ activity Remind a patient
   goal: every patient with an appointment tomorrow has been told
   reminders asks diary: tomorrow's appointments
   reminders asks message service: send this reminder to this patient
+  message service tells patient: your appointment is tomorrow
 
 activity See a patient
-  started by: receptionist
-  goal: the visit is written into the patient's record
+  started by: patient
+  goal: the patient is seen, and the visit is written into their record
+  patient tells receptionist: I have arrived
   receptionist asks diary: today's list
   receptionist tells clinician: the patient has arrived
   clinician asks records system: this patient's record
