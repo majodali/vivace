@@ -563,7 +563,16 @@ carry a small rule that is checked (an organization unit contains
 people and units; a subsystem has a boundary of its own) or be said
 to be a word only.
 
-### 10.6 Order
+### 10.6 Ruled since (D33)
+
+Choreography, distributed components and asynchronous exchanges are
+the defaults; a container, an orchestrator, co-deployment or a wait
+is declared. Friendly syntax over terse code, compared case by case.
+Capabilities are optional for users and components; for users they
+serve role definitions. Running activities as functional tests is a
+goal, with example activities and data as scenarios.
+
+### 10.7 Order
 
 1. The data model domain: types, collections, repositories.
 2. Capabilities on components; steps checked against them.

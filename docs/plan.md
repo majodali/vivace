@@ -83,6 +83,9 @@ inner components and private activities; undecomposed components as
 functions and state, with a library of repositories; modules; other
 words for elements (organization unit, subsystem).
 
+**Waiting on the maintainer:** the five questions of
+[domains/data.md §7](domains/data.md#7-questions-for-the-maintainer).
+
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
 notation (rules, "every");

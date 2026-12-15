@@ -609,3 +609,44 @@ for elements): "No need to implement these today, we should discuss
 them and put them in the backlog." They are recorded in
 [domains/system.md §10](domains/system.md#10-direction-for-discussion-2026-12-15)
 and are not rulings.
+
+## D33. Defaults of the activity model; running it; examples
+
+2026-12-15. Answers to the four questions put with the direction
+notes ([domains/system.md §10](domains/system.md#10-direction-for-discussion-2026-12-15)).
+
+1. *A component's private activity written with its owner as the
+   implicit actor?* "That will be common, but components may decompose
+   into distributed subcomponents, and so the same considerations
+   exist." A model delays details like distributed or local, async or
+   sync, "so that the one model can be built and deployed into
+   different environments without changing declared behavior." So
+   distributed components, asynchronous exchanges and choreography are
+   the defaults. "If an explicit container or orchestrator is needed,
+   then it should be declared rather than assumed." Likewise two
+   components in one container, or an exchange that must wait for
+   another, are declared. An exchange uses the transport that suits
+   the deployment: a method invocation where possible.
+2. *Move the sentence-like forms to a programming look?* Agreed, but
+   "we should make the syntax friendly rather than terse code.
+   Comprehension is still the main goal - not typing efficiency. In
+   some cases, sentence-like forms work best, we should compare and
+   decide carefully."
+3. *Do users declare capabilities?* Optional, as for components.
+   "Capability" means something slightly different for users; it is
+   useful in defining user roles, especially in an organization with
+   many systems and a standard library of roles, workflows, data and
+   domain types, and components.
+4. *Is running an activity a goal?* Yes. "A critical capability of the
+   model is to run functional tests using activity definitions." And
+   "a key part of the model is the use of example activities and data,
+   even potentially using specification-by-example", perhaps as
+   scenario files that inform LLM agents and act as functional tests.
+
+The message ended mid-sentence: "Note: the activity-as-function model
+will end up a complete programming language, there". The rest is to
+be asked for.
+
+**Built.** Nothing. The data model proposal
+([domains/data.md](domains/data.md)) takes running and examples into
+its increments.
