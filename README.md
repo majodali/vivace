@@ -55,7 +55,7 @@ dune exec vivace -- next examples/trip/tokyo.history
 dune exec vivace -- domain trip
 ```
 
-The notations are described in [docs/reference/](docs/reference/): `pex.md` for plans and histories, `domain.md` for domains, `system.md` for systems.
+The notations are described in [docs/reference/](docs/reference/): `pex.md` for plans and histories, `domain.md` for domains, `system.md` for systems, `data.md` for data models.
 
 ## Status
 

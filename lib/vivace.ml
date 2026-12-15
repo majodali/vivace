@@ -9,4 +9,5 @@ module Pex = Pex
 module Model = Model
 module Shipped = Shipped
 module System = System
+module Data = Data
 module Registry = Registry

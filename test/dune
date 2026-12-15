@@ -6,4 +6,5 @@
  (deps
   %{bin:vivace}
   (source_tree ../examples)
-  (source_tree ../domains)))
+  (source_tree ../domains)
+  (source_tree ../usability)))

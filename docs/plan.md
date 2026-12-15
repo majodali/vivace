@@ -83,8 +83,10 @@ inner components and private activities; undecomposed components as
 functions and state, with a library of repositories; modules; other
 words for elements (organization unit, subsystem).
 
-**Waiting on the maintainer:** the five questions of
-[domains/data.md §7](domains/data.md#7-questions-for-the-maintainer).
+D35, D36: data model iteration 1 is built and tried.
+
+**Waiting on the maintainer:** the four questions from the trial in
+[domains/data.md §8](domains/data.md#questions-from-the-trial).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
@@ -112,3 +114,4 @@ notation (rules, "every");
 | 2026-12-15 | D29: a user holds nothing and a fact carried to a user has reached them; a one-step activity draws a suggestion; guidance in the reference; the hold written as one activity (`examples/systems/library.system`). Findings F33, F34 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D30 built: a step's words are read as a fact when they are one (`[fact]` in `show`); `holds:` by kind; a system's own `facts:`; `concerns: the ROLE (a KIND)`. Library and Stays rewritten without `carries:`. Not done: a trial on a reader; any check of the binding. Debt H10 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D31 built: a named open question under `to be decided:`, listed once with the lines that wait on it; `does: ACTIVITY`. Reasoning about single facts paused | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | Data model domain, iteration 1 (D35, D36): `NAME.data` documents (`lib/data.ml`): records, fields, lists, sets and maps, `told apart by:`, pointing or holding inside by rule, `a private copy of X`, `immutable`, `record of: KIND`; example sets as tables and blocks, checked; `check` and `show`; Library and Stays; the first trial (sound at the third check; eight faults, seven fixed). Not built: examples in files of their own; any use of `immutable` | the branch `claude/dreamy-cerf-apf9g4` |

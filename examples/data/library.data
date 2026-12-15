@@ -1,0 +1,89 @@
+# What a library's loan service keeps. The records are written by hand;
+# some say which kind of the library domain they are a record of.
+
+data Library records
+domain: library
+about: The records a library keeps to lend copies of titles to members.
+
+a title has:
+  about: A work the library has, in one or more copies.
+  record of: title
+  name: text
+  author: text
+  subjects: a set of text
+  told apart by: name
+
+a copy (copies) has:
+  about: One physical book.
+  record of: copy
+  barcode: text
+  title: a title
+  condition: one of good, worn, withdrawn
+  told apart by: barcode
+
+a member has:
+  record of: member
+  card number: text
+  name: text
+  address: an address
+  phones: a list of text, if any
+  told apart by: card number
+
+an address (addresses) has:
+  about: Where a member lives. It has no life apart from its member.
+  street: text
+  town: text
+
+a loan has:
+  about: One lending of one copy to one member.
+  copy: a copy
+  member: a member
+  lent on: an immutable date
+  due: date
+  returned on: date, if any
+  sent to: an address
+  told apart by: copy, lent on
+
+a hold has:
+  title: a title
+  member: a member
+  placed on: date
+  set aside: a copy, if any
+  told apart by: title, member
+
+examples: a quiet week
+  titles:
+    | name        | author       | subjects        |
+    | Middlemarch | George Eliot | fiction, novels |
+    | Walden      | H. D. Thoreau | essays         |
+  copies:
+    | barcode | title       | condition |
+    | B-104   | Middlemarch | good      |
+    | B-105   | Middlemarch | worn      |
+    | B-220   | Walden      | good      |
+  members:
+    a member:
+      card number: M-7
+      name: Ana Lima
+      address:
+        street: 1 High Street
+        town: Ely
+      phones: 555 0101, 555 0102
+    a member:
+      card number: M-9
+      name: Tom Reyes
+      address:
+        street: 4 Mill Lane
+        town: Ely
+  loans:
+    a loan:
+      copy: B-104
+      member: M-7
+      lent on: 2026-12-01
+      due: 2026-12-22
+      sent to:
+        street: 1 High Street
+        town: Ely
+  holds:
+    | title       | member | placed on  |
+    | Middlemarch | M-9    | 2026-12-05 |

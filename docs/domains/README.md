@@ -14,7 +14,7 @@ The plan in force is [plan.md](../plan.md).
 | **Software system** | Incremental specification from informal to formal. Decomposition and refinement. Goals and what guarantees them. A model that is valid but flagged | [system.md](system.md) (iteration 1 built) |
 | **Plans deliver a system** | The first mapping between two independent models | To write |
 | **The fact notation** (was "data model") | How a metamodel is written as a document: kinds, fact forms with roles, values. A first piece of the modeling system | [metamodel.md](metamodel.md) (iterations 1 and 2 built) |
-| **Data model domain** | The types and data structures applications use: classes, collections, queries, persistence. What a system's data components are defined in, and derived from its domain model by a transformation | [data.md](data.md) (proposed) |
+| **Data model domain** | The types and data structures applications use: classes, collections, queries, persistence. What a system's data components are defined in, and derived from its domain model by a transformation | [data.md](data.md) (iteration 1 built) |
 | *(earlier entry, now split between the two above)* **Data modelling and transformation** | A schema derived from a model by a transformation that is itself a model. A new version of a model related to the old. The first model written as a document and read by another | [metamodel.md](metamodel.md) (proposed) |
 
 P/Ex is first. The order of the rest is decided at the close of P/Ex's

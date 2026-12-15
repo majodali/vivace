@@ -269,6 +269,14 @@ let is_system text =
     (String.split_on_char '\n' text)
   && line_after "plan " text = None
 
+(** A data model begins `data NAME`. *)
+let is_data text =
+  List.exists
+    (fun line -> starts_with "data " (Source.strip_comment line))
+    (String.split_on_char '\n' text)
+  && line_after "plan " text = None
+  && not (is_system text)
+
 (** Answer a question about a plan, a history or a domain in a file. A history
     names its plan, which is read from beside it. The exit code is 0 when all is
     well, 1 when there are problems that can be fixed, 2 when something could
@@ -302,6 +310,32 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
       in
       match loaded with
       | Error m -> (2, m ^ "\n")
+      | Ok (text, None) when is_data text -> (
+          let dir = Filename.dirname path in
+          let kinds =
+            Option.map
+              (fun name ->
+                match model ~read:read_file ~dir name with
+                | Error m -> Error (String.trim m)
+                | Ok (c, _) ->
+                    let (module D : Domain.S) = Model.domain c.model in
+                    Ok D.kinds)
+              (line_after "domain:" text)
+          in
+          match (q, Data.read ?kinds text) with
+          | (Check | Show _), Error errors -> unreadable "data model" errors
+          | Check, Ok c -> ((if c.problems = [] then 0 else 1), Data.report c)
+          | Show None, Ok c -> (0, Data.show c.data)
+          | Show (Some name), Ok c -> (
+              match Data.show_one c.data name with
+              | Ok text -> (0, text)
+              | Error m -> (2, m ^ "\n"))
+          | _ ->
+              ( 2,
+                "This file is a data model. `vivace check` checks it, and \
+                 `vivace show FILE [NAME]` shows it or one of its records or \
+                 example sets; the other commands are asked of a plan or a \
+                 history.\n" ))
       | Ok (text, None) when is_system text -> (
           let dir = Filename.dirname path in
           let domain name ~extra =

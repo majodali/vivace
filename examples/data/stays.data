@@ -1,0 +1,55 @@
+# What a booking service keeps. A stay keeps the place as it was when
+# booked: a private copy, so that a later change of price or description
+# does not rewrite what the traveller agreed to.
+
+data Stays records
+domain: lodging
+about: The records a service keeps to let travellers reserve places to stay.
+
+a place has:
+  record of: place
+  code: text
+  name: text
+  town: text
+  price per night: number
+  sleeps: number
+  told apart by: code
+
+a traveller has:
+  record of: traveller
+  email: text
+  name: text
+  told apart by: email
+
+a stay has:
+  record of: stay
+  reference: an immutable text
+  traveller: a traveller
+  place: a place
+  as booked: an immutable private copy of a place
+  nights: a list of dates
+  paid: yes or no
+  how: one of card, on arrival
+  told apart by: reference
+
+examples: one booking
+  places:
+    | code | name         | town  | price per night | sleeps |
+    | P-1  | Harbour Loft | Porto | 95              | 2      |
+  travellers:
+    | email            | name     |
+    | kai@example.org  | Kai Berg |
+  stays:
+    a stay:
+      reference: S-1001
+      traveller: kai@example.org
+      place: P-1
+      as booked:
+        code: P-1
+        name: Harbour Loft
+        town: Porto
+        price per night: 80
+        sleeps: 2
+      nights: 2026-12-20, 2026-12-21
+      paid: yes
+      how: card

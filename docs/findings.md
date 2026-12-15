@@ -672,3 +672,31 @@ a system and its domain model.
 this is which.
 *Status.* The binding can be written (D30: `concerns: the borrower (a
 member)`). Nothing is checked of it yet.
+
+### F35. A rule that follows from another declaration is learned from the tool, not the page
+
+*Found.* In the first data model trial the subject chose pointing or
+holding inside correctly every time, and said the messages that
+explain the rule at the point of error ("points to a part kept
+elsewhere, since a part is told apart by part number") were the best
+in the tool. The one failure was a spelling, not the idea.
+*Evidence.* `usability/data-3/results.md`.
+*Consequence for Vivace.* A default with one written exception (D36)
+works when every view says which way each field went and every error
+says why. `show` stating the consequence of each declaration is what
+makes an implicit rule safe.
+*Consequence for Allegro.* The same may hold of inferred properties
+generally: infer, then always display the inference.
+*Status.* Holds for one subject.
+
+### F36. Identity and uniqueness are one device, and they are two things
+
+*Found.* `told apart by` both says what makes a record itself and is
+the only way to say that a value is unique; and it decides what is
+written wherever the record is pointed to.
+*Evidence.* `usability/data-3/results.md`, "wanted and not sayable" 1.
+*Consequence for Vivace.* A question for the maintainer
+(domains/data.md §8).
+*Consequence for Allegro.* None new.
+*Status.* Open.
+

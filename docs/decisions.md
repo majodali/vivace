@@ -691,3 +691,44 @@ programming language).
 
 **Built.** Nothing yet; iteration 1 waits on question 3.
 
+## D36. References: the rule, `private copy of X`, and `immutable`
+
+2026-12-15. On [domains/data.md §7.3](domains/data.md#73-references-in-detail).
+
+"The ultimate choice must be put in the hands of the designer, and
+they should be able to declare the desired behavior, no matter what.
+The designer should also be able to declare if a value is mutable or
+not. Immutable values avoid the silent change issue."
+
+Such declarations must be "(a) formally accurate and unambiguous and
+(b) primarily easy to comprehend in the context of the data model's
+domain, secondarily in the domain of general data modeling." `by
+reference` suits general data modelling and may be confused with "for
+reference"; `mutable` and `immutable` have the same problem, though
+less; `as it was` is weak: "as it was when?"
+
+"I say we go with M, but change the form to `private copy of X`. As we
+go forward we should review how well the exception form matches
+different use cases in terms of comprehension. We should also add
+`immutable` as a qualifier - `an immutable private copy of X` may seem
+wordy, and won't always be required, but it's very clear, when clarity
+is necessary."
+
+Also: "designers make mistakes. The chief way to prevent errors such
+as these is collaborative design and design reviews (by person or
+LLM), where such questions are asked, and comprehensive functional
+testing - including automatically generated full-coverage tests."
+
+**Built.** Data model iteration 1 (`lib/data.ml`): the rule, `a
+private copy of X`, `immutable` before any type. Chosen in building
+and open to correction: `told apart by:` for a key; `, if any` for a
+field that may be missing; `record of: KIND` for the relation to the
+domain; `immutable` on a list means the whole list and inside it
+means each one; a private copy holds every field of what it copies; a
+private copy is not checked against the record it was copied from.
+
+**Not built.** Any use of `immutable`: nothing changes a record until
+increment 2. Examples in a file of their own (D35.4). A way to point
+to a record that is not told apart, which "the designer's choice no
+matter what" would allow and the rule does not.
+

@@ -1,6 +1,6 @@
 # The data model domain
 
-Status: proposed (2026-12-15). Nothing is built. D32 put this domain
+Status: iteration 1 built (2026-12-15); see §8. D32 put this domain
 next; [terms.md](../terms.md) says what it is: the types and data
 structures applications use (classes, collections, queries,
 persistence), narrower than the modeling system, and what a system's
@@ -220,3 +220,48 @@ an address. In an example it is written within its member.
 
 *Recommended:* M. A reference says nothing of how it is stored (a
 foreign key, a pointer, an address on a network), in keeping with D33.
+
+Ruled by D36: M, written `a private copy of X`, with `immutable`.
+
+## 8. Iteration 1, as built
+
+`lib/data.ml` reads a `NAME.data` document into OCaml types. `vivace
+check` and `vivace show FILE [RECORD or EXAMPLE SET]` work on it.
+Examples: `examples/data/library.data`, `stays.data`. Reference:
+[reference/data.md](../reference/data.md). Trial:
+`usability/data-3/results.md` (sound at the third check; eight
+faults, seven fixed, one the trial's own).
+
+The outcome was met in part: the subject wrote records and examples
+at the third attempt, not the first or second, for want of a spelling
+that now exists. The three catches (wrong type, missing field,
+pointer to nothing) were each understood from the message.
+
+Not built: examples in a file of their own. Not checked: a private
+copy against what it was copied from; anything of `immutable`.
+
+### Questions from the trial
+
+1. **Unique apart from identity.** A customer unique by phone and by
+   email; and a bicycle that names its owner by phone number reads
+   poorly. *Options:* (a) `unique: FIELD` beside `told apart by:`;
+   (b) several `told apart by:` lines, each a way to tell records
+   apart, the first used to point. *Recommended:* (b); it adds no
+   word and says what an SME means, "you can find a customer by phone
+   or by email".
+2. **A private copy of part of a record.** *Options:* (a) `a private
+   copy of a part's name and price`; (b) leave it, and write a small
+   record of one's own (`a part used has: name, price, quantity`).
+   *Recommended:* (b) for now; it needs nothing new, and (a) can be
+   added when the cost of (b) is seen.
+3. **Where a private copy came from.** *Options:* (a) nothing, as now;
+   (b) an example's private copy must match a record of that type in
+   what tells it apart, unless marked otherwise. *Recommended:* (a),
+   with the origin written as a pointer beside the copy when it
+   matters (`part: a part` and `as charged: a private copy of a
+   part`).
+4. **A table beneath a field**, for a short list of small records
+   held inside. *Recommended:* yes; D35.5 already allows both forms
+   at the top, and the same reasoning holds one level down.
+5. Frozen from a moment, rules between fields, and units (money,
+   whole numbers, durations) wait for conditions and the logic model.

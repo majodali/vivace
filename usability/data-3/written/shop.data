@@ -1,0 +1,102 @@
+data Bicycle repair shop records
+about: The records a bicycle repair shop keeps of customers, their bicycles, repair jobs and parts.
+
+a customer has:
+  about: Someone who brings bicycles in for repair.
+  name: text
+  phone: text
+  email: text, if any
+  told apart by: phone
+
+a bicycle has:
+  about: One bicycle belonging to a customer.
+  owner: a customer
+  frame number: text
+  make: text
+  kind: one of road, mountain, city, cargo
+  told apart by: frame number
+
+a part has:
+  about: A part the shop stocks and fits. Its price changes over time.
+  part number: text
+  name: text
+  price: number
+  told apart by: part number
+
+a piece of work (pieces of work) has:
+  about: One thing done to a bicycle during a repair job.
+  description: text
+  minutes: number
+  parts used: a list of immutable private copies of parts
+
+a repair job has:
+  about: One visit of a bicycle to the workshop.
+  job number: text
+  bicycle: a bicycle
+  booked in: an immutable date
+  finished: date, if any
+  status: one of waiting, in progress, done, collected
+  work done: a list of pieces of work
+  told apart by: job number
+
+examples: a week in March
+  customers:
+    | name       | phone    | email            |
+    | Ana Lima   | 555 0101 | ana@example.org  |
+    | Tom Okafor | 555 0102 |                  |
+  bicycles:
+    | frame number | owner    | make    | kind     |
+    | WTU123       | 555 0101 | Trek    | road     |
+    | GX99817      | 555 0101 | Gazelle | city     |
+    | RM55501      | 555 0102 | Urban Arrow | cargo |
+  parts:
+    | part number | name        | price |
+    | P-001       | Brake pad   | 12.50 |
+    | P-002       | Chain       | 24    |
+    | P-003       | Inner tube  | 6     |
+  repair jobs:
+    a repair job:
+      job number: J-1
+      bicycle: WTU123
+      booked in: 2026-03-02
+      finished: 2026-03-04
+      status: done
+      work done:
+        a piece of work:
+          description: Replace chain
+          minutes: 30
+          parts used:
+            a part:
+              part number: P-002
+              name: Chain
+              price: 22
+        a piece of work:
+          description: Fix front puncture
+          minutes: 15
+          parts used:
+            a part:
+              part number: P-003
+              name: Inner tube
+              price: 6
+    a repair job:
+      job number: J-2
+      bicycle: RM55501
+      booked in: 2026-03-05
+      status: in progress
+      work done:
+        a piece of work:
+          description: Replace rear brake pads
+          minutes: 20
+          parts used:
+            a part:
+              part number: P-001
+              name: Brake pad
+              price: 12.50
+            a part:
+              part number: P-001
+              name: Brake pad
+              price: 12.50
+        a piece of work:
+          description: True the rear wheel
+          minutes: 25
+          parts used:
