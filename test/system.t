@@ -2,7 +2,7 @@ A system is a document: who and what takes part, and what they do
 together (docs/domains/system.md). The three examples check clean.
 
   $ vivace check ../examples/systems/stays.system
-  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
+  Stays (a system): 2 users, 2 components, 1 external system, 2 activities
   
   Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   $ vivace check ../examples/systems/vivace.system
@@ -50,6 +50,9 @@ A model is valid from its first lines, and says what is still open.
     - The activity "Borrow a book" does not say who starts it (`started by: WHO`). [line 5]
     - The activity "Borrow a book" has no goal: what its starter wants to be true at the end (`goal: ...`). [line 5]
     - In "Borrow a book", "member" asks "catalogue", and the step does not say what. Write it after a colon. [line 6]
+  
+  Suggestions (1)
+    - "Borrow a book" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 6]
   
   Sound so far: 7 things are still open.
   $ cat > lending.system <<END
@@ -135,7 +138,7 @@ What cannot be read is said, with what was expected.
 The whole system, one participant, one activity.
 
   $ vivace show ../examples/systems/stays.system
-  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
+  Stays (a system): 2 users, 2 components, 1 external system, 2 activities
     Travellers find and reserve places to stay; hosts offer them.
   
   Users
@@ -157,17 +160,12 @@ The whole system, one participant, one activity.
     card service begins no step
   
   Activities
-    Reserve a stay: started by traveller, 11 steps
+    Reserve a stay: started by traveller, 12 steps
         goal: the traveller holds a reservation for the nights they asked for
-    Tell the traveller to try later: started by site, 1 step
-        goal: the traveller knows nothing was charged or reserved, and can try again
     List a place: started by host, 2 steps
         goal: the host's place can be found on the nights it is free
   $ vivace show ../examples/systems/stays.system site
   site (a component of Stays): where travellers search and reserve, and hosts list places
-  
-  Starts
-    - Tell the traveller to try later, wanting: the traveller knows nothing was charged or reserved, and can try again
   
   Is asked
     - by traveller: which places are free on my dates  [Reserve a stay, step 1]
@@ -175,15 +173,15 @@ The whole system, one participant, one activity.
   Is told
     - by traveller: the place I want  [Reserve a stay, step 3]
     - by traveller: I will pay now, with this card  [Reserve a stay, step 4]
-    - by traveller: I will pay when I arrive  [Reserve a stay, step 7]
+    - by traveller: I will pay when I arrive  [Reserve a stay, step 8]
     - by host: the place, its price and the nights it is free  [List a place, step 1]
   
   Tells
     - traveller: the payment failed  [Reserve a stay, step 6]
-    - host: the traveller will pay on arrival  [Reserve a stay, step 8]
-    - host: a stay was reserved  [Reserve a stay, step 10]
-    - traveller: the reservation is confirmed  [Reserve a stay, step 11]
-    - traveller: the card service did not answer; nothing was charged  [Tell the traveller to try later, step 1]
+    - traveller: the card service did not answer; nothing was charged  [Reserve a stay, step 7]
+    - host: the traveller will pay on arrival  [Reserve a stay, step 9]
+    - host: a stay was reserved  [Reserve a stay, step 11]
+    - traveller: the reservation is confirmed  [Reserve a stay, step 12]
     - ledger: the place and its free nights  [List a place, step 2]
   
   Calls
@@ -193,7 +191,7 @@ The whole system, one participant, one activity.
     - ledger: the places free on these dates  [Reserve a stay, step 2]
   
   Sets
-    - ledger: the place is reserved for these nights  [Reserve a stay, step 9]
+    - ledger: the place is reserved for these nights  [Reserve a stay, step 10]
   $ vivace show ../examples/systems/stays.system "the card service"
   card service (an external system of Stays): takes card payments
   
@@ -225,20 +223,21 @@ The whole system, one participant, one activity.
              6. site tells traveller: the payment failed
              stops
            when no answer:
-             goes to: Tell the traveller to try later
+             7. site tells traveller: the card service did not answer; nothing was charged
+             stops
       pay on arrival:
-        7. traveller tells site: I will pay when I arrive
-        8. site tells host: the traveller will pay on arrival
+        8. traveller tells site: I will pay when I arrive
+        9. site tells host: the traveller will pay on arrival
     in any order, or together:
-      9. site sets in ledger: the place is reserved for these nights
+      10. site sets in ledger: the place is reserved for these nights
          carries: the stay is reserved
-      10. site tells host: a stay was reserved
-    11. site tells traveller: the reservation is confirmed
+      11. site tells host: a stay was reserved
+    12. site tells traveller: the reservation is confirmed
   
   Where it can finish
     - at its last step
     - stopped when step 5 ends "declined"
-    - in "Tell the traveller to try later", when step 5 ends "no answer"
+    - stopped when step 5 ends "no answer"
   $ vivace show ../examples/systems/vivace.system registry
   registry (a component of Vivace): tells what kind of document a file holds and finds the domain a plan names
   
@@ -267,7 +266,7 @@ The whole system, one participant, one activity.
   
   In this model no step is addressed to it.
   $ vivace show ../examples/systems/stays.system ledgr
-  Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, Tell the traveller to try later, List a place.
+  Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, List a place.
   [2]
 
 Low-level exchanges have verbs of their own, and any place may be
@@ -410,6 +409,9 @@ left `unknown` or `to be decided`, with a note (D25).
     - To be decided: who starts "Borrow a book". [line 7]
     - To be decided: what "member" asks "catalogue" in "Borrow a book": by title, or by shelf mark. [line 9]
   
+  Suggestions (1)
+    - "Borrow a book" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 9]
+  
   Sound so far: 6 things are still open.
   $ vivace show open2.system "Borrow a book"
   Borrow a book (an activity of Lending)
@@ -521,20 +523,21 @@ another activity.
              6. site tells traveller: the payment failed
              stops
            when no answer:
-             goes to: Tell the traveller to try later
+             7. site tells traveller: the card service did not answer; nothing was charged
+             stops
       pay on arrival:
-        7. traveller tells site: I will pay when I arrive
-        8. site tells host: the traveller will pay on arrival
+        8. traveller tells site: I will pay when I arrive
+        9. site tells host: the traveller will pay on arrival
     in any order, or together:
-      9. site sets in ledger: the place is reserved for these nights
+      10. site sets in ledger: the place is reserved for these nights
          carries: the stay is reserved
-      10. site tells host: a stay was reserved
-    11. site tells traveller: the reservation is confirmed
+      11. site tells host: a stay was reserved
+    12. site tells traveller: the reservation is confirmed
   
   Where it can finish
     - at its last step
     - stopped when step 5 ends "declined"
-    - in "Tell the traveller to try later", when step 5 ends "no answer"
+    - stopped when step 5 ends "no answer"
   $ vivace show ../examples/systems/lockers.system "Send a parcel to its recipient"
   Send a parcel to its recipient (an activity of Lockers)
     started by: sender
@@ -640,7 +643,7 @@ a component holds (D28). A fact achieved that is not carried to where
 it is held, on every way through, is flagged; the model stays valid.
 
   $ vivace check ../examples/systems/stays.system
-  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
+  Stays (a system): 2 users, 2 components, 1 external system, 2 activities
   
   Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   $ vivace show ../examples/systems/stays.system ledger
@@ -658,7 +661,7 @@ it is held, on every way through, is flagged; the model stays valid.
     - by site: the places free on these dates  [Reserve a stay, step 2]
   
   Is set
-    - by site: the place is reserved for these nights  [Reserve a stay, step 9]
+    - by site: the place is reserved for these nights  [Reserve a stay, step 10]
   
   In this model it begins no step.
   $ cp ../examples/systems/lodging.domain .
@@ -730,6 +733,9 @@ it is held, on every way through, is flagged; the model stays valid.
     - "Reserve a stay" achieves "the new stay is reserved", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 7]
     - "Reserve a stay" achieves "the stay is reserved", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 7]
   
+  Suggestions (1)
+    - "Reserve a stay" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 10]
+  
   Not sound: 6 problems to fix.
   Flagged: 2 things said to be achieved do not follow from the model. It is valid all the same.
   [1]
@@ -748,6 +754,106 @@ it is held, on every way through, is flagged; the model stays valid.
     line 8: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
     line 10: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
   [2]
+
+An activity is built around something of value, not one exchange; a
+user is told things and holds nothing (D29).
+
+  $ vivace check ../examples/systems/library.system
+  Library (a system): 3 users, 3 components, 1 external system, 1 activity
+  
+  Still open (1)
+    - To be decided: which activity this goes to: can a held title be renewed at all? the rule belongs to the domain. [line 38]
+  
+  Suggestions (1)
+    - In "Get a title that is out", "hold clock" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "hold clock" to say so. [line 65]
+  
+  Sound so far: 1 thing is still open.
+  $ vivace show ../examples/systems/library.system "Get a title that is out"
+  Get a title that is out (an activity of Library)
+    started by: member
+    goal: a member who wants a title whose copies are all out gets the next copy that comes back
+    concerns: the title, the copy, the waiting member, the borrowing member
+    needs: the copy is a copy of the title, the copy is lent to the borrowing member
+    achieves: the copy is lent to the waiting member
+  
+  Steps, in order
+    repeated until the title is found, as member decides:
+      1. member asks catalogue: is a copy of this title in
+    2. member tells catalogue: hold this title for me
+       carries: the waiting member has a hold on the title
+    3. borrower asks catalogue: renew my loan of this copy
+       ends: refused, renewed
+       when renewed:
+         goes to: unknown (can a held title be renewed at all? the rule belongs to the domain)
+    4. borrower tells desk staff: I am returning this copy
+    5. desk staff updates loans register: the loan is closed
+       carries: the copy is not lent to the borrowing member
+    6. desk staff asks catalogue: is this title held
+       when it is held:
+         7. desk staff updates catalogue: set this copy aside for the member who waits
+            carries: the copy is set aside for the waiting member
+         continues
+       when it is not:
+         8. desk staff updates catalogue: the copy is in
+            carries: the copy is on the shelf
+         stops
+    9. catalogue calls email service: tell the member a copy is waiting
+    10. email service tells member: a copy of your title is waiting at the desk
+    repeated until the copy is collected or seven days have passed, as hold clock decides:
+      11. hold clock tells catalogue: another morning
+      12. catalogue calls email service: remind the member
+      13. email service tells member: your copy is still waiting
+    member chooses one of:
+      to collect it:
+        14. member tells desk staff: I have come for my held copy
+        in any order, or together:
+          15. desk staff sets in loans register: this copy is lent to this member
+             carries: the copy is lent to the waiting member
+          16. desk staff updates catalogue: the hold is met
+             carries: the waiting member has no hold on the title
+      to let it lapse:
+        17. hold clock tells catalogue: seven days have passed
+        18. catalogue tells desk staff: put the copy back on the shelf
+           carries: the copy is on the shelf, the waiting member has no hold on the title
+        stops
+  
+  Where it can finish
+    - at its last step
+    - in "unknown (can a held title be renewed at all? the rule belongs to the domain)", when step 3 ends "renewed"
+    - stopped when step 6 ends "it is not"
+    - stopped when member chooses "to let it lapse"
+  $ cat > told.system <<END
+  > system Stays
+  > domain: lodging
+  > about: Travellers reserve places to stay.
+  > users:
+  >   traveller: someone planning a trip
+  >     holds: a stay is reserved
+  >   host: offers a place
+  > components:
+  >   site: where travellers reserve
+  > activity Confirm a stay
+  >   started by: site
+  >   goal: the host knows
+  >   concerns: a stay
+  >   achieves: the stay is reserved
+  >   site tells host: a stay was reserved
+  >     carries: the stay is reserved
+  > END
+  $ vivace check told.system
+  Stays (a system): 2 users, 1 component, 0 external systems, 1 activity
+  
+  Problems (1)
+    - A user is told things and does not keep them for the system: `holds:` belongs beneath a component or an external system. A fact that a step carries to a user has reached them, with nothing more to say. [line 6]
+  
+  Still open (1)
+    - The user "traveller" takes part in no activity. [line 5]
+  
+  Suggestions (1)
+    - "Confirm a stay" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 15]
+  
+  Not sound: 1 problem to fix.
+  [1]
 
 The other commands say what a system can be asked.
 

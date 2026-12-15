@@ -60,31 +60,30 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-D28: the system model's third increment is built and tried
-(`usability/system-2/results.md`): the task was done, ten faults
-found, seven fixed.
+D29: what an activity is and where facts come from; built as two
+rules, a suggestion, guidance in the reference and a new example.
 
-**Waiting on the maintainer:** four questions from the trial.
+**Waiting on the maintainer:** how to say a fact once (F33).
 
-1. **One thing not decided, said once** (F32). Recommended: a heading
-   `to be decided:` beside `users:` and `components:`, naming each gap
-   with a note (`notifier: the catalogue or the desk staff`). A gap
-   may stand wherever a participant may, is listed once, and may be
-   given `holds:`.
-2. **Using another activity and coming back.** Recommended: a line
-   `does: ACTIVITY` among the steps; and for both `does:` and `goes
-   to:`, what the other activity achieves counts toward this one's
-   goal.
-3. **Who may hold facts.** Recommended: components and external
-   systems. For a user, a fact carried to them counts as reaching
-   them, with no `holds:`.
-4. **What a guarantee is called** (F31). Recommended: the report says
-   what each rests on (which step carries it, who is said to hold it),
-   and the word stays "not guaranteed" for the flag only.
+1. **A step's words read as a fact when they are one.**
+   `desk staff sets in loans register: the copy is lent to the member`
+   with no `carries:` line. `show` marks each step as read in the
+   domain's terms or in words, so a slip shows. `carries:` stays for
+   when both are wanted.
+2. **`holds:` by kind.** `holds: copies` beneath a component means
+   every fact about copies, in place of listing each fact. A single
+   fact may still be named where a component keeps less.
+3. **Facts of the system's own.** A `facts:` section in a system, in
+   the fact notation, for the few that belong to the solution.
+4. **A participant bound to a thing** (F34). `concerns: a title, a
+   copy, the member, the borrower`: a user role named there is also a
+   thing of the domain's kind.
 
-Open to correction: `concerns:` (D28); the default for `when` blocks
-and `goes to:` (D27); `gets from`, `sets in`, the words for an open
-place (D25); the notation's word `domain`. Still open from D23:
+Still open from the second trial: one thing not decided, said once
+(F32); using another activity and coming back; what a guarantee rests
+on (F31). Open to correction: `concerns:` (D28); the default for
+`when` blocks and `goes to:` (D27); `gets from`, `sets in`, the words
+for an open place (D25); the notation's word `domain`. From D23:
 whether `due:` should read `must be done by:`.
 
 **Next:** opening up components, where the data model domain begins;
@@ -108,3 +107,4 @@ whether `due:` should read `must be done by:`.
 | 2026-12-15 | D27 built: `ends:`, `when WAY:` blocks ending `stops`, `continues` or `goes to: ACTIVITY`; where an activity can finish; the check of who knows a branch extended to endings. `docs/domains/data.md` renamed `metamodel.md`. Recorded: gaps belong in a facet metamodel (debt H9) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | System model increment 3 (D28): `domain:`, `concerns:`, `needs:`, `achieves:`, `carries:`, `holds:`; each fact achieved must be carried to a component that holds it on every way through, or it is flagged; `lodging.domain` beside the Stays example. Not built: anything checked of `needs:`; following `goes to:` | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | The second system trial: a library service written with a domain, failures and choices, right at the first attempt; ten faults, seven fixed. Findings F31, F32 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | D29: a user holds nothing and a fact carried to a user has reached them; a one-step activity draws a suggestion; guidance in the reference; the hold written as one activity (`examples/systems/library.system`). Findings F33, F34 | the branch `claude/dreamy-cerf-apf9g4` |

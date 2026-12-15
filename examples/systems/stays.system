@@ -35,7 +35,8 @@ activity Reserve a stay
           site tells traveller: the payment failed
           stops
         when no answer:
-          goes to: Tell the traveller to try later
+          site tells traveller: the card service did not answer; nothing was charged
+          stops
     pay on arrival:
       traveller tells site: I will pay when I arrive
       site tells host: the traveller will pay on arrival
@@ -44,11 +45,6 @@ activity Reserve a stay
       carries: the stay is reserved
     site tells host: a stay was reserved
   site tells traveller: the reservation is confirmed
-
-activity Tell the traveller to try later
-  started by: site
-  goal: the traveller knows nothing was charged or reserved, and can try again
-  site tells traveller: the card service did not answer; nothing was charged
 
 activity List a place
   started by: host

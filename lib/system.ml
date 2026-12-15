@@ -379,7 +379,13 @@ let read ?domain text : (checked, (int * string) list) result =
         declare sort c.line c.text;
         List.iter
           (fun (g : Source.node) ->
-            if starts "holds:" g.text then
+            if starts "holds:" g.text && sort = User then
+              problem g.line
+                "A user is told things and does not keep them for the system: \
+                 `holds:` belongs beneath a component or an external system. A \
+                 fact that a step carries to a user has reached them, with \
+                 nothing more to say."
+            else if starts "holds:" g.text then
               let held =
                 facts g.line
                   ~undeclared:(fun written kind _ ->
@@ -956,6 +962,16 @@ let read ?domain text : (checked, (int * string) list) result =
                  (noted note))
         | None -> ());
         if a.steps = [] then open_ "has no steps yet.";
+        (match a.steps with
+        | [ (st : step) ] ->
+            suggest st.sline
+              (Printf.sprintf
+                 "%s is a single step. An activity usually delivers something \
+                  of value to whoever starts it, from the first request to the \
+                  last result; one exchange is more often a step of a larger \
+                  activity."
+                 (quoted a.aname))
+        | _ -> ());
         (* Someone who begins a step in a branch without anything there having
            reached them: they cannot know the branch was taken. *)
         let rec told items =
@@ -1009,6 +1025,7 @@ let read ?domain text : (checked, (int * string) list) result =
             in
             let kept (st : step) =
               match holder st with
+              | Some p when p.sort = User -> true
               | Some p ->
                   (* To keep a kind of fact is to keep its denial too. *)
                   let base (x : fact) =

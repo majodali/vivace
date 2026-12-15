@@ -519,3 +519,36 @@ The maintainer: "I agree with all three recommendations, go ahead".
 activity's things is `concerns:`, not `about:` as proposed: `about:`
 already holds an activity's note in words, and one word for both
 would have read a slip as prose.
+
+## D29. What an activity is, and where facts come from
+
+2026-12-15. On the third question of the second system trial, and on
+the examples put to explain it. "The goal is to model a system
+ergonomically, but the way these facts are being declared and used
+isn't intuitive or efficient."
+
+1. "A user receiving a message is probably enough evidence that that
+   message was delivered and the activity's purpose accomplished, we
+   don't need a fact, a `holds`, a `carries`."
+2. "A single interaction is almost never a good candidate to build an
+   activity around. An activity has a goal that delivers value
+   relevant to the systems overall purpose." The hold example is to
+   run from a member searching, through registering the hold,
+   renewals being blocked, the book returned, the hold triggering and
+   the member notified, to the member borrowing or the hold lapsing.
+3. "The majority of facts used in the system are defined by the
+   domain model, with a minority being defined in the system (i.e. as
+   part of the solution)." A rule of thumb: where it does not hold,
+   the problem may be outweighed by the solution; where it does,
+   activities and their pre- and post-conditions have less
+   boilerplate.
+
+**Built.** `holds:` beneath a user is a problem; a fact carried to a
+user has reached them. `check` suggests that an activity of one step
+is a step of a larger one. The reference says what makes an activity
+and which facts to write. `examples/systems/library.system` is the
+hold written as one activity.
+
+**Not built.** Facts defined in the system itself (point 3 implies
+them). Less repetition of a fact across `achieves:`, `carries:`,
+`holds:` and a step's words: proposals are in the plan.

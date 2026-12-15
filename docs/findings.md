@@ -625,3 +625,37 @@ to it. Writing `unknown` in place is the placeholder, repeated. A gap
 also has structure the note cannot carry: here, "one of these two".
 *Consequence for Allegro.* None new.
 *Status.* Open; a question for the maintainer.
+
+### F33. A fact said four times is a notation that has not found its place for facts
+
+*Found.* The maintainer, on the examples of the second system trial:
+four or five lines each stating a variant of one fact (the goal in
+words, `achieves:`, a step's words, its `carries:`, a `holds:`).
+*Evidence.* D29; `usability/system-2/written/library.system`.
+*Consequence for Vivace.* D28 put the formal part beside the words to
+keep a slip from passing as prose (F26). The cost is repetition, and
+repetition invited facts about messages, made only so that a check
+would pass (F31). Two different things were being checked with one
+device: that a goal is reached, and that the model is formal.
+*Consequence for Allegro.* "Every element has two parts", informal and
+formal, needs a notation in which the two are usually one line.
+*Status.* Open; proposals with the maintainer.
+
+### F34. A user role and a thing of the domain are the same person, and nothing says so
+
+*Found.* Writing the hold as one activity needed two members: the one
+who waits and the one who has the copy. They are two user roles
+(`member`, `borrower`) and also two things of the domain's kind
+`member` ("the waiting member", "the borrowing member"). The notation
+has no way to say that the participant `borrower` is the thing "the
+borrowing member".
+*Evidence.* `examples/systems/library.system`.
+*Consequence for Vivace.* A participant is a type with many instances
+(Allegro's draft says so). In an activity, a participant stands for
+one of them, and the domain's facts are about that one. The binding
+of a participant to a thing of the domain is the missing link between
+the two metamodels, and the first concrete case of a mapping between
+a system and its domain model.
+*Consequence for Allegro.* Its "instance annotation" covers how many;
+this is which.
+*Status.* Open.

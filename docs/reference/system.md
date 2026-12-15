@@ -85,8 +85,14 @@ gets from parcel records: ...`). Something that sets an activity going
 by itself, such as a timer, is a component too, and is declared:
 `started by: nightly timer`.
 
-An activity may be short, or a whole workflow from the first
-participant to the last.
+**What makes an activity.** An activity has a goal that is worth
+something to whoever starts it, in the light of what the system is
+for. A single exchange is almost never one: nobody's goal is to
+receive a notice. "A member can wait for a title that is out" is an
+activity, and it runs from the search that finds the title out,
+through the hold, the copy coming back and the notice, to the member
+borrowing it or the hold lapsing (`examples/systems/library.system`).
+`check` suggests so when an activity is a single step.
 
 What the notation cannot yet say belongs in `about:`, and `check`
 does not read it.
@@ -222,7 +228,7 @@ activity Reserve a stay
 | `needs: FACT, FACT` | an activity | What holds before it starts |
 | `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
 | `carries: FACT, FACT` | beneath a step | What the step carries. A value may be named alone: `the price of the stay` |
-| `holds: FACT, FACT` | beneath a component | The facts it keeps, each written of any thing of its kind: `a stay is reserved` |
+| `holds: FACT, FACT` | beneath a component or an external system | The facts it keeps, each written of any thing of its kind: `a stay is reserved`. Not beneath a user |
 
 The words after a step's colon are never read as facts; `carries:` is
 where the facts go. Every one of these lines is optional. A fact may
@@ -233,10 +239,17 @@ of fact holds its denial too. Nothing is checked of `needs:` yet.
 A fact the domain does not have, or a thing the activity does not
 concern, is a problem. `vivace domain NAME` lists a domain's facts.
 
+**Which facts to write.** Most of the facts a system speaks in are
+the domain's: they describe the world the system serves, whatever the
+solution. Do not make a fact of a message. A user who receives a
+message has received it; that needs no fact, no `carries:` and no
+`holds:`. If most of a system's facts are about its own messages and
+records, the solution is outweighing the problem.
+
 **What `check` works out.** For each fact an activity `achieves:`, on
 every way through to its last step some step must carry that fact to a
-component that `holds:` its kind of fact (for `gets from`, the one who
-gets). If not, it is listed under "Goals not guaranteed", with why: no
+component or external system that `holds:` its kind of fact (for `gets
+from`, the one who gets), or to a user. If not, it is listed under "Goals not guaranteed", with why: no
 step carries it, nothing holds it where it is carried, or the way on
 which it is missed. This is a flag. The model is still valid, and the
 exit code is not changed by it.
