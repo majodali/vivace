@@ -1,0 +1,124 @@
+system Library
+domain: library
+about: A library lends books to members, takes holds on titles that are out, and reminds members of overdue loans.
+
+users:
+  member: someone who looks titles up, borrows and returns books, and places holds
+    holds: a member has been told a copy is waiting for a hold
+  desk staff: the people at the desk, who lend and take back books by hand
+
+components:
+  catalogue: lists the titles and shows whether each copy is in or out
+    holds: a copy is on the shelf, a copy is out, a copy is a copy of a title, a title has a copy on the shelf
+  loans register: records which copy is lent to which member
+    holds: a loan is recorded, a loan is closed, a loan is of a copy, a loan is to a member, a loan is overdue
+  kiosk: a self-service machine at which a member borrows a book without the desk
+
+external systems:
+  membership service: run by the council; says whether a member's card is valid
+  email service: run by the council; sends email to members
+    holds: a member has been sent a reminder of a loan
+
+activity Look a title up
+  started by: member
+  goal: the member knows whether a copy of the title is on the shelf
+  concerns: a member, a title
+  member repeats until they have seen what they wanted:
+    member asks catalogue: is a copy of this title on the shelf
+      carries: the title has a copy on the shelf
+
+activity Borrow a book
+  started by: member
+  goal: the member has the copy, the loans register records the loan and the catalogue shows the copy as out
+  concerns: a member, a copy, a loan
+  needs: the copy is on the shelf
+  achieves: the loan is recorded, the copy is out
+  member chooses:
+    at the desk:
+      member tells desk staff: I want to borrow this copy
+      in any order:
+        desk staff sets in loans register: this copy is lent to this member
+          carries: the loan is recorded, the loan is of the copy, the loan is to the member
+        desk staff updates catalogue: the copy is out
+          carries: the copy is out
+      desk staff tells member: the book is yours until the due date
+    at the kiosk:
+      member tells kiosk: my card and the copy I want to borrow
+      kiosk asks membership service: is this member's card valid
+        carries: the card of the member is valid
+        ends: valid, expired, no answer
+        when expired:
+          kiosk tells member: your card has expired
+          stops
+        when no answer:
+          kiosk tells member: please go to the desk
+          goes to: Borrow at the desk
+      in any order:
+        kiosk sets in loans register: this copy is lent to this member
+          carries: the loan is recorded, the loan is of the copy, the loan is to the member
+        kiosk updates catalogue: the copy is out
+          carries: the copy is out
+      kiosk tells member: the book is yours until the due date
+
+activity Borrow at the desk
+  started by: member
+  about: Taken up when the kiosk could not reach the membership service. The same steps as the desk way of "Borrow a book".
+  goal: the member has the copy, the loans register records the loan and the catalogue shows the copy as out
+  concerns: a member, a copy, a loan
+  needs: the copy is on the shelf
+  achieves: the loan is recorded, the copy is out
+  member tells desk staff: I want to borrow this copy
+  in any order:
+    desk staff sets in loans register: this copy is lent to this member
+      carries: the loan is recorded, the loan is of the copy, the loan is to the member
+    desk staff updates catalogue: the copy is out
+      carries: the copy is out
+  desk staff tells member: the book is yours until the due date
+
+activity Place a hold
+  started by: member
+  goal: the member is in line for the next copy of the title that comes back
+  concerns: a member, a title, a hold
+  needs: the title has no copy on the shelf
+  achieves: the hold is placed
+  member asks unknown (where a hold is placed and what keeps it is not said): a hold on this title
+    carries: the hold is placed, the hold is by the member, the hold is on the title
+
+activity Return a book
+  started by: member
+  goal: the loan is closed and the catalogue shows the copy as in
+  concerns: a member, a copy, a loan
+  needs: the loan is recorded
+  achieves: the loan is closed, the copy is on the shelf
+  member tells unknown (the desk staff or the kiosk; said only to be the reverse of borrowing): I am returning this copy
+  in any order:
+    unknown (the desk staff or the kiosk) updates loans register: the loan is closed
+      carries: the loan is closed
+    unknown (the desk staff or the kiosk) updates catalogue: the copy is in
+      carries: the copy is on the shelf
+  unknown (the catalogue or the desk staff; not settled) asks unknown (what keeps the holds is not said): is there a hold on the title of this copy
+    when there is a hold:
+      goes to: Tell a member a held copy is waiting
+    when there is none:
+      continues
+
+activity Tell a member a held copy is waiting
+  started by: unknown (the catalogue or the desk staff; not settled)
+  goal: the member who placed a hold knows a copy is waiting for them
+  concerns: a member, a hold
+  needs: the hold is placed
+  achieves: the member has been told a copy is waiting for the hold
+  unknown (the catalogue or the desk staff; not settled) tells member: a copy of the title you hold is waiting
+    carries: the member has been told a copy is waiting for the hold
+
+activity Remind members of overdue loans
+  started by: unknown (what finds overdue loans every morning is not said)
+  goal: every member with an overdue loan has been sent a reminder
+  concerns: a member, a loan
+  achieves: the member has been sent a reminder of the loan
+  unknown (what finds overdue loans every morning is not said) gets from loans register: the loans that are overdue this morning
+    carries: the loan is overdue, the loan is to the member
+  unknown (what finds overdue loans every morning is not said) repeats until every overdue loan has had its reminder:
+    unknown (what finds overdue loans every morning is not said) asks email service: send this member a reminder of this loan
+      carries: the member has been sent a reminder of the loan
+    email service tells member: your loan is overdue

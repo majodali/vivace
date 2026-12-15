@@ -314,6 +314,7 @@ left `unknown` or `to be decided`, with a note (D25).
     sms gateway tells recipient
     dispatch system tells courier
     depot tracking begins no step
+    someone not yet decided begins 1 step
   
   Activities
     Send a parcel to its recipient: started by sender, 16 steps
@@ -543,7 +544,6 @@ another activity.
     1. sender tells dispatch system: a parcel and who it is for
     2. dispatch system tells courier: take this parcel to this locker bank
     3. courier asks locker bank: a compartment for this scanned parcel
-       ends: one opens, none is free
        when one opens:
          4. locker bank tells back office: this parcel is in this compartment
          continues
@@ -690,9 +690,9 @@ it is held, on every way through, is flagged; the model stays valid.
   Stays (a system): 1 user, 2 components, 0 external systems, 1 activity
   
   Goals not guaranteed (3)
-    - "Reserve a stay" achieves "the stay is reserved", and nothing guarantees it: it is not carried to where it is held when "traveller" chooses "pay on arrival". [line 10]
-    - "Reserve a stay" achieves "the stay is paid for", and nothing guarantees it: it is carried to "site", and nothing says that such a fact is held there (`holds:` beneath the component). [line 10]
     - "Reserve a stay" achieves "the place is listed", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 10]
+    - "Reserve a stay" achieves "the stay is paid for", and nothing guarantees it: it is carried to "site", and nothing says that such a fact is held there (`holds:` beneath the participant). [line 17]
+    - "Reserve a stay" achieves "the stay is reserved", and nothing guarantees it: it is not carried to where it is held when "traveller" chooses "pay on arrival". [line 19]
   
   Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   Flagged: 3 things said to be achieved do not follow from the model. It is valid all the same.

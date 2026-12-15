@@ -1,0 +1,62 @@
+domain: library
+about: lending copies of titles to members, holds on titles, and reminders of overdue loans
+
+kinds: member, title, copy (copies), loan, hold
+
+facts:
+  {copy} is a copy of {title}
+    about: The copy is one of the library's copies of that title.
+    not so: {copy} is not a copy of {title}
+    at most one {title}
+
+  {copy} is on the shelf
+    about: The copy is in and can be borrowed. Denied, the copy is out.
+    not so: {copy} is out
+
+  {title} has a copy on the shelf
+    about: At least one copy of the title is in.
+    not so: {title} has no copy on the shelf
+
+  {loan} is recorded
+    about: The loan is open: the copy is lent to the member and not yet returned.
+    not so: {loan} is closed
+
+  {loan} is of {copy}
+    about: The copy the loan lends.
+    not so: {loan} is not of {copy}
+    at most one {copy}
+
+  {loan} is to {member}
+    about: The member the copy is lent to.
+    not so: {loan} is not to {member}
+    at most one {member}
+
+  {loan} is overdue
+    about: The loan is still open after the day the copy was due back.
+    not so: {loan} is not overdue
+
+  the card of {member} is valid
+    about: The membership service says the member's card has not expired.
+    not so: the card of {member} has expired
+
+  {hold} is placed
+    about: A member is waiting for a copy of a title.
+    not so: {hold} is not placed
+
+  {hold} is by {member}
+    about: The member who placed the hold.
+    not so: {hold} is not by {member}
+    at most one {member}
+
+  {hold} is on {title}
+    about: The title the hold waits for.
+    not so: {hold} is not on {title}
+    at most one {title}
+
+  {member} has been told a copy is waiting for {hold}
+    about: The member knows a copy of the title they hold has come back.
+    not so: {member} has not been told a copy is waiting for {hold}
+
+  {member} has been sent a reminder of {loan}
+    about: A reminder of the overdue loan has gone to the member.
+    not so: {member} has not been sent a reminder of {loan}

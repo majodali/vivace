@@ -168,7 +168,8 @@ is an ending in `ends:` (other than the first) with no `when` block.
 **The step simply has several outcomes.** Leave `ends:` out and give
 every outcome its own `when` block. After whichever block applies the
 activity goes on with the line after the step, unless the block says
-`stops` or `goes to:`.
+`stops` or `goes to:`. A block with nothing to add is just
+`continues`.
 
 ```
   courier asks locker bank: a compartment for this parcel
@@ -224,7 +225,10 @@ activity Reserve a stay
 | `holds: FACT, FACT` | beneath a component | The facts it keeps, each written of any thing of its kind: `a stay is reserved` |
 
 The words after a step's colon are never read as facts; `carries:` is
-where the facts go. Every one of these lines is optional.
+where the facts go. Every one of these lines is optional. A fact may
+be written as its denial (`the copy is out`, where that is the `not
+so:` of `{copy} is on the shelf`), and a component that holds a kind
+of fact holds its denial too. Nothing is checked of `needs:` yet.
 
 A fact the domain does not have, or a thing the activity does not
 concern, is a problem. `vivace domain NAME` lists a domain's facts.
@@ -260,8 +264,8 @@ of a participant no step reaches, or an activity whose first step is
 begun by someone other than its starter.
 
 When nothing is open, that means every place the notation has is
-filled. It does not mean the steps reach the goal: that is not checked
-yet.
+filled. Whether the steps reach the goal is checked only as far as
+"In the terms of a domain" below describes.
 
 ## Asking
 

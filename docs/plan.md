@@ -60,23 +60,35 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-D28: the system model's third increment is built: a system speaks in
-the terms of its domain, and what a goal achieves is checked against
-what the steps carry and the components hold. Its trial
-(`usability/system-2/`) is running.
+D28: the system model's third increment is built and tried
+(`usability/system-2/results.md`): the task was done, ten faults
+found, seven fixed.
 
-**Waiting on the maintainer:** nothing blocks. Open to correction:
-`concerns:` in place of the proposed `about:` (D28); the default for
-`when` blocks and the words `goes to:` (D27); `gets from`, `sets in`
-and the words for an open place (D25); whether the notation's own
-word `domain` should change. Still open from D23: whether `due:`
-should read `must be done by:`.
+**Waiting on the maintainer:** four questions from the trial.
 
-**Next, once the trial is read:** opening up components (inner
-components, an exchange spelled out as an activity, stateful and
-function components), which is where the data model domain begins;
-and, first in the next P/Ex iteration, work under way shown apart
-from where an outcome's facts stand (F23).
+1. **One thing not decided, said once** (F32). Recommended: a heading
+   `to be decided:` beside `users:` and `components:`, naming each gap
+   with a note (`notifier: the catalogue or the desk staff`). A gap
+   may stand wherever a participant may, is listed once, and may be
+   given `holds:`.
+2. **Using another activity and coming back.** Recommended: a line
+   `does: ACTIVITY` among the steps; and for both `does:` and `goes
+   to:`, what the other activity achieves counts toward this one's
+   goal.
+3. **Who may hold facts.** Recommended: components and external
+   systems. For a user, a fact carried to them counts as reaching
+   them, with no `holds:`.
+4. **What a guarantee is called** (F31). Recommended: the report says
+   what each rests on (which step carries it, who is said to hold it),
+   and the word stays "not guaranteed" for the flag only.
+
+Open to correction: `concerns:` (D28); the default for `when` blocks
+and `goes to:` (D27); `gets from`, `sets in`, the words for an open
+place (D25); the notation's word `domain`. Still open from D23:
+whether `due:` should read `must be done by:`.
+
+**Next:** opening up components, where the data model domain begins;
+"for each"; and, first in the next P/Ex iteration, finding F23.
 
 ## 3. Done
 
@@ -95,3 +107,4 @@ from where an outcome's facts stand (F23).
 | 2026-12-15 | D26 built: `WHO chooses:`, `WHO repeats until WORDS:`, `in any order:`; a participant who acts in a way of a choice without being told is pointed out. Terms recorded. Not built: how a step ends | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D27 built: `ends:`, `when WAY:` blocks ending `stops`, `continues` or `goes to: ACTIVITY`; where an activity can finish; the check of who knows a branch extended to endings. `docs/domains/data.md` renamed `metamodel.md`. Recorded: gaps belong in a facet metamodel (debt H9) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | System model increment 3 (D28): `domain:`, `concerns:`, `needs:`, `achieves:`, `carries:`, `holds:`; each fact achieved must be carried to a component that holds it on every way through, or it is flagged; `lodging.domain` beside the Stays example. Not built: anything checked of `needs:`; following `goes to:` | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | The second system trial: a library service written with a domain, failures and choices, right at the first attempt; ten faults, seven fixed. Findings F31, F32 | the branch `claude/dreamy-cerf-apf9g4` |

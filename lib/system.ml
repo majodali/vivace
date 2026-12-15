@@ -562,9 +562,7 @@ let read ?domain text : (checked, (int * string) list) result =
             problem k.line
               (Printf.sprintf "There are two `when %s:` under one step." bname);
           let body, finish =
-            block k
-              (Printf.sprintf "What happens when %s ends %s" about
-                 (quoted bname))
+            block k (Printf.sprintf "The block `when %s:` under %s" bname about)
           in
           whens := !whens @ [ { bname; bline = k.line; body; finish } ])
         else
@@ -615,8 +613,7 @@ let read ?domain text : (checked, (int * string) list) result =
                    about (quoted e) e))
           others
     | [] -> ());
-    ( (if !said <> None then listed else List.map (fun b -> b.bname) whens),
-      whens )
+    (listed, whens)
   (* A step, or a block of them. *)
   and item (c : Source.node) : item option =
     let t = c.text in
@@ -1013,7 +1010,15 @@ let read ?domain text : (checked, (int * string) list) result =
             let kept (st : step) =
               match holder st with
               | Some p ->
-                  List.exists (fun (h : fact) -> h.form = f.form) p.holds
+                  (* To keep a kind of fact is to keep its denial too. *)
+                  let base (x : fact) =
+                    let d = " (denied)" in
+                    let n = String.length x.form and k = String.length d in
+                    if n > k && String.sub x.form (n - k) k = d then
+                      String.sub x.form 0 (n - k)
+                    else x.form
+                  in
+                  List.exists (fun (h : fact) -> base h = base f) p.holds
               | None -> false
             in
             let delivers st = List.memq st carriers && kept st in
@@ -1023,11 +1028,9 @@ let read ?domain text : (checked, (int * string) list) result =
                 (fun already -> function
                   | Step st ->
                       let here = already || delivers st in
-                      let plain =
-                        st.ends
-                        = List.map (fun (w : branch) -> w.bname) st.whens
-                      in
-                      let ordinary = st.whens = [] || not plain in
+                      (* With no `ends:`, the blocks are all the outcomes. *)
+                      let plain = st.ends = [] && st.whens <> [] in
+                      let ordinary = not plain in
                       let goes_on =
                         List.filter
                           (fun (w : branch) ->
@@ -1078,34 +1081,44 @@ let read ?domain text : (checked, (int * string) list) result =
             in
             if not (through false a.body) then
               flags :=
-                ( a.aline,
-                  at a.aline
-                    (Printf.sprintf
-                       "%s achieves %s, and nothing guarantees it: %s"
-                       (quoted a.aname) (quoted f.said)
-                       (if carriers = [] then
-                          "no step carries it (`carries:` beneath a step)."
-                        else if not (List.exists kept carriers) then
-                          Printf.sprintf
-                            "it is carried to %s, and nothing says that such a \
-                             fact is held there (`holds:` beneath the \
-                             component)."
-                            (String.concat ", "
-                               (List.sort_uniq compare
-                                  (List.map
-                                     (fun st ->
-                                       quoted
-                                         (if st.verb = Gets then st.from
-                                          else st.towards))
-                                     carriers)))
-                        else if !missed = [] then
-                          "it is not carried to where it is held on every way \
-                           through."
-                        else
-                          "it is not carried to where it is held "
-                          ^ String.concat ", or "
-                              (List.sort_uniq compare !missed)
-                          ^ ".")) )
+                (let line =
+                   match carriers with
+                   | (st : step) :: _ -> st.sline
+                   | [] -> a.aline
+                 in
+                 ( line,
+                   at line
+                     (Printf.sprintf
+                        "%s achieves %s, and nothing guarantees it: %s"
+                        (quoted a.aname) (quoted f.said)
+                        (if carriers = [] then
+                           "no step carries it (`carries:` beneath a step)."
+                         else if not (List.exists kept carriers) then
+                           let receivers =
+                             List.sort_uniq compare
+                               (List.map
+                                  (fun st ->
+                                    if st.verb = Gets then st.from
+                                    else st.towards)
+                                  carriers)
+                           in
+                           if List.for_all is_open_place receivers then
+                             "it is carried to someone not yet decided, so \
+                              nothing can be said to hold it."
+                           else
+                             Printf.sprintf
+                               "it is carried to %s, and nothing says that \
+                                such a fact is held there (`holds:` beneath \
+                                the participant)."
+                               (String.concat ", " (List.map quoted receivers))
+                         else if !missed = [] then
+                           "it is not carried to where it is held on every way \
+                            through."
+                         else
+                           "it is not carried to where it is held "
+                           ^ String.concat ", or "
+                               (List.sort_uniq compare !missed)
+                           ^ ".")) ))
                 :: !flags)
           a.achieves;
         List.iter
@@ -1267,7 +1280,13 @@ let show (s : t) : string =
             if List.exists (fun st -> st.towards = p.pname) steps then
               Printf.bprintf b "  %s begins no step\n" p.pname
         | l -> Printf.bprintf b "  %s %s\n" p.pname (String.concat "; " l))
-      s.participants);
+      s.participants;
+    let undecided =
+      List.length (List.filter (fun st -> is_open_place st.from) steps)
+    in
+    if undecided > 0 then
+      Printf.bprintf b "  someone not yet decided begins %s\n"
+        (count undecided "step" "steps"));
   if s.activities <> [] then (
     Printf.bprintf b "\nActivities\n";
     List.iter

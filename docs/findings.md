@@ -592,3 +592,36 @@ increments of data.md belong where a system's data model is derived
 from its domain model.
 *Status.* Ruled in D27. The document is renamed to
 `docs/domains/metamodel.md`; the data model domain is not begun.
+
+### F31. A guarantee can be had by declaring it
+
+*Found.* The first check of a goal asks that a fact achieved is
+carried to a participant that holds its kind. The trial subject met
+it for "the member has been sent a reminder" by writing that the
+email service holds such facts: "a trick, not a truth". The same
+check passed for a fact carried on a request, inside a repeat that
+may not run, begun by someone not decided.
+*Evidence.* `usability/system-2/results.md`, faults 8 and 10.
+*Consequence for Vivace.* "Guaranteed" needs to say what it rests on,
+as observations do (F21): here, on two declarations of the author's
+and nothing else. The report should name them. A check is worth its
+strength only if the strength is shown.
+*Consequence for Allegro.* Its four strengths of a check's result
+("decided", "assumed", ...) answer this; the trial is evidence that
+one word, "guaranteed", is not enough.
+*Status.* Open.
+
+### F32. One thing not decided is one thing
+
+*Found.* "The catalogue or the desk staff, not settled" was written
+`unknown (...)` in four places and listed as four open items. It
+could not be given `holds:`, so a goal stayed flagged for want of a
+decision and not for want of design.
+*Evidence.* `usability/system-2/results.md`, item 3.
+*Consequence for Vivace.* What the maintainer described for the
+Incremental Development facet (D27): a gap is a node of its own,
+named, with what is known of it, and the places that wait on it refer
+to it. Writing `unknown` in place is the placeholder, repeated. A gap
+also has structure the note cannot carry: here, "one of these two".
+*Consequence for Allegro.* None new.
+*Status.* Open; a question for the maintainer.
