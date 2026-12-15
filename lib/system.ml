@@ -2,8 +2,23 @@
     and the activities between them. Read, checked, and shown one participant at
     a time. See docs/domains/system.md. *)
 
-type sort = User | Component | External
-type participant = { pname : string; sort : sort; about : string; pline : int }
+type sort =
+  | User
+  | Component
+  | External
+      (** Something said in the terms of the system's domain: how it reads, and
+          the form of fact it is one of. *)
+
+type fact = { said : string; form : string }
+
+type participant = {
+  pname : string;
+  sort : sort;
+  about : string;
+  pline : int;
+  holds : fact list;  (** the facts a component keeps, each as a form *)
+}
+
 type verb = Asks | Tells | Calls | Gets | Sets | Updates
 
 type step = {
@@ -12,6 +27,7 @@ type step = {
   verb : verb;
   towards : string;
   content : string;  (** empty while it is not said *)
+  carries : fact list;  (** what it carries, in the domain's terms *)
   ends : string list;  (** the ways it can end, where they are said *)
   whens : branch list;  (** what happens for an ending *)
 }
@@ -46,10 +62,14 @@ type activity = {
   goal : string;  (** in words; empty while it is not said *)
   body : item list;
   steps : step list;  (** every step of the body, in the order written *)
+  concerns : Domain.thing list;  (** the things it is about, each of a kind *)
+  needs : fact list;  (** what holds before it *)
+  achieves : fact list;  (** what holds after it: the goal's formal part *)
 }
 
 type t = {
   name : string;
+  domain : string option;  (** the metamodel of its domain, by name *)
   summary : string;
   participants : participant list;
   activities : activity list;
@@ -59,6 +79,7 @@ type checked = {
   system : t;
   problems : string list;
   opens : string list;
+  flags : string list;  (** goals nothing guarantees; the model stays valid *)
   suggestions : string list;
 }
 
@@ -206,10 +227,33 @@ let in_order items =
   List.map snd
     (List.stable_sort (fun (a, _) (b, _) -> compare a b) (List.rev items))
 
-let read text : (checked, (int * string) list) result =
+(** How facts are read against a domain: given the things that may be named, a
+    text becomes a fact or a message. *)
+let reader (module D : Domain.S) =
+  let module T = Domain.Tools (D) in
+  fun ~undeclared things text ->
+    let key ((f, positive) : T.literal) =
+      let form =
+        List.find_map
+          (fun (form : D.fact Domain.form) ->
+            if form.args f <> None then Some form.yes else None)
+          D.forms
+      in
+      Option.value form ~default:"" ^ if positive then "" else " (denied)"
+    in
+    match T.parse ~undeclared things text with
+    | Ok l -> Ok { said = T.show l; form = key l }
+    | Error m -> (
+        (* A value named alone: what is carried or held is the value. *)
+        match T.parse ~undeclared things (text ^ " is known") with
+        | Ok l -> Ok { said = String.trim text; form = key l }
+        | Error _ -> Error m)
+
+let read ?domain text : (checked, (int * string) list) result =
   let errors = ref [] in
   let err line m = errors := (line, m) :: !errors in
   let problems = ref [] and opens = ref [] and suggestions = ref [] in
+  let flags = ref [] in
   let at line m = Printf.sprintf "%s [line %d]" m line in
   let problem line m = problems := (line, at line m) :: !problems in
   let still line m = opens := (line, at line m) :: !opens in
@@ -221,6 +265,75 @@ let read text : (checked, (int * string) list) result =
       []
   in
   let name = ref None and summary = ref "" in
+  (* The domain is found first: every other line may speak in its terms. *)
+  let domain_name = ref None and kinds = ref [] and read_fact = ref None in
+  List.iter
+    (fun (n : Source.node) ->
+      if starts "domain:" n.text then (
+        if !domain_name <> None then err n.line "A system has one domain."
+        else
+          let d = lower (after "domain:" n.text) in
+          domain_name := Some d;
+          match domain with
+          | None -> err n.line "No domain can be looked up here."
+          | Some find -> (
+              match find d with
+              | Error m ->
+                  err n.line (String.trim m);
+                  (* One fault, said once: the lines in its terms pass. *)
+                  read_fact :=
+                    Some (fun ~undeclared:_ _ t -> Ok { said = t; form = "" })
+              | Ok ((module D : Domain.S) as m) ->
+                  kinds := D.kinds;
+                  read_fact := Some (reader m))))
+    nodes;
+  (* A line of facts, separated by commas. *)
+  let facts line ~undeclared things text : fact list =
+    match !read_fact with
+    | None ->
+        err line
+          "This line speaks in the terms of a domain, and the system names \
+           none. Add `domain: NAME` near the top.";
+        []
+    | Some read ->
+        List.filter_map
+          (fun t ->
+            let t = String.trim t in
+            if t = "" then None
+            else
+              match read ~undeclared things t with
+              | Ok f -> Some f
+              | Error m ->
+                  problem line m;
+                  None)
+          (String.split_on_char ',' text)
+  in
+  let article k =
+    (match (lower k).[0] with
+      | 'a' | 'e' | 'i' | 'o' | 'u' -> "an "
+      | _ -> "a ")
+    ^ k
+  in
+  let any_of_a_kind () =
+    List.map
+      (fun (k : Domain.kind) ->
+        Domain.{ kind = k.singular; name = article k.singular })
+      !kinds
+  in
+  let carried : (int, fact list) Hashtbl.t = Hashtbl.create 16 in
+  let said_of : (int, Domain.thing list * fact list * fact list) Hashtbl.t =
+    Hashtbl.create 8
+  in
+  let things_now = ref [] in
+  let not_concerned written kind declared =
+    Printf.sprintf
+      "%s is not something this activity concerns%s. Name each thing in \
+       `concerns:`, as `%s`, and then write `the %s`."
+      (quoted written)
+      (if declared = [] then ""
+       else " (it concerns " ^ String.concat ", " declared ^ ")")
+      (article kind) kind
+  in
   let participants = ref [] in
   let pending = ref [] in
   let find n =
@@ -251,7 +364,8 @@ let read text : (checked, (int * string) list) result =
                (quoted n) (sort_word p.sort) p.pline)
       | None ->
           participants :=
-            !participants @ [ { pname = n; sort; about; pline = line } ]
+            !participants
+            @ [ { pname = n; sort; about; pline = line; holds = [] } ]
   in
   let listed sort (n : Source.node) rest =
     if rest <> "" then
@@ -262,10 +376,31 @@ let read text : (checked, (int * string) list) result =
            (List.map String.trim (String.split_on_char ',' rest)));
     List.iter
       (fun (c : Source.node) ->
-        (match c.children with
-        | g :: _ -> err g.line "Nothing belongs under a participant yet."
-        | [] -> ());
-        declare sort c.line c.text)
+        declare sort c.line c.text;
+        List.iter
+          (fun (g : Source.node) ->
+            if starts "holds:" g.text then
+              let held =
+                facts g.line
+                  ~undeclared:(fun written kind _ ->
+                    Printf.sprintf
+                      "Under `holds:` a fact is written of any thing of its \
+                       kind: `%s`, not %s."
+                      (article kind) (quoted written))
+                  (any_of_a_kind ()) (after "holds:" g.text)
+              in
+              let pname, _ = colon c.text in
+              participants :=
+                List.map
+                  (fun p ->
+                    if lower p.pname = lower pname && p.pline = c.line then
+                      { p with holds = p.holds @ held }
+                    else p)
+                  !participants
+            else
+              err g.line
+                "Under a participant belongs `holds:`, with the facts it keeps.")
+          c.children)
       n.children
   in
   let names () = List.map (fun p -> p.pname) !participants in
@@ -350,12 +485,19 @@ let read text : (checked, (int * string) list) result =
             verb;
             towards = Option.value towards ~default:b;
             content;
+            carries = [];
             ends = [];
             whens = [];
           }
         in
         let ends, whens = endings c st in
-        Some { st with ends; whens }
+        Some
+          {
+            st with
+            ends;
+            whens;
+            carries = Option.value (Hashtbl.find_opt carried c.line) ~default:[];
+          }
   (* The steps beneath a line, and how the block finishes if it says. *)
   and block (c : Source.node) what : item list * finish =
     let last_word (k : Source.node) =
@@ -399,7 +541,12 @@ let read text : (checked, (int * string) list) result =
     List.iter
       (fun (k : Source.node) ->
         let n = String.length k.text in
-        if starts "ends:" k.text then (
+        if starts "carries:" k.text then
+          Hashtbl.replace carried c.line
+            (Option.value (Hashtbl.find_opt carried c.line) ~default:[]
+            @ facts k.line ~undeclared:not_concerned !things_now
+                (after "carries:" k.text))
+        else if starts "ends:" k.text then (
           (match k.children with
           | g :: _ -> err g.line "Nothing belongs under `ends:`."
           | [] -> ());
@@ -422,8 +569,9 @@ let read text : (checked, (int * string) list) result =
           whens := !whens @ [ { bname; bline = k.line; body; finish } ])
         else
           err k.line
-            "Under a step belong `ends: WAY, WAY`, naming the ways it can end, \
-             and `when WAY:` with what happens then.")
+            "Under a step belong `carries:` with what it carries as facts, \
+             `ends: WAY, WAY` naming the ways it can end, and `when WAY:` with \
+             what happens then.")
       c.children;
     let listed = Option.value !said ~default:[] in
     if !said <> None then
@@ -556,9 +704,82 @@ let read text : (checked, (int * string) list) result =
         (Printf.sprintf "There are two activities named %s." (quoted aname));
     let note = ref "" and starter = ref None and goal = ref "" in
     let body = ref [] in
+    (* What the activity concerns is read first: the other lines name it. *)
+    things_now := [];
     List.iter
       (fun (c : Source.node) ->
-        if starts "started by:" c.text then
+        if starts "concerns:" c.text then
+          List.iter
+            (fun t ->
+              let t = String.trim t in
+              let rest =
+                if starts "a " t then Some (after "a " t)
+                else if starts "an " t then Some (after "an " t)
+                else None
+              in
+              let kind_of rest =
+                List.find_opt
+                  (fun (k : Domain.kind) ->
+                    let r = lower rest and s = lower k.singular in
+                    r = s
+                    || String.length r > String.length s
+                       && String.sub r
+                            (String.length r - String.length s - 1)
+                            (String.length s + 1)
+                          = " " ^ s)
+                  !kinds
+              in
+              if t = "" then ()
+              else if !read_fact = None then
+                err c.line
+                  "`concerns:` names things of the domain's kinds, and the \
+                   system names no domain. Add `domain: NAME` near the top."
+              else if !kinds = [] && !errors <> [] then ()
+              else
+                match Option.map (fun r -> (r, kind_of r)) rest with
+                | Some (rest, Some k) ->
+                    let name = "the " ^ rest in
+                    if
+                      List.exists
+                        (fun (x : Domain.thing) -> x.name = name)
+                        !things_now
+                    then
+                      problem c.line
+                        (Printf.sprintf
+                           "%s is named twice. Tell two of a kind apart by a \
+                            word: `an old %s, a new %s`."
+                           (quoted t) k.singular k.singular)
+                    else
+                      things_now :=
+                        !things_now @ [ Domain.{ kind = k.singular; name } ]
+                | _ ->
+                    problem c.line
+                      (Printf.sprintf
+                         "%s is not `a` or `an` and then a kind of the domain \
+                          (%s), with a word before the kind if two are meant: \
+                          `an old stay`."
+                         (quoted t)
+                         (String.concat ", "
+                            (List.map
+                               (fun (k : Domain.kind) -> k.singular)
+                               !kinds))))
+            (String.split_on_char ',' (after "concerns:" c.text)))
+      n.children;
+    let needs = ref [] and achieves = ref [] in
+    List.iter
+      (fun (c : Source.node) ->
+        if starts "concerns:" c.text then ()
+        else if starts "needs:" c.text then
+          needs :=
+            !needs
+            @ facts c.line ~undeclared:not_concerned !things_now
+                (after "needs:" c.text)
+        else if starts "achieves:" c.text then
+          achieves :=
+            !achieves
+            @ facts c.line ~undeclared:not_concerned !things_now
+                (after "achieves:" c.text)
+        else if starts "started by:" c.text then
           starter := Some (c.line, after "started by:" c.text)
         else if starts "goal:" c.text then
           if !goal <> "" then
@@ -569,6 +790,7 @@ let read text : (checked, (int * string) list) result =
         else if starts "about:" c.text then note := after "about:" c.text
         else match item c with Some s -> body := !body @ [ s ] | None -> ())
       n.children;
+    Hashtbl.replace said_of n.line (!things_now, !needs, !achieves);
     pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
@@ -586,6 +808,7 @@ let read text : (checked, (int * string) list) result =
         childless ();
         if !name <> None then err n.line "A file holds one system."
         else name := Some (after "system " t))
+      else if starts "domain:" t then childless ()
       else if starts "about:" t then (
         childless ();
         summary := after "about:" t)
@@ -624,6 +847,9 @@ let read text : (checked, (int * string) list) result =
         | Some (line, s) ->
             who line (Printf.sprintf "who starts %s" (quoted aname)) s
       in
+      let concerns, needs, achieves =
+        Option.value (Hashtbl.find_opt said_of n.line) ~default:([], [], [])
+      in
       activities :=
         !activities
         @ [
@@ -635,6 +861,9 @@ let read text : (checked, (int * string) list) result =
               goal;
               body = steps;
               steps = flat steps;
+              concerns;
+              needs;
+              achieves;
             };
           ])
     !pending;
@@ -655,11 +884,12 @@ let read text : (checked, (int * string) list) result =
     (List.rev !forwards);
   if !name = None && !errors = [] then
     err 1 "A system begins with its name: `system NAME`.";
-  if !errors <> [] then Error (List.sort compare !errors)
+  if !errors <> [] then Error (List.sort_uniq compare !errors)
   else
     let system =
       {
         name = Option.get !name;
+        domain = !domain_name;
         summary = !summary;
         participants = !participants;
         activities = !activities;
@@ -766,6 +996,118 @@ let read text : (checked, (int * string) list) result =
             (flat b.body)
         in
         told a.body;
+        (* What the goal rests on: each fact achieved is carried to someone
+           who holds it, on every way to the activity's last step. *)
+        let holder (st : step) =
+          let receiver = if st.verb = Gets then st.from else st.towards in
+          List.find_opt (fun p -> p.pname = receiver) system.participants
+        in
+        List.iter
+          (fun (f : fact) ->
+            let carriers =
+              List.filter
+                (fun (st : step) ->
+                  List.exists (fun (c : fact) -> c.said = f.said) st.carries)
+                a.steps
+            in
+            let kept (st : step) =
+              match holder st with
+              | Some p ->
+                  List.exists (fun (h : fact) -> h.form = f.form) p.holds
+              | None -> false
+            in
+            let delivers st = List.memq st carriers && kept st in
+            let missed = ref [] in
+            let rec through already items =
+              List.fold_left
+                (fun already -> function
+                  | Step st ->
+                      let here = already || delivers st in
+                      let plain =
+                        st.ends
+                        = List.map (fun (w : branch) -> w.bname) st.whens
+                      in
+                      let ordinary = st.whens = [] || not plain in
+                      let goes_on =
+                        List.filter
+                          (fun (w : branch) ->
+                            w.finish = Continues || w.finish = Unsaid)
+                          st.whens
+                      in
+                      let each =
+                        List.map
+                          (fun (w : branch) ->
+                            let ok =
+                              through (if plain then here else already) w.body
+                            in
+                            if not ok then
+                              missed :=
+                                !missed
+                                @ [
+                                    Printf.sprintf "when %s %s %s ends %s"
+                                      (quoted st.from) (verb_word st.verb)
+                                      (quoted st.towards) (quoted w.bname);
+                                  ];
+                            ok)
+                          goes_on
+                      in
+                      if ordinary then here && List.for_all Fun.id each
+                      else if each = [] then true
+                      else List.for_all Fun.id each
+                  | Choice (_, by, ways) ->
+                      let each =
+                        List.filter_map
+                          (fun (w : branch) ->
+                            if w.finish <> Continues then None
+                            else
+                              let ok = through already w.body in
+                              if not ok then
+                                missed :=
+                                  !missed
+                                  @ [
+                                      Printf.sprintf "when %s chooses %s"
+                                        (quoted by) (quoted w.bname);
+                                    ];
+                              Some ok)
+                          ways
+                      in
+                      each = [] || List.for_all Fun.id each
+                  | Repeat (_, _, _, body) | Any_order (_, body) ->
+                      through already body)
+                already items
+            in
+            if not (through false a.body) then
+              flags :=
+                ( a.aline,
+                  at a.aline
+                    (Printf.sprintf
+                       "%s achieves %s, and nothing guarantees it: %s"
+                       (quoted a.aname) (quoted f.said)
+                       (if carriers = [] then
+                          "no step carries it (`carries:` beneath a step)."
+                        else if not (List.exists kept carriers) then
+                          Printf.sprintf
+                            "it is carried to %s, and nothing says that such a \
+                             fact is held there (`holds:` beneath the \
+                             component)."
+                            (String.concat ", "
+                               (List.sort_uniq compare
+                                  (List.map
+                                     (fun st ->
+                                       quoted
+                                         (if st.verb = Gets then st.from
+                                          else st.towards))
+                                     carriers)))
+                        else if !missed = [] then
+                          "it is not carried to where it is held on every way \
+                           through."
+                        else
+                          "it is not carried to where it is held "
+                          ^ String.concat ", or "
+                              (List.sort_uniq compare !missed)
+                          ^ ".")) )
+                :: !flags)
+          a.achieves;
         List.iter
           (fun s ->
             match gap s.content with
@@ -830,6 +1172,7 @@ let read text : (checked, (int * string) list) result =
         system;
         problems = in_order !problems;
         opens = in_order !opens;
+        flags = in_order !flags;
         suggestions = in_order !suggestions;
       }
 
@@ -852,6 +1195,7 @@ let report (c : checked) : string =
   in
   section "Problems" c.problems;
   section "Still open" c.opens;
+  section "Goals not guaranteed" c.flags;
   section "Suggestions" c.suggestions;
   Printf.bprintf b "\n%s\n"
     (if c.problems <> [] then
@@ -863,8 +1207,20 @@ let report (c : checked) : string =
      else
        "Sound, and nothing is open at this level: every participant is \
         described and takes part, and every activity has a starter, a goal and \
-        steps. Not checked: whether the steps reach the goal, and anything \
-        said only in words.");
+        steps. "
+       ^
+       if c.system.domain = None then
+         "Not checked: whether the steps reach the goal, and anything said \
+          only in words."
+       else
+         "Checked of each goal: that what it achieves is carried to where it \
+          is held. Not checked: anything said only in words.");
+  if c.flags <> [] then
+    Printf.bprintf b
+      "Flagged: %s said to be achieved %s not follow from the model. It is \
+       valid all the same.\n"
+      (count (List.length c.flags) "thing" "things")
+      (if List.length c.flags = 1 then "does" else "do");
   Buffer.contents b
 
 (** The whole system: who there is, who exchanges with whom, what happens. *)
@@ -966,6 +1322,9 @@ let show_one (s : t) name : (string, string) result =
       let started =
         List.filter (fun a -> a.starter = Some p.pname) s.activities
       in
+      if p.holds <> [] then (
+        Printf.bprintf b "\nHolds\n";
+        List.iter (fun (f : fact) -> Printf.bprintf b "  - %s\n" f.said) p.holds);
       if started <> [] then (
         Printf.bprintf b "\nStarts\n";
         List.iter
@@ -1016,6 +1375,13 @@ let show_one (s : t) name : (string, string) result =
         (Option.value a.starter ~default:"(not said)");
       Printf.bprintf b "  goal: %s\n"
         (if a.goal = "" then "(not said)" else a.goal);
+      let line label = function
+        | [] -> ()
+        | l -> Printf.bprintf b "  %s: %s\n" label (String.concat ", " l)
+      in
+      line "concerns" (List.map (fun (x : Domain.thing) -> x.name) a.concerns);
+      line "needs" (List.map (fun (f : fact) -> f.said) a.needs);
+      line "achieves" (List.map (fun (f : fact) -> f.said) a.achieves);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
       let i = ref 0 in
       let finishes = ref [] in
@@ -1042,6 +1408,10 @@ let show_one (s : t) name : (string, string) result =
                   (if st.content = "" then " (what is not said)"
                    else ": " ^ st.content);
                 let pad = pad ^ "   " in
+                if st.carries <> [] then
+                  Printf.bprintf b "%scarries: %s\n" pad
+                    (String.concat ", "
+                       (List.map (fun (f : fact) -> f.said) st.carries));
                 if st.ends <> [] then
                   Printf.bprintf b "%sends: %s\n" pad
                     (String.concat ", " st.ends);

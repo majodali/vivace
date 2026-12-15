@@ -4,7 +4,7 @@ together (docs/domains/system.md). The three examples check clean.
   $ vivace check ../examples/systems/stays.system
   Stays (a system): 2 users, 2 components, 1 external system, 3 activities
   
-  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Not checked: whether the steps reach the goal, and anything said only in words.
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   $ vivace check ../examples/systems/vivace.system
   Vivace (a system): 3 users, 6 components, 2 external systems, 4 activities
   
@@ -158,7 +158,7 @@ The whole system, one participant, one activity.
   
   Activities
     Reserve a stay: started by traveller, 11 steps
-        goal: the traveller holds a paid reservation for the nights they asked for
+        goal: the traveller holds a reservation for the nights they asked for
     Tell the traveller to try later: started by site, 1 step
         goal: the traveller knows nothing was charged or reserved, and can try again
     List a place: started by host, 2 steps
@@ -204,17 +204,22 @@ The whole system, one participant, one activity.
   $ vivace show ../examples/systems/stays.system "Reserve a stay"
   Reserve a stay (an activity of Stays)
     started by: traveller
-    goal: the traveller holds a paid reservation for the nights they asked for
+    goal: the traveller holds a reservation for the nights they asked for
+    concerns: the traveller, the place, the stay
+    needs: the place is listed
+    achieves: the stay is reserved
   
   Steps, in order
     repeated until a place suits, as traveller decides:
       1. traveller asks site: which places are free on my dates
       2. site gets from ledger: the places free on these dates
+         carries: the place is free for the stay
     3. traveller tells site: the place I want
     traveller chooses one of:
       pay now:
         4. traveller tells site: I will pay now, with this card
         5. site calls card service: take the payment
+           carries: the price of the stay
            ends: paid, declined, no answer
            when declined:
              6. site tells traveller: the payment failed
@@ -226,6 +231,7 @@ The whole system, one participant, one activity.
         8. site tells host: the traveller will pay on arrival
     in any order, or together:
       9. site sets in ledger: the place is reserved for these nights
+         carries: the stay is reserved
       10. site tells host: a stay was reserved
     11. site tells traveller: the reservation is confirmed
   
@@ -493,17 +499,22 @@ another activity.
   $ vivace show ../examples/systems/stays.system "Reserve a stay"
   Reserve a stay (an activity of Stays)
     started by: traveller
-    goal: the traveller holds a paid reservation for the nights they asked for
+    goal: the traveller holds a reservation for the nights they asked for
+    concerns: the traveller, the place, the stay
+    needs: the place is listed
+    achieves: the stay is reserved
   
   Steps, in order
     repeated until a place suits, as traveller decides:
       1. traveller asks site: which places are free on my dates
       2. site gets from ledger: the places free on these dates
+         carries: the place is free for the stay
     3. traveller tells site: the place I want
     traveller chooses one of:
       pay now:
         4. traveller tells site: I will pay now, with this card
         5. site calls card service: take the payment
+           carries: the price of the stay
            ends: paid, declined, no answer
            when declined:
              6. site tells traveller: the payment failed
@@ -515,6 +526,7 @@ another activity.
         8. site tells host: the traveller will pay on arrival
     in any order, or together:
       9. site sets in ledger: the place is reserved for these nights
+         carries: the stay is reserved
       10. site tells host: a stay was reserved
     11. site tells traveller: the reservation is confirmed
   
@@ -618,8 +630,123 @@ another activity.
   The system could not be read (3 errors).
   
     line 7: "stops" says how a block finishes, so it is the block's last line.
-    line 9: Under a step belong `ends: WAY, WAY`, naming the ways it can end, and `when WAY:` with what happens then.
+    line 9: Under a step belong `carries:` with what it carries as facts, `ends: WAY, WAY` naming the ways it can end, and `when WAY:` with what happens then.
     line 10: `stops`, `continues` and `goes to:` end a `when` block or a way of a choice, not this kind of block.
+  [2]
+
+A system names the metamodel of its domain, and says in its terms what
+an activity concerns, needs and achieves, what a step carries and what
+a component holds (D28). A fact achieved that is not carried to where
+it is held, on every way through, is flagged; the model stays valid.
+
+  $ vivace check ../examples/systems/stays.system
+  Stays (a system): 2 users, 2 components, 1 external system, 3 activities
+  
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  $ vivace show ../examples/systems/stays.system ledger
+  ledger (a component of Stays): keeps which place is reserved for which nights
+  
+  Holds
+    - a place is free for a stay
+    - a stay is reserved
+    - a place is listed
+  
+  Is told
+    - by site: the place and its free nights  [List a place, step 2]
+  
+  Is read
+    - by site: the places free on these dates  [Reserve a stay, step 2]
+  
+  Is set
+    - by site: the place is reserved for these nights  [Reserve a stay, step 9]
+  
+  In this model it begins no step.
+  $ cp ../examples/systems/lodging.domain .
+  $ cat > flagged.system <<END
+  > system Stays
+  > domain: lodging
+  > about: Travellers reserve places to stay.
+  > users:
+  >   traveller: someone planning a trip
+  > components:
+  >   site: where travellers reserve
+  >   ledger: keeps what is reserved
+  >     holds: a stay is reserved
+  > activity Reserve a stay
+  >   started by: traveller
+  >   goal: the traveller holds a paid reservation
+  >   concerns: a traveller, a stay, a place
+  >   achieves: the stay is reserved, the stay is paid for, the place is listed
+  >   traveller chooses:
+  >     pay now:
+  >       traveller tells site: I will pay now
+  >         carries: the stay is paid for
+  >       site sets in ledger: reserved
+  >         carries: the stay is reserved
+  >     pay on arrival:
+  >       traveller tells site: I will pay at the door
+  > END
+  $ vivace check flagged.system
+  Stays (a system): 1 user, 2 components, 0 external systems, 1 activity
+  
+  Goals not guaranteed (3)
+    - "Reserve a stay" achieves "the stay is reserved", and nothing guarantees it: it is not carried to where it is held when "traveller" chooses "pay on arrival". [line 10]
+    - "Reserve a stay" achieves "the stay is paid for", and nothing guarantees it: it is carried to "site", and nothing says that such a fact is held there (`holds:` beneath the component). [line 10]
+    - "Reserve a stay" achieves "the place is listed", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 10]
+  
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  Flagged: 3 things said to be achieved do not follow from the model. It is valid all the same.
+  $ cat > terms.system <<END
+  > system Stays
+  > domain: lodging
+  > users: traveller
+  > components:
+  >   ledger: keeps what is reserved
+  >     holds: the stay is reserved, a stay is booked
+  > activity Reserve a stay
+  >   concerns: a traveller, an old stay, a new stay, a stay, a room, old stay
+  >   achieves: the new stay is reserved, the stay is reserved, the place is listed
+  >   traveller tells ledger: reserve
+  >     carries: the old stay is not reserved, the price of the new stay, the new stay costs lots
+  > END
+  $ vivace check terms.system
+  Stays (a system): 1 user, 1 component, 0 external systems, 1 activity
+  
+  Problems (6)
+    - Under `holds:` a fact is written of any thing of its kind: `a stay`, not "the stay". [line 6]
+    - The lodging domain has no fact like "a stay is booked". Run `vivace domain lodging` to see every fact it has. [line 6]
+    - "a room" is not `a` or `an` and then a kind of the domain (place, stay, traveller), with a word before the kind if two are meant: `an old stay`. [line 8]
+    - "old stay" is not `a` or `an` and then a kind of the domain (place, stay, traveller), with a word before the kind if two are meant: `an old stay`. [line 8]
+    - "the place" is not something this activity concerns. Name each thing in `concerns:`, as `a place`, and then write `the place`. [line 9]
+    - "lots" is not a number. A number is written in figures: 95 or 9.5. [line 11]
+  
+  Still open (4)
+    - The system has no `about:`: a line on what it is for. [line 1]
+    - The user "traveller" has no description. Write it after the name: `traveller: ...`. [line 3]
+    - The activity "Reserve a stay" does not say who starts it (`started by: WHO`). [line 7]
+    - The activity "Reserve a stay" has no goal: what its starter wants to be true at the end (`goal: ...`). [line 7]
+  
+  Goals not guaranteed (2)
+    - "Reserve a stay" achieves "the new stay is reserved", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 7]
+    - "Reserve a stay" achieves "the stay is reserved", and nothing guarantees it: no step carries it (`carries:` beneath a step). [line 7]
+  
+  Not sound: 6 problems to fix.
+  Flagged: 2 things said to be achieved do not follow from the model. It is valid all the same.
+  [1]
+  $ sed 's/domain: lodging/domain: hotels/' terms.system > nodomain.system
+  $ vivace check nodomain.system
+  The system could not be read (1 error).
+  
+    line 2: There is no domain named "hotels". The domains shipped with the tool are: trip, website. A domain of your own is a file hotels.domain beside the file that names it.
+  [2]
+  $ grep -v "domain:" terms.system > without.system
+  $ vivace check without.system
+  The system could not be read (4 errors).
+  
+    line 5: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
+    line 7: `concerns:` names things of the domain's kinds, and the system names no domain. Add `domain: NAME` near the top.
+    line 8: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
+    line 10: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
   [2]
 
 The other commands say what a system can be asked.

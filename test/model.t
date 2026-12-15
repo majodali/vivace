@@ -188,7 +188,7 @@ A plan about a domain that is not sound, or not there, is not read.
   [2]
   $ printf 'plan X\ndomain: orchard\ngoal Y\n' > z.plan
   $ vivace check z.plan
-  There is no domain named "orchard". The domains shipped with the tool are: trip, website. A domain of your own is a file orchard.domain beside the plan.
+  There is no domain named "orchard". The domains shipped with the tool are: trip, website. A domain of your own is a file orchard.domain beside the file that names it.
   [2]
   $ sed 's/^domain: garden/domain: allotment/' garden.domain > plot.domain
   $ printf 'plan X\ndomain: plot\ngoal Y\n' > w.plan

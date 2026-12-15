@@ -366,8 +366,10 @@ rename across the documents, done once.
 
 ## 9. Increment 3: the domain model, proposed
 
-> **Status: proposed 2026-12-15, for the maintainer's ruling.** Not
-> built.
+> **Status: ruled 2026-12-15 (D28) and built.** One change: an
+> activity's things are named with `concerns:`, because `about:` was
+> taken. The text below is the proposal as put; the notation as built
+> is in [the reference](../reference/system.md).
 
 A system names the metamodel of its domain, written in the fact
 notation ([metamodel.md](metamodel.md)), as a plan does:
@@ -433,3 +435,16 @@ stays valid.
 achieved fact is carried to something that holds it, on every way
 through". Pre-conditions of steps, invariants on components and
 values compared with one another wait for the iteration after.
+
+### As built
+
+A system finds its domain as a plan does (`Registry`), and reads facts
+with the same tools (`Domain.Tools`): the things an activity concerns
+are declared to them as "the stay", and for `holds:` every kind is
+declared as "a stay". Nothing of the fact notation was changed. The
+check walks the nested steps once for each fact achieved. Flags are a
+section of `check` of their own, "Goals not guaranteed", and do not
+change the exit code.
+
+Not built: `needs:` is read and shown and nothing is checked of it;
+an activity reached by `goes to:` is not followed.

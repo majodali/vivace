@@ -502,3 +502,20 @@ activity there.
    placeholder nodes and not in the core metamodel.
 7. The rule of which formalism is used for what is agreed, and the
    current "data model" is renamed.
+
+## D28. The system model's third increment: the domain's terms
+
+2026-12-15. On [domains/system.md §9](domains/system.md#9-increment-3-the-domain-model-proposed).
+
+1. M1: the things of an activity are named by kind, then written
+   "the stay"; two of a kind are told apart by a word.
+2. M2: the formal part of a step is a `carries:` line beneath it.
+3. M3: the first check is only that each fact achieved is carried to
+   something that holds it, on every way through.
+
+The maintainer: "I agree with all three recommendations, go ahead".
+
+**Changed in building, open to correction.** The line that names an
+activity's things is `concerns:`, not `about:` as proposed: `about:`
+already holds an activity's note in words, and one word for both
+would have read a slip as prose.

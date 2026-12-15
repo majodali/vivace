@@ -201,7 +201,8 @@ let model ~read ~dir name : (Model.checked * string, string) result =
       Error
         (Printf.sprintf
            "There is no domain named \"%s\". The domains shipped with the tool \
-            are: %s. A domain of your own is a file %s.domain beside the plan.\n"
+            are: %s. A domain of your own is a file %s.domain beside the file \
+            that names it.\n"
            name
            (String.concat ", " (names ()))
            name)
@@ -301,7 +302,19 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
       match loaded with
       | Error m -> (2, m ^ "\n")
       | Ok (text, None) when is_system text -> (
-          match (q, System.read text) with
+          let dir = Filename.dirname path in
+          let domain name =
+            match model ~read:read_file ~dir name with
+            | Error m -> Error m
+            | Ok (c, where) when c.problems <> [] ->
+                Error
+                  (Printf.sprintf
+                     "The domain %s (%s) has problems, so a system about it \
+                      cannot be read. The first: %s"
+                     c.model.name where (List.hd c.problems))
+            | Ok (c, _) -> Ok (Model.domain c.model)
+          in
+          match (q, System.read ~domain text) with
           | (Check | Show _), Error errors -> unreadable "system" errors
           | Check, Ok c -> ((if c.problems = [] then 0 else 1), System.report c)
           | Show None, Ok c -> (0, System.show c.system)

@@ -1,4 +1,5 @@
 system Stays
+domain: lodging
 about: Travellers find and reserve places to stay; hosts offer them.
 
 users:
@@ -8,21 +9,27 @@ users:
 components:
   site: where travellers search and reserve, and hosts list places
   ledger: keeps which place is reserved for which nights
+    holds: a place is free for a stay, a stay is reserved, a place is listed
 
 external systems:
   card service: takes card payments
 
 activity Reserve a stay
   started by: traveller
-  goal: the traveller holds a paid reservation for the nights they asked for
+  goal: the traveller holds a reservation for the nights they asked for
+  concerns: a traveller, a place, a stay
+  needs: the place is listed
+  achieves: the stay is reserved
   traveller repeats until a place suits:
     traveller asks site: which places are free on my dates
     site gets from ledger: the places free on these dates
+      carries: the place is free for the stay
   traveller tells site: the place I want
   traveller chooses:
     pay now:
       traveller tells site: I will pay now, with this card
       site calls card service: take the payment
+        carries: the price of the stay
         ends: paid, declined, no answer
         when declined:
           site tells traveller: the payment failed
@@ -34,6 +41,7 @@ activity Reserve a stay
       site tells host: the traveller will pay on arrival
   in any order:
     site sets in ledger: the place is reserved for these nights
+      carries: the stay is reserved
     site tells host: a stay was reserved
   site tells traveller: the reservation is confirmed
 
@@ -45,5 +53,8 @@ activity Tell the traveller to try later
 activity List a place
   started by: host
   goal: the host's place can be found on the nights it is free
+  concerns: a place
+  achieves: the place is listed
   host tells site: the place, its price and the nights it is free
   site tells ledger: the place and its free nights
+    carries: the place is listed

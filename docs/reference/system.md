@@ -187,8 +187,62 @@ reached it, and `check` suggests so when nothing has.
 `vivace show FILE ACTIVITY` lists under "Where it can finish" every
 place the activity can stop or hand over.
 
-Not yet in the notation: what is inside a component, and content and
-goals written as facts of a domain.
+## In the terms of a domain
+
+A system may name the metamodel of its domain, a document written as
+[domain.md](domain.md) describes, found beside the system or shipped
+with the tool. What the system says can then be said in the domain's
+facts as well as in words.
+
+```
+system Stays
+domain: lodging
+
+components:
+  ledger: keeps which place is reserved for which nights
+    holds: a place is free for a stay, a stay is reserved
+
+activity Reserve a stay
+  started by: traveller
+  goal: the traveller holds a reservation for the nights they asked for
+  concerns: a traveller, a place, a stay
+  needs: the place is listed
+  achieves: the stay is reserved
+  site gets from ledger: the places free on these dates
+    carries: the place is free for the stay
+  site sets in ledger: the place is reserved for these nights
+    carries: the stay is reserved
+```
+
+| Line | Where | Meaning |
+|---|---|---|
+| `domain: NAME` | the top | The metamodel whose kinds and facts the system speaks in |
+| `concerns: a KIND, a KIND` | an activity | The things the activity is about. Each is then written `the KIND`. Tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay` |
+| `needs: FACT, FACT` | an activity | What holds before it starts |
+| `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
+| `carries: FACT, FACT` | beneath a step | What the step carries. A value may be named alone: `the price of the stay` |
+| `holds: FACT, FACT` | beneath a component | The facts it keeps, each written of any thing of its kind: `a stay is reserved` |
+
+The words after a step's colon are never read as facts; `carries:` is
+where the facts go. Every one of these lines is optional.
+
+A fact the domain does not have, or a thing the activity does not
+concern, is a problem. `vivace domain NAME` lists a domain's facts.
+
+**What `check` works out.** For each fact an activity `achieves:`, on
+every way through to its last step some step must carry that fact to a
+component that `holds:` its kind of fact (for `gets from`, the one who
+gets). If not, it is listed under "Goals not guaranteed", with why: no
+step carries it, nothing holds it where it is carried, or the way on
+which it is missed. This is a flag. The model is still valid, and the
+exit code is not changed by it.
+
+A way that stops, or goes to another activity, does not reach the
+goal and is not counted. With `ends:`, a step's facts count only for
+its ordinary ending.
+
+Not yet in the notation: what is inside a component; needs and
+achievements of single steps; what a component must always keep true.
 
 ## Unfinished is allowed
 
@@ -214,7 +268,7 @@ yet.
 ```bash
 vivace check stays.system            # problems, what is open, suggestions
 vivace show stays.system             # participants, who exchanges with whom, activities
-vivace show stays.system site        # what is asked of the site and told to it, what it asks and tells
+vivace show stays.system site        # what it holds, what is asked of it and told to it, what it asks and tells
 vivace show stays.system "Reserve a stay"   # the steps of one activity, numbered
 ```
 

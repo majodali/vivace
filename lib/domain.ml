@@ -115,7 +115,7 @@ module Tools (D : S) = struct
           (fun t -> if t.kind = k then Some t.name else None)
           things
 
-  let parse (things : thing list) text : (literal, string) result =
+  let parse ?undeclared (things : thing list) text : (literal, string) result =
     let strict =
       List.find_map
         (fun (form, yes, no) ->
@@ -159,7 +159,9 @@ module Tools (D : S) = struct
             let k, written = bad in
             let declared = names things k in
             Error
-              (if D.written k <> None then
+              (if D.written k = None && undeclared <> None then
+                 (Option.get undeclared) written k declared
+               else if D.written k <> None then
                  Printf.sprintf "%s is not a %s. %s" (quoted written) k
                    (Option.get (D.written k))
                else if declared = [] then

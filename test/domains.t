@@ -49,5 +49,5 @@
         The site's menu links to the page.
         not so: {page} is not in the navigation
   $ vivace domain cooking
-  There is no domain named "cooking". The domains shipped with the tool are: trip, website. A domain of your own is a file cooking.domain beside the plan.
+  There is no domain named "cooking". The domains shipped with the tool are: trip, website. A domain of your own is a file cooking.domain beside the file that names it.
   [2]
