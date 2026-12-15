@@ -92,8 +92,8 @@ What is wrong is named with its line.
   
   Problems (5)
     - "member" is named twice: it is already a user (line 2). Each participant needs its own name. [line 5]
-    - "reader" is not a participant of this system (said to start the activity). Name it under `users:`, `components:` or `external systems:`. [line 7]
-    - "catalog" is not a participant of this system (the one addressed). Did you mean "catalogue"? Name it under `users:`, `components:` or `external systems:`. [line 8]
+    - "reader" is not a participant of this system (it is given as who starts "Borrow a book"). Name it under `users:`, `components:` or `external systems:`, or write `unknown` if it is not decided. [line 7]
+    - "catalog" is not a participant of this system (it is given as whom the step addresses). Did you mean "catalogue"? Name it under `users:`, `components:` or `external systems:`, or write `unknown` if it is not decided. [line 8]
     - "librarian" tells itself. A step is between two participants; what one does alone is not a step. [line 9]
     - There are two activities named "Borrow a book". [line 10]
   
@@ -128,8 +128,8 @@ What cannot be read is said, with what was expected.
   
     line 3: Participants are listed under `users:`, `components:` or `external systems:`.
     line 4: I can't read "colour: blue" here. The top lines of a system are `system NAME`, `about:`, `users:`, `components:`, `external systems:` and `activity NAME`.
-    line 6: A step is written with `asks` or `tells`, not "sends". Here, probably `tells`: `WHO tells WHOM: WHAT`. `asks` expects an answer; `tells` does not.
-    line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT` or `WHO tells WHOM: WHAT`; the other lines of an activity are `started by:`, `goal:` and `about:`.
+    line 6: A step is not written with "sends". Here, probably `tells`: `WHO tells WHOM: WHAT`. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`.
+    line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`; the other lines of an activity are `started by:`, `goal:` and `about:`.
     line 9: Nothing belongs under a step yet: how it ends and what is inside it come later.
   [2]
 
@@ -154,8 +154,8 @@ The whole system, one participant, one activity.
     traveller asks site; tells site
     host tells site
     site asks ledger, card service; tells ledger, host, traveller
-    ledger asks and tells nobody
-    card service asks and tells nobody
+    ledger begins no step
+    card service begins no step
   
   Activities
     Reserve a stay: started by traveller, 7 steps
@@ -187,7 +187,7 @@ The whole system, one participant, one activity.
   Is asked
     - by site: take the payment  [Reserve a stay, step 4]
   
-  In this model it is told nothing, asks nobody, tells nobody.
+  In this model it begins no step.
   $ vivace show ../examples/systems/stays.system "Reserve a stay"
   Reserve a stay (an activity of Stays)
     started by: traveller
@@ -217,8 +217,6 @@ The whole system, one participant, one activity.
     - file system: the history and the plan it names  [Record what happened, step 4]
     - planning model: replay the history and say what is next  [Record what happened, step 5]
     - system model: read this system  [Describe a system, step 3]
-  
-  In this model it is told nothing, tells nobody.
   $ vivace show ../examples/systems/clinic.system reminders
   reminders (a component of Clinic appointments): sends a message the day before an appointment
   
@@ -229,10 +227,158 @@ The whole system, one participant, one activity.
     - diary: tomorrow's appointments  [Remind a patient, step 1]
     - message service: send this reminder to this patient  [Remind a patient, step 2]
   
-  In this model it is asked nothing, is told nothing, tells nobody.
+  In this model no step is addressed to it.
   $ vivace show ../examples/systems/stays.system ledgr
   Stays has no participant or activity named "ledgr". Did you mean "ledger"? It has: traveller, host, site, ledger, card service, Reserve a stay, List a place.
   [2]
+
+Low-level exchanges have verbs of their own, and any place may be
+left `unknown` or `to be decided`, with a note (D25).
+
+  $ vivace check ../examples/systems/lockers.system
+  Lockers (a system): 4 users, 4 components, 3 external systems, 3 activities
+  
+  Still open (2)
+    - To be decided: who begins the step: the locker bank or the back office. [line 36]
+    - To be decided: the goal of "Chase uncollected parcels": reminded after three days; collected after seven, by whom? [line 44]
+  
+  Sound so far: 2 things are still open.
+  $ vivace show ../examples/systems/lockers.system
+  Lockers (a system): 4 users, 4 components, 3 external systems, 3 activities
+    Parcels are left in banks of lockers and collected with a code sent by text.
+  
+  Users
+    sender: someone who hands a parcel to the courier firm
+    courier: brings parcels to a locker bank
+    recipient: someone a parcel is addressed to
+    support staff: answer questions about parcels and reissue codes
+  
+  Components
+    locker bank: compartments with a scanner and a keypad
+    back office: decides who is told what about each parcel
+    parcel records: holds every parcel, its compartment and its pickup code
+    nightly timer: fires once a night; it must be set up wherever the back office runs
+  
+  External systems
+    sms gateway: sends text messages; rented
+    dispatch system: the courier firm's system that sends couriers out
+    depot tracking: the depot's own record of where each parcel is
+  
+  Who exchanges with whom
+    sender tells dispatch system
+    courier asks locker bank
+    recipient asks locker bank
+    support staff asks back office
+    locker bank asks back office; tells back office
+    back office tells depot tracking, dispatch system; calls sms gateway; gets from parcel records; sets in parcel records; updates parcel records
+    parcel records begins no step
+    nightly timer tells back office
+    sms gateway tells recipient
+    dispatch system tells courier
+    depot tracking begins no step
+  
+  Activities
+    Send a parcel to its recipient: started by sender, 14 steps
+        goal: the recipient has the parcel
+    Chase uncollected parcels: started by nightly timer, 4 steps
+        goal: to be decided (reminded after three days; collected after seven, by whom?)
+    Reissue a code: started by support staff, 4 steps
+        goal: the recipient has a new pickup code that works, and the old one does not
+  $ vivace show ../examples/systems/lockers.system "parcel records"
+  parcel records (a component of Lockers): holds every parcel, its compartment and its pickup code
+  
+  Is read
+    - by back office: the code and compartment of this parcel  [Send a parcel to its recipient, step 11]
+    - by back office: the parcels left more than three days  [Chase uncollected parcels, step 2]
+  
+  Is set
+    - by back office: the compartment and a new pickup code  [Send a parcel to its recipient, step 5]
+  
+  Is updated
+    - by back office: the parcel is collected  [Send a parcel to its recipient, step 13]
+    - by back office: a new code for this parcel  [Reissue a code, step 2]
+  
+  In this model it begins no step.
+  $ vivace show ../examples/systems/lockers.system "back office"
+  back office (a component of Lockers): decides who is told what about each parcel
+  
+  Is asked
+    - by locker bank: is this code good, and for which compartment  [Send a parcel to its recipient, step 10]
+    - by support staff: reissue the code for this parcel  [Reissue a code, step 1]
+  
+  Is told
+    - by locker bank: this parcel is in this compartment  [Send a parcel to its recipient, step 4]
+    - by locker bank: the parcel was collected  [Send a parcel to its recipient, step 12]
+    - by nightly timer: it is night  [Chase uncollected parcels, step 1]
+  
+  Tells
+    - depot tracking: the parcel was picked up  [Send a parcel to its recipient, step 14]
+    - dispatch system: collect the parcels left more than seven days  [Chase uncollected parcels, step 4]
+  
+  Calls
+    - sms gateway: text the recipient the pickup code  [Send a parcel to its recipient, step 6]
+    - sms gateway: text each of those recipients a reminder  [Chase uncollected parcels, step 3]
+    - sms gateway: text the recipient the new code  [Reissue a code, step 3]
+  
+  Gets
+    - parcel records: the code and compartment of this parcel  [Send a parcel to its recipient, step 11]
+    - parcel records: the parcels left more than three days  [Chase uncollected parcels, step 2]
+  
+  Sets
+    - parcel records: the compartment and a new pickup code  [Send a parcel to its recipient, step 5]
+  
+  Updates
+    - parcel records: the parcel is collected  [Send a parcel to its recipient, step 13]
+    - parcel records: a new code for this parcel  [Reissue a code, step 2]
+  $ vivace show ../examples/systems/lockers.system "Chase uncollected parcels"
+  Chase uncollected parcels (an activity of Lockers)
+    started by: nightly timer
+    goal: to be decided (reminded after three days; collected after seven, by whom?)
+  
+  Steps, in order
+    1. nightly timer tells back office: it is night
+    2. back office gets from parcel records: the parcels left more than three days
+    3. back office calls sms gateway: text each of those recipients a reminder
+    4. back office tells dispatch system: collect the parcels left more than seven days
+  $ cat > open.system <<END
+  > system Lending
+  > about: to be decided
+  > users: member
+  > components:
+  >   catalogue: unknown (a product, or a spreadsheet?)
+  >   unknown: what is this
+  > activity Borrow a book
+  >   started by: tbd
+  >   goal: unknown
+  >   member asks catalogue: to be decided (by title, or by shelf mark)
+  >   member reads catalogue: the entry
+  > END
+  $ vivace check open.system
+  The system could not be read (2 errors).
+  
+    line 6: "unknown" says that something is not decided, so it cannot be a participant's name.
+    line 11: A step is not written with "reads". Here, probably `gets from`: `WHO gets from WHOM: WHAT`. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`.
+  [2]
+  $ grep -v "what is this\|member reads" open.system > open2.system
+  $ vivace check open2.system
+  Lending (a system): 1 user, 1 component, 0 external systems, 1 activity
+  
+  Still open (6)
+    - To be decided: what the system is for. [line 1]
+    - The user "member" has no description. Write it after the name: `member: ...`. [line 3]
+    - To be decided: what the component "catalogue" is: a product, or a spreadsheet? [line 5]
+    - To be decided: the goal of "Borrow a book". [line 6]
+    - To be decided: who starts "Borrow a book". [line 7]
+    - To be decided: what "member" asks "catalogue" in "Borrow a book": by title, or by shelf mark. [line 9]
+  
+  Sound so far: 6 things are still open.
+  $ vivace show open2.system "Borrow a book"
+  Borrow a book (an activity of Lending)
+    started by: (to be decided)
+    goal: unknown
+  
+  Steps, in order
+    1. member asks catalogue: to be decided (by title, or by shelf mark)
 
 The other commands say what a system can be asked.
 

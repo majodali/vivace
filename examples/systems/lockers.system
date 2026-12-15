@@ -1,0 +1,58 @@
+# One activity may be a whole workflow: here a parcel is followed from
+# the sender to the recipient. Places not yet decided are written
+# `unknown` or `to be decided`, and `check` lists them.
+
+system Lockers
+about: Parcels are left in banks of lockers and collected with a code sent by text.
+
+users:
+  sender: someone who hands a parcel to the courier firm
+  courier: brings parcels to a locker bank
+  recipient: someone a parcel is addressed to
+  support staff: answer questions about parcels and reissue codes
+
+components:
+  locker bank: compartments with a scanner and a keypad
+  back office: decides who is told what about each parcel
+  parcel records: holds every parcel, its compartment and its pickup code
+  nightly timer: fires once a night; it must be set up wherever the back office runs
+
+external systems:
+  sms gateway: sends text messages; rented
+  dispatch system: the courier firm's system that sends couriers out
+  depot tracking: the depot's own record of where each parcel is
+
+activity Send a parcel to its recipient
+  started by: sender
+  goal: the recipient has the parcel
+  about: If no compartment is free the courier takes the parcel back; if the code is wrong the door stays shut. Neither can be said as steps yet.
+  sender tells dispatch system: a parcel and who it is for
+  dispatch system tells courier: take this parcel to this locker bank
+  courier asks locker bank: a compartment for this scanned parcel
+  locker bank tells back office: this parcel is in this compartment
+  back office sets in parcel records: the compartment and a new pickup code
+  back office calls sms gateway: text the recipient the pickup code
+  sms gateway tells recipient: your parcel is waiting, and the code
+  unknown (the locker bank or the back office) tells depot tracking: the parcel was delivered
+  recipient asks locker bank: open my compartment, here is my code
+  locker bank asks back office: is this code good, and for which compartment
+  back office gets from parcel records: the code and compartment of this parcel
+  locker bank tells back office: the parcel was collected
+  back office updates parcel records: the parcel is collected
+  back office tells depot tracking: the parcel was picked up
+
+activity Chase uncollected parcels
+  started by: nightly timer
+  goal: to be decided (reminded after three days; collected after seven, by whom?)
+  nightly timer tells back office: it is night
+  back office gets from parcel records: the parcels left more than three days
+  back office calls sms gateway: text each of those recipients a reminder
+  back office tells dispatch system: collect the parcels left more than seven days
+
+activity Reissue a code
+  started by: support staff
+  goal: the recipient has a new pickup code that works, and the old one does not
+  support staff asks back office: reissue the code for this parcel
+  back office updates parcel records: a new code for this parcel
+  back office calls sms gateway: text the recipient the new code
+  sms gateway tells recipient: your new pickup code

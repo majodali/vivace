@@ -59,11 +59,16 @@ toward a goal. Beneath it:
 | `started by: WHO` | The participant whose wish sets it going. A component may start one, such as a nightly job |
 | `goal: ...` | What the starter wants to be true at the end, in words |
 | `about: ...` | Anything else worth saying about it |
-| `WHO asks WHOM: WHAT` | A step in which an answer is expected: a question, a request, a call |
+| `WHO asks WHOM: WHAT` | A step in which an answer is expected: a question, a request |
 | `WHO tells WHOM: WHAT` | A step in which none is: a notice, a message, something handed over |
+| `WHO calls WHOM: WHAT` | A call of a function or a service |
+| `WHO gets from WHOM: WHAT` | Reading what a component holds |
+| `WHO sets in WHOM: WHAT` | Storing something in a component |
+| `WHO updates WHOM: WHAT` | Changing what a component holds |
 
-The steps happen in the order they are written. There are two verbs,
-`asks` and `tells`, and no others yet. A participant may be written
+The steps happen in the order they are written. `asks` and `tells` do
+for most exchanges; the other four are for low-level ones, where it
+matters that a step is a call, a read or a write. A participant may be written
 with `the` before it: `site tells the host: ...`. Names are matched
 without regard to capitals. What is after the colon is free text, on
 one line.
@@ -71,9 +76,35 @@ one line.
 The answer to an `asks` is part of that step and is not written as a
 step of its own; write a later `tells` only for something new, such as
 a confirmation. A step may be between any two participants, an
-external system and a user included. What a participant does alone is
-not a step: for now it belongs in `about:`, with anything else the
-notation cannot yet say, and `check` does not read it.
+external system and a user included.
+
+Nothing is done alone: every step is between two participants. If a
+component "works something out", say what it reads or calls to do so,
+naming what holds the data as a component of its own (`back office
+gets from parcel records: ...`). Something that sets an activity going
+by itself, such as a timer, is a component too, and is declared:
+`started by: nightly timer`.
+
+An activity may be short, or a whole workflow from the first
+participant to the last.
+
+What the notation cannot yet say belongs in `about:`, and `check`
+does not read it.
+
+## Not decided yet
+
+Any place may be written `unknown` or `to be decided`, with a note in
+brackets: a participant in a step, who starts an activity, a goal, a
+description, what a step carries.
+
+```
+  unknown (the locker bank or the back office) tells depot tracking: the parcel was delivered
+  goal: to be decided (collected after seven days, by whom?)
+```
+
+`check` lists each under "Still open" with its note. It is the way to
+say that a decision has not been made, where leaving the place out
+would say nothing and filling it would say too much.
 
 Not yet in the notation: how a step can end, branches, steps that
 need no order, and what is inside a component.

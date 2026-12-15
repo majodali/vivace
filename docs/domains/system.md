@@ -32,10 +32,26 @@ Five commitments shape it.
    For each goal: guaranteed by what the model states, not guaranteed
    and why, or not yet decidable and what would decide it. A goal that
    is not guaranteed is flagged; the model stays valid.
-5. **It uses the other models and does not copy them.** What exchanges
-   carry and what goals claim are facts of a data model document
-   ([data.md](data.md)). What builds the system is a plan
+5. **It is parametric over a domain model** (D25). Every system has a
+   domain model, which describes the domain apart from any solution.
+   The elements of the solution are defined in its terms: what
+   exchanges carry, what a stateful component holds (the system's data
+   model, which is part of the system and is not the domain model),
+   pre- and post-conditions, invariants, goals. The domain model is a
+   document of [data.md](data.md). What builds the system is a plan
    ([pex.md](pex.md)) whose outcomes are this model's elements.
+6. **Every activity is between participants** (D25). Nothing is done
+   alone. What a component does inside is an activity between its
+   subcomponents, down to basic components that do one thing: a
+   stateful component stores and retrieves; a function component
+   computes. A timer or an event source is a component, declared, so
+   that a distributed system says where each event comes from.
+
+Commitment 2, that what is not worked out is listed, is not the
+system model's own. It is a facet, *incremental development*, to be
+defined once for any model: a development mode in which constraints
+are relaxed and the gaps can be worked through, and a strict mode for
+a finished model (D25; not yet a priority).
 
 What this domain tests that the first two did not: a second
 meta-model beside P/Ex, so what two models share can be seen and
@@ -74,7 +90,8 @@ true at its end. First in words; later also as facts of a domain.
 between them. An exchange spelled out: the activity that carries it
 out.
 
-**Open.** Anything left unsaid that a later step will need.
+**Open.** Anything left unsaid that a later step will need. Any place
+may also be marked `unknown` or `to be decided`, with a note (D25).
 
 **Check.** What a part verifies before it acts or answers. Goals rest
 on these.
@@ -193,6 +210,14 @@ The trial is `usability/system-1/results.md`: both tasks done at the
 first attempt; eight faults, seven fixed; findings F26 to F28. The
 mapping to plans was not tried.
 
+### After the trial (D25)
+
+Built: the verbs `calls`, `gets from`, `sets in` and `updates` beside
+`asks` and `tells`; any place written `unknown` or `to be decided`,
+with a note, and listed under "Still open"; a fourth example,
+`lockers.system`, that follows a parcel from sender to recipient in
+one activity and is set going at night by a declared timer.
+
 ## 7. Questions for the maintainer
 
 **S1. How a step is written.**
@@ -247,3 +272,89 @@ small scope (an outcome names an element; undelivered elements are
 listed). It is the charter's first test of two independent models
 meeting, and it needs only names from the system model. The
 alternative is to deepen the system model first.
+
+## 8. Increment 2: the notation, proposed
+
+> **Status: proposed 2026-12-15, for the maintainer's ruling.** Not
+> built.
+
+```
+activity Reserve a stay
+  started by: traveller
+  goal: the traveller holds a paid reservation
+  traveller repeats until a place suits:
+    traveller asks site: which places are free on my dates
+  traveller chooses:
+    pay now:
+      site calls card service: take the payment
+        ends: paid, declined, no answer
+        when declined:
+          site tells traveller: the payment failed
+        when no answer:
+          site tells traveller: try again later
+    pay on arrival:
+      site tells host: the traveller will pay on arrival
+  in any order:
+    site sets in ledger: the place is reserved
+    site tells host: a stay was reserved
+  site tells traveller: the reservation is confirmed
+```
+
+**How a step ends.** `ends:` beneath a step names the ways it can
+end. The first is the ordinary one, and the steps that follow are
+what happens then. A `when ENDING:` block beneath the step says what
+happens instead; after it the activity is over and its goal is not
+reached, unless the block's last line is `and continues`. An ending
+with no `when` is listed under "Still open": nothing says what happens
+then.
+
+**A choice.** `WHO chooses:` with a named branch for each way, each
+holding steps. After the branches the activity goes on.
+
+**A repeat.** `WHO repeats until WORDS:` over the steps beneath it.
+The named participant decides when it is over.
+
+**No order.** `in any order:` over steps that may happen in any order
+or together.
+
+**What is checked.** A participant that acts differently in two
+branches and was told nothing by which to know the branch is reported
+(a choice it did not make, or an ending of a step it took no part
+in). Reported as a suggestion until goals are checked.
+
+### Questions
+
+**E1. What follows an ending other than the ordinary one.**
+
+- *A. The activity ends there unless the block says `and continues`
+  (recommended).* Most other endings in the trial were failures that
+  stop the work: no compartment, a wrong code. Cost: a rule to learn,
+  that the first ending is the one that goes on.
+- *B. Every ending has its own block, the ordinary one too, and the
+  rest of the activity sits inside one of them.* Nothing implicit.
+  Cost: the main line of an activity drifts to the right with every
+  step that can fail.
+- *C. The activity always goes on after a `when` block unless it says
+  `stops`.* Cost: the common case needs the extra word, and forgetting
+  it describes a system that reserves a stay nobody paid for.
+
+**E2. The forms of choice, repeat and no order.** Recommended as
+above: `WHO chooses:`, `WHO repeats until WORDS:`, `in any order:`.
+The alternative for a choice is a question with answers, `traveller
+decides how to pay:`, which reads better and costs a second free-text
+place per choice.
+
+**E3. When the domain model comes in.** The outline had it fourth,
+after opening up components. Recommended: third, ahead of opening up.
+It is what makes the model parametric, and stateful and function
+components can hardly be described without saying what they hold and
+compute. Cost: refinement, the charter's other test for this domain,
+waits one iteration longer.
+
+**E4. The name of Vivace's model of domains.** The project calls it
+"the data model" (`docs/domains/data.md`, `lib/model.ml`), and D25
+keeps "data model" for a part of a system. Recommended: rename ours
+to "the domain model", and move what data.md plans for data proper
+(data checked against a model, a database schema derived from it) to
+where a system's data model is defined from its domain model. Cost: a
+rename across the documents, done once.

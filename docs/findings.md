@@ -531,7 +531,9 @@ has the same gap for "who" and the data model for a thing not yet
 named.
 *Consequence for Allegro.* Its "undetermined" details cover kinds and
 synchrony, not participants. This is a wider case.
-*Status.* Open; a question for the maintainer.
+*Status.* Ruled in D25 and built for the system model: any place may
+be `unknown` or `to be decided`, with a note. Not yet in P/Ex or the
+data model.
 
 ### F28. Three models, and three copies of the same reading and reporting
 
@@ -550,3 +552,35 @@ of findings about them. Views that answer "what of this element" are
 a second.
 *Consequence for Allegro.* None new.
 *Status.* Recorded as debt H8.
+
+### F29. What is optional while a model is written is a facet of its own
+
+*Found.* The maintainer, on the first system iteration: letting
+elements be missing during development should be defined apart from
+any one model, as a transform that gives a model a development mode
+and leaves it a strict one, and whose gaps can be "solved" for what
+to work on next.
+*Evidence.* D25. Each of the three models has "Still open" coded
+separately, and none has a strict mode (F28, H8).
+*Consequence for Vivace.* The first meta-level operation asked for by
+name: a transform from a meta-model to a relaxed meta-model, plus a
+report of the difference between an instance and strictness. With
+P/Ex it closes a loop: the open places of a model are outcomes of a
+plan to finish it. The notes on `unknown` are the start of "when, how
+and by whom".
+*Consequence for Allegro.* Supports treating partiality as a mapping
+between two models and not as optional fields in one.
+*Status.* Recorded; not a priority.
+
+### F30. "Data model" names two things
+
+*Found.* D25 separates the domain model, which describes a domain
+apart from any solution, from a system's data model, which is a
+component of the system. Vivace's `docs/domains/data.md` uses "data
+model" for the first and plans features of the second (data checked
+against it, a schema derived from it).
+*Evidence.* D25; data.md §1 and §5.
+*Consequence for Vivace.* The two need two names, and the later
+increments of data.md belong where a system's data model is derived
+from its domain model.
+*Status.* Open; a question for the maintainer (system.md §8, E4).

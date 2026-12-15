@@ -26,6 +26,15 @@ ahead. They are specified when the host-code debts in
 (what a meta-model's elements are), constraints and logic (what its
 checks are written in), transformation (what relates two models).
 
+**Incremental development** (D25) is the first such facet named: the
+rule that elements of a model may be missing or marked undecided
+while it is being written, with a report of what is open, and a
+strict mode for a finished model. P/Ex, the data model and the system
+model each have their own version of it today (finding F28). It is to
+be defined once, as a transform applicable to any model; what is left
+open may then carry when, how and by whom it will be completed. Not
+yet a priority.
+
 ## Later
 
 A model of natural-language sentences, so that a fact's sentence

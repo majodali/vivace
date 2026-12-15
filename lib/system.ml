@@ -4,7 +4,7 @@
 
 type sort = User | Component | External
 type participant = { pname : string; sort : sort; about : string; pline : int }
-type verb = Asks | Tells
+type verb = Asks | Tells | Calls | Gets | Sets | Updates
 
 type step = {
   sline : int;
@@ -46,7 +46,25 @@ let sort_word = function
   | Component -> "component"
   | External -> "external system"
 
-let verb_word = function Asks -> "asks" | Tells -> "tells"
+(** How each verb is written in a step, and the headings of what comes to a
+    participant and what goes from it. *)
+let verbs =
+  [
+    (Asks, "asks", "Is asked", "Asks");
+    (Tells, "tells", "Is told", "Tells");
+    (Calls, "calls", "Is called", "Calls");
+    (Gets, "gets from", "Is read", "Gets");
+    (Sets, "sets in", "Is set", "Sets");
+    (Updates, "updates", "Is updated", "Updates");
+  ]
+
+let verb_word v =
+  let _, w, _, _ = List.find (fun (x, _, _, _) -> x = v) verbs in
+  w
+
+let step_forms =
+  "`WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO \
+   gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`"
 
 let starts p s =
   String.length s >= String.length p
@@ -111,12 +129,53 @@ let other_verbs =
     ("gives", "tells");
     ("returns", "tells");
     ("answers", "tells");
-    ("calls", "asks");
     ("requests", "asks");
+    ("reads", "gets from");
+    ("gets", "gets from");
+    ("fetches", "gets from");
+    ("writes", "sets in");
+    ("stores", "sets in");
+    ("sets", "sets in");
+    ("saves", "sets in");
     ("queries", "asks");
     ("ask", "asks");
     ("tell", "tells");
   ]
+
+(** A place left open on purpose: `unknown` or `to be decided`, with a note in
+    brackets or after a colon. Gives the note. *)
+let undecided s =
+  let s = String.trim s in
+  List.find_map
+    (fun w ->
+      if not (starts w s) then None
+      else
+        let rest = after w s in
+        let n = String.length rest in
+        if rest = "" then Some ""
+        else if n >= 2 && rest.[0] = '(' && rest.[n - 1] = ')' then
+          Some (String.trim (String.sub rest 1 (n - 2)))
+        else if rest.[0] = ':' then Some (after ":" rest)
+        else None)
+    [ "unknown"; "to be decided"; "to-be-decided"; "tbd" ]
+
+(** How a participant not yet decided is shown. *)
+let open_place note =
+  if note = "" then "(to be decided)" else "(to be decided: " ^ note ^ ")"
+
+let is_open_place s = starts "(to be decided" s
+
+(** The note of a field that is empty or left open on purpose. *)
+let gap s = if s = "" then Some "" else undecided s
+
+let noted note =
+  if note = "" then "."
+  else
+    ": " ^ note
+    ^
+    match note.[String.length note - 1] with
+    | '.' | '?' | '!' -> ""
+    | _ -> "."
 
 let in_order items =
   List.map snd
@@ -151,6 +210,12 @@ let read text : (checked, (int * string) list) result =
     let n, about = colon s in
     let about = Option.value about ~default:"" in
     if n = "" then err line "A name is missing before the colon."
+    else if undecided n <> None then
+      err line
+        (Printf.sprintf
+           "%s says that something is not decided, so it cannot be a \
+            participant's name."
+           (quoted n))
     else
       match find n with
       | Some p ->
@@ -180,13 +245,17 @@ let read text : (checked, (int * string) list) result =
   in
   let names () = List.map (fun p -> p.pname) !participants in
   let who line what n =
-    match find n with
-    | Some p -> Some p.pname
-    | None ->
+    match (find n, undecided n) with
+    | Some p, _ -> Some p.pname
+    | None, Some note ->
+        still line (Printf.sprintf "To be decided: %s%s" what (noted note));
+        Some (open_place note)
+    | None, None ->
         problem line
           (Printf.sprintf
-             "%s is not a participant of this system (%s).%s Name it under \
-              `users:`, `components:` or `external systems:`."
+             "%s is not a participant of this system (it is given as %s).%s \
+              Name it under `users:`, `components:` or `external systems:`, or \
+              write `unknown` if it is not decided."
              (quoted n) what
              (closest n (names ())));
         None
@@ -203,7 +272,7 @@ let read text : (checked, (int * string) list) result =
     let cuts =
       List.concat_map
         (fun (w, v) -> List.map (fun i -> (i, w, v)) (places w head))
-        [ ("asks", Asks); ("tells", Tells) ]
+        (List.map (fun (v, w, _, _) -> (w, v)) verbs)
     in
     let cut (i, w, v) =
       ( String.trim (String.sub head 0 i),
@@ -213,7 +282,10 @@ let read text : (checked, (int * string) list) result =
              (i + String.length w + 2)
              (String.length head - i - String.length w - 2)) )
     in
-    let known (a, _, b) = find a <> None && find b <> None in
+    let known (a, _, b) =
+      (find a <> None || undecided a <> None)
+      && (find b <> None || undecided b <> None)
+    in
     match List.map cut cuts with
     | [] ->
         let other =
@@ -226,25 +298,23 @@ let read text : (checked, (int * string) list) result =
           (match other with
           | Some (w, use) ->
               Printf.sprintf
-                "A step is written with `asks` or `tells`, not %s. Here, \
-                 probably `%s`: `WHO %s WHOM: WHAT`. `asks` expects an answer; \
-                 `tells` does not."
-                (quoted w) use use
+                "A step is not written with %s. Here, probably `%s`: `WHO %s \
+                 WHOM: WHAT`. A step is %s."
+                (quoted w) use use step_forms
           | None ->
               Printf.sprintf
-                "I can't read %s as a step. A step is `WHO asks WHOM: WHAT` or \
-                 `WHO tells WHOM: WHAT`; the other lines of an activity are \
-                 `started by:`, `goal:` and `about:`."
-                (quoted c.text));
+                "I can't read %s as a step. A step is %s; the other lines of \
+                 an activity are `started by:`, `goal:` and `about:`."
+                (quoted c.text) step_forms);
         None
     | all ->
         let a, verb, b =
           match List.filter known all with x :: _ -> x | [] -> List.hd all
         in
-        let from = who c.line "the one who begins the step" a
-        and towards = who c.line "the one addressed" b in
+        let from = who c.line "who begins the step" a in
+        let towards = who c.line "whom the step addresses" b in
         (match (from, towards) with
-        | Some f, Some t when f = t ->
+        | Some f, Some t when f = t && not (is_open_place f) ->
             problem c.line
               (Printf.sprintf
                  "%s %s itself. A step is between two participants; what one \
@@ -333,7 +403,8 @@ let read text : (checked, (int * string) list) result =
       let starter =
         match starter with
         | None -> None
-        | Some (line, s) -> who line "said to start the activity" s
+        | Some (line, s) ->
+            who line (Printf.sprintf "who starts %s" (quoted aname)) s
       in
       activities :=
         !activities @ [ { aname; aline = n.line; note; starter; goal; steps } ])
@@ -351,8 +422,13 @@ let read text : (checked, (int * string) list) result =
       }
     in
     (* What a fuller model would say. *)
-    if system.summary = "" then
-      still 1 "The system has no `about:`: a line on what it is for.";
+    (match gap system.summary with
+    | Some "" when system.summary = "" ->
+        still 1 "The system has no `about:`: a line on what it is for."
+    | Some note ->
+        still 1
+          (Printf.sprintf "To be decided: what the system is for%s" (noted note))
+    | None -> ());
     let none sort heading =
       if not (List.exists (fun p -> p.sort = sort) system.participants) then
         still 1
@@ -364,12 +440,18 @@ let read text : (checked, (int * string) list) result =
       still 1 "No activity is described yet (`activity NAME`).";
     List.iter
       (fun p ->
-        if p.about = "" then
-          still p.pline
-            (Printf.sprintf
-               "The %s %s has no description. Write it after the name: `%s: \
-                ...`."
-               (sort_word p.sort) (quoted p.pname) p.pname);
+        (match gap p.about with
+        | Some "" when p.about = "" ->
+            still p.pline
+              (Printf.sprintf
+                 "The %s %s has no description. Write it after the name: `%s: \
+                  ...`."
+                 (sort_word p.sort) (quoted p.pname) p.pname)
+        | Some note ->
+            still p.pline
+              (Printf.sprintf "To be decided: what the %s %s is%s"
+                 (sort_word p.sort) (quoted p.pname) (noted note))
+        | None -> ());
         if
           system.activities <> []
           && not
@@ -392,23 +474,36 @@ let read text : (checked, (int * string) list) result =
         in
         if a.starter = None then
           open_ "does not say who starts it (`started by: WHO`).";
-        if a.goal = "" then
-          open_
-            "has no goal: what its starter wants to be true at the end (`goal: \
-             ...`).";
+        (match gap a.goal with
+        | Some "" when a.goal = "" ->
+            open_
+              "has no goal: what its starter wants to be true at the end \
+               (`goal: ...`)."
+        | Some note ->
+            still a.aline
+              (Printf.sprintf "To be decided: the goal of %s%s" (quoted a.aname)
+                 (noted note))
+        | None -> ());
         if a.steps = [] then open_ "has no steps yet.";
         List.iter
           (fun s ->
-            if s.content = "" then
-              still s.sline
-                (Printf.sprintf
-                   "In %s, %s %s %s, and the step does not say what. Write it \
-                    after a colon."
-                   (quoted a.aname) (quoted s.from) (verb_word s.verb)
-                   (quoted s.towards)))
+            match gap s.content with
+            | Some "" when s.content = "" ->
+                still s.sline
+                  (Printf.sprintf
+                     "In %s, %s %s %s, and the step does not say what. Write \
+                      it after a colon."
+                     (quoted a.aname) (quoted s.from) (verb_word s.verb)
+                     (quoted s.towards))
+            | Some note ->
+                still s.sline
+                  (Printf.sprintf "To be decided: what %s %s %s in %s%s"
+                     (quoted s.from) (verb_word s.verb) (quoted s.towards)
+                     (quoted a.aname) (noted note))
+            | None -> ())
           a.steps;
         (* Someone the goal speaks of, whom no step reaches. *)
-        (if a.goal <> "" && a.steps <> [] then
+        (if gap a.goal = None && a.steps <> [] then
            let padded =
              " "
              ^ String.map
@@ -438,7 +533,10 @@ let read text : (checked, (int * string) list) result =
                       (quoted a.aname) (quoted p.pname)))
              system.participants);
         match (a.starter, a.steps) with
-        | Some w, s :: _ when s.from <> w ->
+        | Some w, s :: _
+          when s.from <> w
+               && (not (is_open_place w))
+               && not (is_open_place s.from) ->
             suggest s.sline
               (Printf.sprintf
                  "%s is started by %s, and its first step is begun by %s. If \
@@ -527,10 +625,10 @@ let show (s : t) : string =
           | [] -> []
           | l -> [ verb_word verb ^ " " ^ String.concat ", " l ]
         in
-        match part Asks @ part Tells with
+        match List.concat_map (fun (v, _, _, _) -> part v) verbs with
         | [] ->
             if List.exists (fun st -> st.towards = p.pname) steps then
-              Printf.bprintf b "  %s asks and tells nobody\n" p.pname
+              Printf.bprintf b "  %s begins no step\n" p.pname
         | l -> Printf.bprintf b "  %s %s\n" p.pname (String.concat "; " l))
       s.participants);
   if s.activities <> [] then (
@@ -594,18 +692,18 @@ let show_one (s : t) name : (string, string) result =
             Printf.bprintf b "  - %s%s\n" a.aname
               (if a.goal = "" then "" else ", wanting: " ^ a.goal))
           started);
-      section "Is asked"
-        (fun st -> st.towards = p.pname && st.verb = Asks)
-        (fun st -> "by " ^ st.from);
-      section "Is told"
-        (fun st -> st.towards = p.pname && st.verb = Tells)
-        (fun st -> "by " ^ st.from);
-      section "Asks"
-        (fun st -> st.from = p.pname && st.verb = Asks)
-        (fun st -> st.towards);
-      section "Tells"
-        (fun st -> st.from = p.pname && st.verb = Tells)
-        (fun st -> st.towards);
+      List.iter
+        (fun (v, _, heading, _) ->
+          section heading
+            (fun st -> st.towards = p.pname && st.verb = v)
+            (fun st -> "by " ^ st.from))
+        verbs;
+      List.iter
+        (fun (v, _, _, heading) ->
+          section heading
+            (fun st -> st.from = p.pname && st.verb = v)
+            (fun st -> st.towards))
+        verbs;
       (if
          started = []
          && not
@@ -621,19 +719,14 @@ let show_one (s : t) name : (string, string) result =
            List.filter_map
              (fun (missing, words) -> if missing then Some words else None)
              [
-               ( none (fun st -> st.towards = p.pname && st.verb = Asks),
-                 "is asked nothing" );
-               ( none (fun st -> st.towards = p.pname && st.verb = Tells),
-                 "is told nothing" );
-               ( none (fun st -> st.from = p.pname && st.verb = Asks),
-                 "asks nobody" );
-               ( none (fun st -> st.from = p.pname && st.verb = Tells),
-                 "tells nobody" );
+               ( none (fun st -> st.towards = p.pname),
+                 "no step is addressed to it" );
+               (none (fun st -> st.from = p.pname), "it begins no step");
              ]
          in
          if absent <> [] then
-           Printf.bprintf b "\nIn this model it %s.\n"
-             (String.concat ", " absent));
+           Printf.bprintf b "\nIn this model %s.\n"
+             (String.concat ", and " absent));
       Ok (Buffer.contents b)
   | None, Some a ->
       Printf.bprintf b "%s (an activity of %s)\n" a.aname s.name;

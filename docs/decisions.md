@@ -390,3 +390,54 @@ in trying, but it's not a priority in this iteration."
 
 Still open from D23: whether the hard deadline `due:` should read
 `must be done by:`.
+
+## D25. The system model: a domain behind it, no work alone, triggers, open places, more verbs
+
+2026-12-15. On the five questions of the first system trial, with two
+points the maintainer added.
+
+**Added by the maintainer.**
+
+- The system model is parametric: each system has a domain model, used
+  to define the elements of the solution (its data model, the content
+  of exchanges, pre- and post-conditions, invariants). "The domain
+  model describes the domain independent of any solution, and should
+  not be confused with the data model, which is a component of the
+  system."
+- Letting most elements be optional during development is a facet many
+  models should have. It is to be defined apart from the system model,
+  "say `Incremental Development`", as a transform applicable to any
+  model: a strict mode for final models, and a development mode where
+  some constraints are relaxed "and which can be "solved" to indicate
+  what should be worked on next". Not a priority. If taken that far,
+  what is left open may carry when, how and by whom it will be
+  completed.
+
+**Ruled.**
+
+1. The second increment goes ahead as outlined.
+2. A participant does nothing alone. "All activities are between
+   participants." What a component does inside is an activity between
+   its subcomponents. Basic components do one thing: a stateful
+   component stores and retrieves data; a function component performs
+   a pure function. Rejected: a `does:` line.
+3. An activity may be set going by a timer or another event. Timers
+   and event sources are components and are declared, because the
+   model can describe distributed systems and must be clear where an
+   event originates and what configuration it needs. A defined
+   environment or platform may later supply such components without
+   declaration. In development mode a description will do. Rejected: a
+   `when:` line.
+4. "Any field can have "unknown", or "to-be-decided", with an optional
+   text description attached."
+5. Low-level exchanges include function and service calls: "calls",
+   "gets", "sets", "updates" are valid verbs. Rejected: deferring the
+   distinction.
+
+Also noted by the maintainer: an activity may be a long workflow, from
+a sender through to a receiver; it need not be modelled so.
+
+**As built, open to correction.** The forms `WHO gets from WHOM:` and
+`WHO sets in WHOM:` (the ruling gave the verbs, not the prepositions);
+`unknown`, `to be decided`, `to-be-decided` or `tbd`, with the note in
+brackets or after a colon.
