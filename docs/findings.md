@@ -698,5 +698,18 @@ written wherever the record is pointed to.
 *Consequence for Vivace.* A question for the maintainer
 (domains/data.md §8).
 *Consequence for Allegro.* None new.
-*Status.* Open.
+*Status.* Ruled and built (D37): `identified by:`, several lines, and
+`unique`.
 
+### F37. A line that belongs to the notation can be taken for a field
+
+*Found.* Writing an example, a field named `about` was read as the
+record's description, silently.
+*Evidence.* The first draft of the notice line in
+`examples/data/library.data`.
+*Consequence for Vivace.* Fields and the notation's own lines share
+one place and one form (`NAME: REST`). The reference now names the
+three reserved words; nothing warns.
+*Consequence for Allegro.* A notation in words has reserved words
+too, and they are harder to see than keywords.
+*Status.* Open.

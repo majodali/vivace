@@ -13,13 +13,13 @@ a place has:
   town: text
   price per night: number
   sleeps: number
-  told apart by: code
+  identified by: code
 
 a traveller has:
   record of: traveller
   email: text
   name: text
-  told apart by: email
+  identified by: email
 
 a stay has:
   record of: stay
@@ -30,7 +30,7 @@ a stay has:
   nights: a list of dates
   paid: yes or no
   how: one of card, on arrival
-  told apart by: reference
+  identified by: reference
 
 examples: one booking
   places:

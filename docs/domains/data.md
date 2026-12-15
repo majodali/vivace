@@ -265,3 +265,9 @@ copy against what it was copied from; anything of `immutable`.
    at the top, and the same reasoning holds one level down.
 5. Frozen from a moment, rules between fields, and units (money,
    whole numbers, durations) wait for conditions and the logic model.
+
+Ruled by D37 and built: `identified by:`, compound and secondary;
+`unique`; one's own record for a partial copy; nothing checked of a
+copy's origin; a table beneath a field. `told apart by:` in the
+sketches above is the earlier spelling.
+

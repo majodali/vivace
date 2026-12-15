@@ -6,7 +6,7 @@ a customer has:
   name: text
   phone: text
   email: text, if any
-  told apart by: phone
+  identified by: phone
 
 a bicycle has:
   about: One bicycle belonging to a customer.
@@ -14,14 +14,14 @@ a bicycle has:
   frame number: text
   make: text
   kind: one of road, mountain, city, cargo
-  told apart by: frame number
+  identified by: frame number
 
 a part has:
   about: A part the shop stocks and fits. Its price changes over time.
   part number: text
   name: text
   price: number
-  told apart by: part number
+  identified by: part number
 
 a piece of work (pieces of work) has:
   about: One thing done to a bicycle during a repair job.
@@ -37,7 +37,7 @@ a repair job has:
   finished: date, if any
   status: one of waiting, in progress, done, collected
   work done: a list of pieces of work
-  told apart by: job number
+  identified by: job number
 
 examples: a week in March
   customers:

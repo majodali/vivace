@@ -3,7 +3,8 @@
 2026-12-15. One fresh agent, given `docs/reference/data.md`, the tool
 and `task.md`; no examples. One run. What it wrote is in `written/`
 (with the one line changed afterwards to the form it first tried,
-which now reads).
+which now reads, and `told apart by:` respelled `identified by:` after
+D37).
 
 ## Result
 

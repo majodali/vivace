@@ -15,7 +15,7 @@ type simple = Text | Number | Date | Yes_no | One_of of string list
 type ty =
   | Simple of simple
   | Record of string
-      (** by the rule: pointed to if it is told apart, held inside if not *)
+      (** by the rule: pointed to if it is identified, held inside if not *)
   | Private of string  (** a private copy of a record *)
   | Frozen of ty  (** never changed once written *)
   | List of ty
@@ -30,6 +30,7 @@ type field = {
   ty : ty;
   optional : bool;
   immutable : bool;
+  unique : bool;
 }
 
 type record = {
@@ -39,7 +40,8 @@ type record = {
   about : string;
   record_of : string option;  (** the kind of the domain it is a record of *)
   fields : field list;
-  key : string list;
+  key : string list;  (** what it is identified by, and pointed to by *)
+  also : string list list;  (** other ways it is identified *)
 }
 
 type value =
@@ -214,6 +216,7 @@ let read ?kinds text : (checked, (int * string) list) result =
               record_of = None;
               fields = [];
               key = [];
+              also = [];
             })
           (heading n))
       nodes
@@ -306,11 +309,17 @@ let read ?kinds text : (checked, (int * string) list) result =
         (match c.children with
         | g :: _ -> err g.line "Nothing belongs under a field."
         | [] -> ());
-        let optional = ends_with ", if any" rest in
-        let rest =
-          if optional then
-            String.trim (String.sub rest 0 (String.length rest - 8))
-          else rest
+        let cut w rest =
+          if ends_with w rest then
+            ( true,
+              String.trim
+                (String.sub rest 0 (String.length rest - String.length w)) )
+          else (false, rest)
+        in
+        let optional, rest = cut ", if any" rest in
+        let unique, rest = cut ", unique" rest in
+        let optional, rest =
+          if optional then (true, rest) else cut ", if any" rest
         in
         let rest = strip_article rest in
         let immutable = starts "immutable " rest in
@@ -318,7 +327,15 @@ let read ?kinds text : (checked, (int * string) list) result =
         if rest = "" then (
           still c.line
             (Printf.sprintf "The field %s has no type yet." (quoted f));
-          Some { fname = f; fline = c.line; ty = Open ""; optional; immutable })
+          Some
+            {
+              fname = f;
+              fline = c.line;
+              ty = Open "";
+              optional;
+              immutable;
+              unique;
+            })
         else
           Some
             {
@@ -327,23 +344,27 @@ let read ?kinds text : (checked, (int * string) list) result =
               ty = ty c.line rest;
               optional;
               immutable;
+              unique;
             }
   in
   let records = ref [] in
   let record (n : Source.node) (base : record) =
     let about = ref "" and of_kind = ref None and key = ref [] in
-    let fields = ref [] in
+    let fields = ref [] and also = ref [] in
     List.iter
       (fun (c : Source.node) ->
         if starts "about:" c.text then about := after "about:" c.text
         else if starts "record of:" c.text then
           of_kind := Some (c.line, strip_article (after "record of:" c.text))
         else if starts "told apart by:" c.text then
-          key :=
-            !key
-            @ List.map
-                (fun k -> (c.line, k))
-                (commas (after "told apart by:" c.text))
+          err c.line "`told apart by:` is now written `identified by:`."
+        else if starts "identified by:" c.text then
+          let ks =
+            List.map
+              (fun k -> (c.line, k))
+              (commas (after "identified by:" c.text))
+          in
+          if !key = [] then key := ks else also := !also @ [ ks ]
         else
           match field c with
           | None -> ()
@@ -361,15 +382,15 @@ let read ?kinds text : (checked, (int * string) list) result =
         | None ->
             problem line
               (Printf.sprintf
-                 "%s is told apart by %s, which is not one of its fields.%s"
+                 "%s is identified by %s, which is not one of its fields.%s"
                  (String.capitalize_ascii (article base.rname))
                  (quoted k)
                  (closest k (List.map (fun f -> f.fname) !fields)))
         | Some f when f.optional ->
             problem line
               (Printf.sprintf
-                 "%s is told apart by %s, which may be missing (`if any`). \
-                  What tells records apart must always be there."
+                 "%s is identified by %s, which may be missing (`if any`). \
+                  What identifies a record must always be there."
                  (String.capitalize_ascii (article base.rname))
                  (quoted k))
         | Some _ -> ())
@@ -395,6 +416,24 @@ let read ?kinds text : (checked, (int * string) list) result =
                   (List.map (fun (d : Domain.kind) -> d.singular) ks))
                (closest k (List.map (fun (d : Domain.kind) -> d.singular) ks)))
     | Some _, Some (Error _) -> ());
+    List.iter
+      (fun (line, k) ->
+        if not (List.exists (fun f -> lower f.fname = lower k) !fields) then
+          problem line
+            (Printf.sprintf
+               "%s is identified by %s, which is not one of its fields.%s"
+               (String.capitalize_ascii (article base.rname))
+               (quoted k)
+               (closest k (List.map (fun f -> f.fname) !fields))))
+      (List.concat !also);
+    let named_fields ks =
+      List.filter_map
+        (fun (_, k) ->
+          Option.map
+            (fun f -> f.fname)
+            (List.find_opt (fun f -> lower f.fname = lower k) !fields))
+        ks
+    in
     if !fields = [] then
       still n.line
         (Printf.sprintf "%s has no fields yet."
@@ -411,13 +450,12 @@ let read ?kinds text : (checked, (int * string) list) result =
               about = !about;
               record_of = Option.map snd !of_kind;
               fields = !fields;
-              key =
-                List.filter_map
-                  (fun (_, k) ->
-                    Option.map
-                      (fun f -> f.fname)
-                      (List.find_opt (fun f -> lower f.fname = lower k) !fields))
-                  !key;
+              key = named_fields !key;
+              also =
+                List.map named_fields !also
+                @ List.filter_map
+                    (fun f -> if f.unique then Some [ f.fname ] else None)
+                    !fields;
             };
           ]
   in
@@ -458,7 +496,7 @@ let read ?kinds text : (checked, (int * string) list) result =
           | Private n when not (key_of n) ->
               suggest f.fline
                 (Printf.sprintf
-                   "%s is not told apart by anything, so it is held inside \
+                   "%s is not identified by anything, so it is held inside \
                     already; `private copy of` adds nothing here."
                    (String.capitalize_ascii (article n)))
           | Map (k, _) -> (
@@ -469,7 +507,7 @@ let read ?kinds text : (checked, (int * string) list) result =
                   problem f.fline
                     (Printf.sprintf
                        "The key of the map %s must be a simple value or a \
-                        record that is told apart."
+                        record that is identified."
                        (quoted f.fname)))
           | _ -> ());
           if List.mem f.fname r.key then
@@ -479,8 +517,9 @@ let read ?kinds text : (checked, (int * string) list) result =
             | _ ->
                 problem f.fline
                   (Printf.sprintf
-                     "%s is told apart by %s, which is %s. What tells records \
-                      apart must be a simple value or point to another record."
+                     "%s is identified by %s, which is %s. What identifies a \
+                      record must be a simple value or point to another \
+                      record."
                      (String.capitalize_ascii (article r.rname))
                      (quoted f.fname) (held records f.ty)))
         r.fields)
@@ -509,7 +548,8 @@ let read ?kinds text : (checked, (int * string) list) result =
           (Printf.sprintf
              "%s always holds %s inside itself, directly or through its \
               fields, so none could be written out. Make a field `if any`, or \
-              tell the inner record apart so that it is pointed to."
+              say what the inner record is identified by, so that it is \
+              pointed to."
              (String.capitalize_ascii (article r.rname))
              (article r.rname)))
     records;
@@ -525,7 +565,7 @@ let read ?kinds text : (checked, (int * string) list) result =
         suggest r.rline
           (Printf.sprintf
              "Nothing tells one %s from another and no record holds one. Say \
-              what it is told apart by (`told apart by: FIELD`), or use it as \
+              what it is identified by (`identified by: FIELD`), or use it as \
               a field of another record."
              r.rname))
     records;
@@ -607,7 +647,7 @@ let read ?kinds text : (checked, (int * string) list) result =
             | Record n ->
                 let r = Option.get (find_record records n) in
                 Printf.sprintf
-                  "%s points to %s kept elsewhere, since %s is told apart by \
+                  "%s points to %s kept elsewhere, since %s is identified by \
                    %s. Write only that on the line (`%s: VALUE`), and the %s \
                    itself under `%s:`. To keep its values here, make the field \
                    `a private copy of %s`."
@@ -640,6 +680,16 @@ let read ?kinds text : (checked, (int * string) list) result =
                     each beneath `%s:`."
                    (quoted f) (held records e) f);
               [])
+          else if
+            (match e with Record _ | Private _ -> not (flat e) | _ -> false)
+            && List.exists
+                 (fun (c : Source.node) -> c.text <> "" && c.text.[0] = '|')
+                 children
+          then
+            let n = match e with Record n | Private n -> n | _ -> "" in
+            List.map
+              (fun row -> Inside (n, row.values))
+              (table (fields_of n) children)
           else
             List.filter_map
               (fun (c : Source.node) ->
@@ -768,6 +818,65 @@ let read ?kinds text : (checked, (int * string) list) result =
             if any`."
            r.rname
            (and_list (List.map (fun g -> g.fname) lack)))
+  and table (r : record) (nodes : Source.node list) : row list =
+    match nodes with
+    | [] -> []
+    | top :: body ->
+        let heads = cells top.line top.text in
+        let cols =
+          List.map
+            (fun hname ->
+              match
+                List.find_opt (fun g -> lower g.fname = lower hname) r.fields
+              with
+              | Some g -> Some g
+              | None ->
+                  problem top.line
+                    (Printf.sprintf "%s has no field %s.%s Its fields: %s."
+                       (String.capitalize_ascii (article r.rname))
+                       (quoted hname)
+                       (closest hname (List.map (fun g -> g.fname) r.fields))
+                       (String.concat ", "
+                          (List.map (fun g -> g.fname) r.fields)));
+                  None)
+            heads
+        in
+        List.map
+          (fun (c : Source.node) ->
+            let cs = cells c.line c.text in
+            if List.length cs <> List.length cols then (
+              problem c.line
+                (Printf.sprintf "This row has %s and the heading has %d."
+                   (count (List.length cs) "cell" "cells")
+                   (List.length cols));
+              { vline = c.line; values = [] })
+            else
+              let values =
+                List.concat
+                  (List.map2
+                     (fun col cell ->
+                       match col with
+                       | Some (g : field) when cell <> "" -> (
+                           match
+                             value ~in_cell:true c.line g.fname g.ty cell []
+                           with
+                           | Some v -> [ (g.fname, v) ]
+                           | None -> [])
+                       | _ -> [])
+                     cols cs)
+              in
+              if not (List.mem None cols) then
+                missing c.line r values
+                  (List.concat
+                     (List.map2
+                        (fun col cell ->
+                          match col with
+                          | Some (g : field) when cell <> "" ->
+                              [ lower g.fname ]
+                          | _ -> [])
+                        cols cs));
+              { vline = c.line; values })
+          body
   in
   let examples =
     List.map
@@ -782,79 +891,13 @@ let read ?kinds text : (checked, (int * string) list) result =
               let head, rest = colon h.text in
               match (find_record records head, rest) with
               | Some r, Some "" ->
-                  let table, blocks =
+                  let trows, blocks =
                     List.partition
                       (fun (c : Source.node) ->
                         c.text <> "" && c.text.[0] = '|')
                       h.children
                   in
-                  let from_table =
-                    match table with
-                    | [] -> []
-                    | top :: body ->
-                        let heads = cells top.line top.text in
-                        let cols =
-                          List.map
-                            (fun hname ->
-                              match
-                                List.find_opt
-                                  (fun g -> lower g.fname = lower hname)
-                                  r.fields
-                              with
-                              | Some g -> Some g
-                              | None ->
-                                  problem top.line
-                                    (Printf.sprintf
-                                       "%s has no field %s.%s Its fields: %s."
-                                       (String.capitalize_ascii
-                                          (article r.rname))
-                                       (quoted hname)
-                                       (closest hname
-                                          (List.map (fun g -> g.fname) r.fields))
-                                       (String.concat ", "
-                                          (List.map (fun g -> g.fname) r.fields)));
-                                  None)
-                            heads
-                        in
-                        List.map
-                          (fun (c : Source.node) ->
-                            let cs = cells c.line c.text in
-                            if List.length cs <> List.length cols then (
-                              problem c.line
-                                (Printf.sprintf
-                                   "This row has %s and the heading has %d."
-                                   (count (List.length cs) "cell" "cells")
-                                   (List.length cols));
-                              { vline = c.line; values = [] })
-                            else
-                              let values =
-                                List.concat
-                                  (List.map2
-                                     (fun col cell ->
-                                       match col with
-                                       | Some (g : field) when cell <> "" -> (
-                                           match
-                                             value ~in_cell:true c.line g.fname
-                                               g.ty cell []
-                                           with
-                                           | Some v -> [ (g.fname, v) ]
-                                           | None -> [])
-                                       | _ -> [])
-                                     cols cs)
-                              in
-                              if not (List.mem None cols) then
-                                missing c.line r values
-                                  (List.concat
-                                     (List.map2
-                                        (fun col cell ->
-                                          match col with
-                                          | Some (g : field) when cell <> "" ->
-                                              [ lower g.fname ]
-                                          | _ -> [])
-                                        cols cs));
-                              { vline = c.line; values })
-                          body
-                  in
+                  let from_table = table r trows in
                   let from_blocks =
                     List.filter_map
                       (fun (c : Source.node) ->
@@ -890,7 +933,7 @@ let read ?kinds text : (checked, (int * string) list) result =
                   None)
             n.children
         in
-        (* Two records told apart the same way; a pointer to nothing. *)
+        (* Two records identified the same way; a pointer to nothing. *)
         let keys =
           List.map
             (fun (rn, rs) ->
@@ -902,22 +945,38 @@ let read ?kinds text : (checked, (int * string) list) result =
             rows
         in
         List.iter
-          (fun (rn, ks) ->
-            let rec dup = function
-              | (_, k) :: rest when List.exists (fun (_, x) -> x = k) rest ->
-                  let l, _ = List.find (fun (_, x) -> x = k) rest in
-                  problem l
-                    (Printf.sprintf
-                       "Two %s in %s are both %s. What a record is told apart \
-                        by must differ."
-                       (Option.get (find_record records rn)).plural
-                       (quoted ename) (quoted k));
-                  dup (List.filter (fun (_, x) -> x <> k) rest)
-              | _ :: rest -> dup rest
-              | [] -> ()
-            in
-            dup ks)
-          keys;
+          (fun (rn, rs) ->
+            let r = Option.get (find_record records rn) in
+            List.iter
+              (fun key ->
+                if key <> [] then
+                  let ks =
+                    List.filter_map
+                      (fun row ->
+                        if
+                          List.for_all
+                            (fun k -> List.mem_assoc k row.values)
+                            key
+                        then Some (row.vline, key_text { r with key } row.values)
+                        else None)
+                      rs
+                  in
+                  let rec dup = function
+                    | (_, k) :: rest when List.exists (fun (_, x) -> x = k) rest
+                      ->
+                        let l, _ = List.find (fun (_, x) -> x = k) rest in
+                        problem l
+                          (Printf.sprintf
+                             "Two %s in %s have the same %s: %s. What a record \
+                              is identified by must differ."
+                             r.plural (quoted ename) (and_list key) (quoted k));
+                        dup (List.filter (fun (_, x) -> x <> k) rest)
+                    | _ :: rest -> dup rest
+                    | [] -> ()
+                  in
+                  dup ks)
+              (r.key :: r.also))
+          rows;
         List.iter
           (fun (line, f, rn, k) ->
             let have =
@@ -1010,7 +1069,8 @@ let report (c : checked) : string =
 
 let field_line records (f : field) =
   Printf.sprintf "%s: %s%s%s" f.fname (held records f.ty)
-    (if f.optional then ", if any" else "")
+    ((if f.unique then ", unique" else "")
+    ^ if f.optional then ", if any" else "")
     (if not f.immutable then ""
      else
        match bare f.ty with
@@ -1024,8 +1084,10 @@ let show_record (d : t) b (r : record) =
     (String.capitalize_ascii (article r.rname))
     r.plural
     (if r.key = [] then
-       ", not told apart: it lives inside the record that holds it"
-     else ", told apart by " ^ and_list r.key);
+       ", not identified: it lives inside the record that holds it"
+     else
+       ", identified by " ^ and_list r.key
+       ^ String.concat "" (List.map (fun k -> "; also by " ^ and_list k) r.also));
   if r.about <> "" then Printf.bprintf b "  %s\n" r.about;
   (match r.record_of with
   | Some k -> Printf.bprintf b "  a record of the domain's kind: %s\n" k

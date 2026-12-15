@@ -732,3 +732,34 @@ increment 2. Examples in a file of their own (D35.4). A way to point
 to a record that is not told apart, which "the designer's choice no
 matter what" would allow and the rule does not.
 
+## D37. Keys: `identified by:`, compound and secondary; `unique`
+
+2026-12-15. On the questions from the first data model trial
+([domains/data.md §8](domains/data.md#questions-from-the-trial)).
+
+1. "Formally we'll likely need compound keys and secondary keys, so we
+   need forms for each. Is `identified by:` better then `told apart
+   by:`? `unique` works for individual fields, but `identified/told
+   apart by: X,Y,...` should be used for compound keys. Multiple such
+   lines indicate secondary keys."
+2. A private copy of part of a record: "Writing their own record is
+   the simplest."
+3. Where a private copy came from: agreed (nothing checked; a pointer
+   beside the copy when it matters).
+4. A table beneath a field: agreed.
+
+**Built.** `identified by:` replaces `told apart by:` (the old form is
+refused with a message). Answering the question put: it is better. It
+is the word both an SME and a data modeller use, it reads the same in
+the view ("points to a copy, by its barcode"; "identified by
+barcode"), and it is positive where "told apart" is a comparison.
+Several `identified by:` lines; `FIELD: TYPE, unique`; every one is
+checked to differ between the records of an example set. A table
+beneath a field for a list of records held inside. The two patterns
+of 2 and 3 are in the reference.
+
+Chosen in building and open to correction: the first `identified by:`
+line is the one a pointer is written with; a record with only
+`unique` fields is not pointed to; a unique field that may be missing
+is compared only where present.
+

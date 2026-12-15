@@ -37,7 +37,7 @@ a copy (copies) has:
   barcode: text
   title: a title
   condition: one of good, worn, withdrawn
-  told apart by: barcode
+  identified by: barcode
 ```
 
 | Line | Meaning |
@@ -46,7 +46,29 @@ a copy (copies) has:
 | `about: WORDS` | What it is, for a reader |
 | `record of: KIND` | The kind of the domain this is a record of. It names the relation and derives nothing |
 | `FIELD: TYPE` | A field. Names may have spaces: `lent on: date` |
-| `told apart by: FIELD, FIELD` | What tells one record of this type from another |
+| `identified by: FIELD` or `FIELD, FIELD` | What identifies one record of this type: no two have the same values. With several fields it is all of them together |
+| a second `identified by:` line | Another way the same record is identified |
+| `FIELD: TYPE, unique` | No two records have the same value of this one field |
+
+`about`, `record of` and `identified by` cannot be names of fields.
+
+**More than one way to identify.** The first `identified by:` line is
+the one used wherever the record is pointed to. Further lines, and
+fields marked `unique`, say what else must differ between records:
+
+```
+a notice has:
+  number: text
+  member: a member
+  sent on: an immutable date
+  identified by: number
+  identified by: member, sent on
+
+a member has:
+  card number: text
+  email: text, unique, if any
+  identified by: card number
+```
 
 ## Types
 
@@ -75,18 +97,18 @@ have spaces: `in progress`.
 A field whose type is another record is held in one of two ways, and
 which one follows from the other record.
 
-**The other record is told apart** (`told apart by:`). Then it is
+**The other record is identified** (`identified by:`). Then it is
 kept in its own right, and the field *points to* it. A loan with
 `copy: a copy` does not contain the copy; it names which one. If the
 copy changes, the loan sees the change. In examples you write only
-what tells the copy apart:
+what identifies the copy:
 
 ```
   copy: B-104
 ```
 
-**The other record is not told apart.** Then it has no life of its
-own and is *held inside*. An address with no `told apart by:` is part
+**The other record is not identified.** Then it has no life of its
+own and is *held inside*. An address with no `identified by:` is part
 of its member; two members at one address have an address each. In
 examples you write it out beneath the field:
 
@@ -103,6 +125,15 @@ change to the place does not reach them. Add `immutable` when the
 copy must never change either: `an immutable private copy of a
 place`. Use it where a record must keep something as agreed: a price
 as sold, an address as sent to.
+
+A private copy holds every field of what it copies, and nothing
+ties it to the record it was copied from. Two patterns:
+
+- To keep where it came from, write a pointer beside it: `part: a
+  part` and `as charged: a private copy of a part`.
+- To keep only some of the values, or to add to them, write a small
+  record of your own, with no `identified by:`, and hold that: `a
+  part used has: name, price, quantity`.
 
 `vivace show` says of every field which way it is held.
 
@@ -139,17 +170,28 @@ Two forms, and both may be used under one heading:
   A list with nothing in it is the field's line with nothing after
   the colon and nothing beneath.
 
+A short list of small records held inside may be a table beneath its
+field:
+
+```
+    a notice:
+      number: N-31
+      lines:
+        | copy  | due        |
+        | B-104 | 2026-12-22 |
+```
+
 How values are written:
 
 | Type | Written |
 |---|---|
-| A record pointed to | What tells it apart: `B-104`. If that is two fields, both with a slash: `B-104 / 2026-12-01` |
+| A record pointed to | What identifies it: `B-104`. If that is two fields, both with a slash: `B-104 / 2026-12-01` |
 | A list or a set of simple values or pointers | With commas on the line: `fiction, novels`; or one beneath another |
 | A map | `quiz = 7, darts = 3` on the line, or `KEY: VALUE` lines beneath |
 
 `check` reports a value that is not of its type, a field the record
 does not have, a field left out that is not `if any`, two records
-told apart by the same values, and a pointer to a record that the
+identified by the same values, and a pointer to a record that the
 example set does not have.
 
 ## Not in the notation yet

@@ -11,7 +11,7 @@ a title has:
   name: text
   author: text
   subjects: a set of text
-  told apart by: name
+  identified by: name
 
 a copy (copies) has:
   about: One physical book.
@@ -19,15 +19,16 @@ a copy (copies) has:
   barcode: text
   title: a title
   condition: one of good, worn, withdrawn
-  told apart by: barcode
+  identified by: barcode
 
 a member has:
   record of: member
   card number: text
   name: text
+  email: text, unique, if any
   address: an address
   phones: a list of text, if any
-  told apart by: card number
+  identified by: card number
 
 an address (addresses) has:
   about: Where a member lives. It has no life apart from its member.
@@ -42,14 +43,27 @@ a loan has:
   due: date
   returned on: date, if any
   sent to: an address
-  told apart by: copy, lent on
+  identified by: copy, lent on
+
+a notice has:
+  about: A letter sent to a member, with the lines it carried.
+  number: text
+  member: a member
+  sent on: an immutable date
+  lines: a list of notice lines
+  identified by: number
+  identified by: member, sent on
+
+a notice line has:
+  copy: a copy
+  due: date
 
 a hold has:
   title: a title
   member: a member
   placed on: date
   set aside: a copy, if any
-  told apart by: title, member
+  identified by: title, member
 
 examples: a quiet week
   titles:
@@ -65,6 +79,7 @@ examples: a quiet week
     a member:
       card number: M-7
       name: Ana Lima
+      email: ana@example.org
       address:
         street: 1 High Street
         town: Ely
@@ -84,6 +99,14 @@ examples: a quiet week
       sent to:
         street: 1 High Street
         town: Ely
+  notices:
+    a notice:
+      number: N-31
+      member: M-7
+      sent on: 2026-12-15
+      lines:
+        | copy  | due        |
+        | B-104 | 2026-12-22 |
   holds:
     | title       | member | placed on  |
     | Middlemarch | M-9    | 2026-12-05 |
