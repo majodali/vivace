@@ -448,3 +448,22 @@ change the exit code.
 
 Not built: `needs:` is read and shown and nothing is checked of it;
 an activity reached by `goes to:` is not followed.
+
+### Saying a fact once (D30)
+
+A step's content is tried as facts: if every part between commas
+reads as a fact of the domain about things the activity concerns, the
+step carries them and is marked `[fact]` in `show`; otherwise it is
+words. `holds:` takes a kind, which matches any achieved fact with a
+slot of that kind. A top-level `facts:` block is appended to the
+domain's document before it is read, so the system's own facts are
+checked by the same reader. `concerns: the ROLE` or `the ROLE (a
+KIND)` declares a thing named "the ROLE" of that kind and records the
+binding.
+
+Known limits. A step whose words happen to read as a fact is taken as
+one whether meant or not; the mark in `show` is the only guard. A
+held kind is broader than the facts a component truly keeps. Nothing
+yet uses the binding of a role to a thing beyond naming it. Appending
+text to a domain's document is host code standing in for a model that
+extends another (debt H10).

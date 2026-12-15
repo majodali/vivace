@@ -63,21 +63,10 @@ the notation of `rules:` (D15), the three choices behind "in doubt"
 D29: what an activity is and where facts come from; built as two
 rules, a suggestion, guidance in the reference and a new example.
 
-**Waiting on the maintainer:** how to say a fact once (F33).
-
-1. **A step's words read as a fact when they are one.**
-   `desk staff sets in loans register: the copy is lent to the member`
-   with no `carries:` line. `show` marks each step as read in the
-   domain's terms or in words, so a slip shows. `carries:` stays for
-   when both are wanted.
-2. **`holds:` by kind.** `holds: copies` beneath a component means
-   every fact about copies, in place of listing each fact. A single
-   fact may still be named where a component keeps less.
-3. **Facts of the system's own.** A `facts:` section in a system, in
-   the fact notation, for the few that belong to the solution.
-4. **A participant bound to a thing** (F34). `concerns: a title, a
-   copy, the member, the borrower`: a user role named there is also a
-   thing of the domain's kind.
+D30: a fact said once. Built: a step's words read as a fact, `holds:`
+by kind, a system's own `facts:`, a user bound to a thing in
+`concerns:`. Not yet tried on a reader; the next trial should be on
+this.
 
 Still open from the second trial: one thing not decided, said once
 (F32); using another activity and coming back; what a guarantee rests
@@ -108,3 +97,4 @@ whether `due:` should read `must be done by:`.
 | 2026-12-15 | System model increment 3 (D28): `domain:`, `concerns:`, `needs:`, `achieves:`, `carries:`, `holds:`; each fact achieved must be carried to a component that holds it on every way through, or it is flagged; `lodging.domain` beside the Stays example. Not built: anything checked of `needs:`; following `goes to:` | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | The second system trial: a library service written with a domain, failures and choices, right at the first attempt; ten faults, seven fixed. Findings F31, F32 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D29: a user holds nothing and a fact carried to a user has reached them; a one-step activity draws a suggestion; guidance in the reference; the hold written as one activity (`examples/systems/library.system`). Findings F33, F34 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | D30 built: a step's words are read as a fact when they are one (`[fact]` in `show`); `holds:` by kind; a system's own `facts:`; `concerns: the ROLE (a KIND)`. Library and Stays rewritten without `carries:`. Not done: a trial on a reader; any check of the binding. Debt H10 | the branch `claude/dreamy-cerf-apf9g4` |

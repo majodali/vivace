@@ -194,7 +194,8 @@ let resolvers : resolver list ref = ref [ beside; shipped ]
 let names () = List.map fst Shipped.all
 
 (** The model of the domain a name stands for. *)
-let model ~read ~dir name : (Model.checked * string, string) result =
+let model ?(extra = "") ~read ~dir name :
+    (Model.checked * string, string) result =
   let name = String.lowercase_ascii (String.trim name) in
   match List.find_map (fun (r : resolver) -> r ~read ~dir name) !resolvers with
   | None ->
@@ -207,7 +208,7 @@ let model ~read ~dir name : (Model.checked * string, string) result =
            (String.concat ", " (names ()))
            name)
   | Some (text, where) -> (
-      match Model.read text with
+      match Model.read (text ^ extra) with
       | Error errors ->
           Error
             (snd
@@ -303,9 +304,32 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
       | Error m -> (2, m ^ "\n")
       | Ok (text, None) when is_system text -> (
           let dir = Filename.dirname path in
-          let domain name =
-            match model ~read:read_file ~dir name with
+          let domain name ~extra =
+            (* The system's own facts are read as more facts of its domain. *)
+            let own_fault () =
+              extra <> ""
+              &&
+              match model ~read:read_file ~dir name with
+              | Ok (c, _) -> c.problems = []
+              | Error _ -> false
+            in
+            let strip m =
+              match String.rindex_opt m '[' with
+              | Some i when i > 0 -> String.trim (String.sub m 0 i)
+              | _ -> m
+            in
+            match model ~extra ~read:read_file ~dir name with
+            | Error m when own_fault () ->
+                Error
+                  ("The system's own `facts:` could not be read with its \
+                    domain. " ^ m)
             | Error m -> Error m
+            | Ok (c, _) when c.problems <> [] && own_fault () ->
+                Error
+                  (Printf.sprintf
+                     "The system's own `facts:` do not fit its domain %s: %s"
+                     c.model.name
+                     (strip (List.hd c.problems)))
             | Ok (c, where) when c.problems <> [] ->
                 Error
                   (Printf.sprintf

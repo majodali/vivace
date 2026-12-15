@@ -552,3 +552,27 @@ hold written as one activity.
 **Not built.** Facts defined in the system itself (point 3 implies
 them). Less repetition of a fact across `achieves:`, `carries:`,
 `holds:` and a step's words: proposals are in the plan.
+
+## D30. A fact is said once
+
+2026-12-15. On the four proposals put after D29: "I agree with all
+four proposals, go ahead."
+
+1. A step's words are read as a fact when they are one; no `carries:`
+   line is needed. `show` marks each step read so. `carries:` stays
+   for when words and a fact are both wanted.
+2. `holds:` takes a kind: `holds: copies` is every fact about copies.
+   A single fact may still be named.
+3. A system may have facts of its own: a `facts:` section at the top
+   of a system document, in the fact notation.
+4. A participant may be bound to a thing: a user role named in
+   `concerns:` (`the member`, `the borrower (a member)`) is also a
+   thing of the domain's kind.
+
+**Built.** All four. Chosen in building and open to correction: the
+mark is `[fact]`; a role whose name is not a kind says its kind in
+brackets; a held kind is written in the plural; a step is read as
+facts only if every part between its commas is one.
+
+**Not built.** Any check that uses the binding of a role to a thing.
+A suggestion when a system's own facts outnumber the domain's.

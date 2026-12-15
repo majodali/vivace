@@ -1,11 +1,17 @@
 # An activity is built around something of value to whoever starts it,
 # not around one exchange. Here a hold is followed from the search that
 # finds the title out, to the copy lent to the member who waited or the
-# hold lapsing.
+# hold lapsing. A step whose words are a fact of the domain is read as
+# that fact; the rest are words.
 
 system Library
 domain: library
 about: A library lends copies of titles to members, and lets a member wait for a title that is out.
+
+facts:
+  {member} has been reminded that {copy} is waiting
+    about: The library's own record, so that nobody is reminded twice in a day.
+    not so: {member} has not been reminded that {copy} is waiting
 
 users:
   member: wants a title and will wait for it
@@ -14,7 +20,7 @@ users:
 
 components:
   catalogue: shows which copies are in, and keeps the holds
-    holds: a copy is on the shelf, a member has a hold on a title, a copy is set aside for a member
+    holds: copies, titles
   loans register: records which copy is lent to which member
     holds: a copy is lent to a member
   hold clock: fires each morning for every copy set aside; set up where the catalogue runs
@@ -25,27 +31,23 @@ external systems:
 activity Get a title that is out
   started by: member
   goal: a member who wants a title whose copies are all out gets the next copy that comes back
-  concerns: a title, a copy, a waiting member, a borrowing member
-  needs: the copy is a copy of the title, the copy is lent to the borrowing member
-  achieves: the copy is lent to the waiting member
+  concerns: a title, a copy, the member, the borrower (a member)
+  needs: the copy is a copy of the title, the copy is lent to the borrower
+  achieves: the copy is lent to the member
   member repeats until the title is found:
     member asks catalogue: is a copy of this title in
-  member tells catalogue: hold this title for me
-    carries: the waiting member has a hold on the title
+  member tells catalogue: the member has a hold on the title
   borrower asks catalogue: renew my loan of this copy
     ends: refused, renewed
     when renewed:
       goes to: unknown (can a held title be renewed at all? the rule belongs to the domain)
   borrower tells desk staff: I am returning this copy
-  desk staff updates loans register: the loan is closed
-    carries: the copy is not lent to the borrowing member
+  desk staff updates loans register: the copy is not lent to the borrower
   desk staff asks catalogue: is this title held
     when it is held:
-      desk staff updates catalogue: set this copy aside for the member who waits
-        carries: the copy is set aside for the waiting member
+      desk staff updates catalogue: the copy is set aside for the member
     when it is not:
-      desk staff updates catalogue: the copy is in
-        carries: the copy is on the shelf
+      desk staff updates catalogue: the copy is on the shelf
       stops
   catalogue calls email service: tell the member a copy is waiting
   email service tells member: a copy of your title is waiting at the desk
@@ -53,16 +55,14 @@ activity Get a title that is out
     hold clock tells catalogue: another morning
     catalogue calls email service: remind the member
     email service tells member: your copy is still waiting
+    email service tells catalogue: the member has been reminded that the copy is waiting
   member chooses:
     to collect it:
       member tells desk staff: I have come for my held copy
       in any order:
-        desk staff sets in loans register: this copy is lent to this member
-          carries: the copy is lent to the waiting member
-        desk staff updates catalogue: the hold is met
-          carries: the waiting member has no hold on the title
+        desk staff sets in loans register: the copy is lent to the member
+        desk staff updates catalogue: the member has no hold on the title
     to let it lapse:
-      hold clock tells catalogue: seven days have passed
-      catalogue tells desk staff: put the copy back on the shelf
-        carries: the copy is on the shelf, the waiting member has no hold on the title
+      desk staff asks catalogue: which held copies have waited seven days
+      desk staff updates catalogue: the copy is on the shelf, the member has no hold on the title
       stops

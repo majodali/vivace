@@ -9,7 +9,7 @@ users:
 components:
   site: where travellers search and reserve, and hosts list places
   ledger: keeps which place is reserved for which nights
-    holds: a place is free for a stay, a stay is reserved, a place is listed
+    holds: places, stays
 
 external systems:
   card service: takes card payments
@@ -17,13 +17,12 @@ external systems:
 activity Reserve a stay
   started by: traveller
   goal: the traveller holds a reservation for the nights they asked for
-  concerns: a traveller, a place, a stay
+  concerns: the traveller, a place, a stay
   needs: the place is listed
   achieves: the stay is reserved
   traveller repeats until a place suits:
     traveller asks site: which places are free on my dates
-    site gets from ledger: the places free on these dates
-      carries: the place is free for the stay
+    site gets from ledger: the place is free for the stay
   traveller tells site: the place I want
   traveller chooses:
     pay now:
@@ -41,8 +40,7 @@ activity Reserve a stay
       traveller tells site: I will pay when I arrive
       site tells host: the traveller will pay on arrival
   in any order:
-    site sets in ledger: the place is reserved for these nights
-      carries: the stay is reserved
+    site sets in ledger: the stay is reserved
     site tells host: a stay was reserved
   site tells traveller: the reservation is confirmed
 
@@ -52,5 +50,4 @@ activity List a place
   concerns: a place
   achieves: the place is listed
   host tells site: the place, its price and the nights it is free
-  site tells ledger: the place and its free nights
-    carries: the place is listed
+  site tells ledger: the place is listed

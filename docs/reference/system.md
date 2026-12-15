@@ -207,34 +207,63 @@ domain: lodging
 
 components:
   ledger: keeps which place is reserved for which nights
-    holds: a place is free for a stay, a stay is reserved
+    holds: places, stays
 
 activity Reserve a stay
   started by: traveller
   goal: the traveller holds a reservation for the nights they asked for
-  concerns: a traveller, a place, a stay
+  concerns: the traveller, a place, a stay
   needs: the place is listed
   achieves: the stay is reserved
-  site gets from ledger: the places free on these dates
-    carries: the place is free for the stay
-  site sets in ledger: the place is reserved for these nights
-    carries: the stay is reserved
+  traveller asks site: which places are free on my dates
+  site gets from ledger: the place is free for the stay
+  site sets in ledger: the stay is reserved
 ```
 
 | Line | Where | Meaning |
 |---|---|---|
 | `domain: NAME` | the top | The metamodel whose kinds and facts the system speaks in |
-| `concerns: a KIND, a KIND` | an activity | The things the activity is about. Each is then written `the KIND`. Tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay` |
+| `facts:` | the top | Facts of the system's own, added to the domain's. Written as in a domain document |
+| `concerns: a KIND, the ROLE` | an activity | The things the activity is about. `a KIND` is then written `the KIND`; tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay`. `the ROLE` names a user of the system who is also a thing of the domain |
 | `needs: FACT, FACT` | an activity | What holds before it starts |
 | `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
-| `carries: FACT, FACT` | beneath a step | What the step carries. A value may be named alone: `the price of the stay` |
-| `holds: FACT, FACT` | beneath a component or an external system | The facts it keeps, each written of any thing of its kind: `a stay is reserved`. Not beneath a user |
+| `holds: KINDS, FACT` | beneath a component or an external system | What it keeps. A kind in the plural (`stays`) is every fact about stays. One fact is written of any thing of its kind: `a stay is reserved`. Not beneath a user |
+| `carries: FACT, FACT` | beneath a step | Facts the step carries beyond its words. A value may be named alone: `the price of the stay` |
 
-The words after a step's colon are never read as facts; `carries:` is
-where the facts go. Every one of these lines is optional. A fact may
-be written as its denial (`the copy is out`, where that is the `not
-so:` of `{copy} is on the shelf`), and a component that holds a kind
-of fact holds its denial too. Nothing is checked of `needs:` yet.
+**A step's words are a fact when they read as one.** In `site sets in
+ledger: the stay is reserved` the words are a fact of the domain, and
+the step carries it; nothing more is written. Several facts may be
+joined with commas. Words that are not all facts stay words: `which
+places are free on my dates` carries nothing. `vivace show` marks
+each step that was read as a fact with `[fact]`, so you can see which
+way each was taken; if a step you meant as a fact has no mark, its
+words do not match the domain. Use `carries:` only when you want the
+words and a fact both.
+
+**A user who is a thing of the domain.** `concerns: the traveller`
+says that the user `traveller` is, in this activity, one thing of the
+domain's kind `traveller`, written `the traveller` in facts. Where
+the role's name is not a kind, say the kind: `the borrower (a
+member)`, `the guest (a traveller)`.
+
+**Facts of the system's own.** A few facts belong to the solution and
+not to the world it serves: a record the system keeps for its own
+working. Write them at the top, as in a domain document:
+
+```
+facts:
+  {member} has been reminded that {copy} is waiting
+    about: The library's own record, so that nobody is reminded twice.
+    not so: {member} has not been reminded that {copy} is waiting
+```
+
+They use the domain's kinds, and `vivace show` counts them. They
+should be few.
+
+Every one of these lines is optional. A fact may be written as its
+denial (`the copy is out`, where that is the `not so:` of `{copy} is
+on the shelf`), and a component that holds a fact holds its denial
+too. Nothing is checked of `needs:` yet.
 
 A fact the domain does not have, or a thing the activity does not
 concern, is a problem. `vivace domain NAME` lists a domain's facts.
@@ -248,8 +277,8 @@ records, the solution is outweighing the problem.
 
 **What `check` works out.** For each fact an activity `achieves:`, on
 every way through to its last step some step must carry that fact to a
-component or external system that `holds:` its kind of fact (for `gets
-from`, the one who gets), or to a user. If not, it is listed under "Goals not guaranteed", with why: no
+component or external system that `holds:` that fact or a kind it is
+about (for `gets from`, the one who gets), or to a user. If not, it is listed under "Goals not guaranteed", with why: no
 step carries it, nothing holds it where it is carried, or the way on
 which it is missed. This is a flag. The model is still valid, and the
 exit code is not changed by it.

@@ -50,6 +50,14 @@ an undecided field as its own text, and finds them again by looking.
 The maintainer prefers gaps described in a facet metamodel, apart
 from the core model (D27, F29). Stands in for that facet.
 
+### H10. A system's own facts are text appended to its domain's document
+
+`Registry.model ?extra` joins the system's `facts:` block to the
+domain's text and reads the whole. A model of one metamodel extending
+another (the modeling system's business) would replace it. Messages
+about a fault in the system's own facts give the system's line 2, not
+the line of the fact.
+
 ## Entries
 
 ### F1. A plan needs supporting outcomes that are not goals
@@ -639,7 +647,9 @@ would pass (F31). Two different things were being checked with one
 device: that a goal is reached, and that the model is formal.
 *Consequence for Allegro.* "Every element has two parts", informal and
 formal, needs a notation in which the two are usually one line.
-*Status.* Open; proposals with the maintainer.
+*Status.* Addressed by D30: a step's words are the fact, and `holds:`
+takes a kind. The library example went from eleven `carries:` and
+`holds:` facts to two lines of `holds:`. Not yet tried on a reader.
 
 ### F34. A user role and a thing of the domain are the same person, and nothing says so
 
@@ -658,4 +668,5 @@ the two metamodels, and the first concrete case of a mapping between
 a system and its domain model.
 *Consequence for Allegro.* Its "instance annotation" covers how many;
 this is which.
-*Status.* Open.
+*Status.* The binding can be written (D30: `concerns: the borrower (a
+member)`). Nothing is checked of it yet.

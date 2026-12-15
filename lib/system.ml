@@ -27,6 +27,7 @@ type step = {
   verb : verb;
   towards : string;
   content : string;  (** empty while it is not said *)
+  formal : bool;  (** its words were read as facts of the domain *)
   carries : fact list;  (** what it carries, in the domain's terms *)
   ends : string list;  (** the ways it can end, where they are said *)
   whens : branch list;  (** what happens for an ending *)
@@ -63,6 +64,8 @@ type activity = {
   body : item list;
   steps : step list;  (** every step of the body, in the order written *)
   concerns : Domain.thing list;  (** the things it is about, each of a kind *)
+  bound : (string * string) list;
+      (** a thing that is also a participant: the thing, the participant *)
   needs : fact list;  (** what holds before it *)
   achieves : fact list;  (** what holds after it: the goal's formal part *)
 }
@@ -70,6 +73,7 @@ type activity = {
 type t = {
   name : string;
   domain : string option;  (** the metamodel of its domain, by name *)
+  own : string list;  (** the facts the system defines for itself *)
   summary : string;
   participants : participant list;
   activities : activity list;
@@ -267,6 +271,33 @@ let read ?domain text : (checked, (int * string) list) result =
   let name = ref None and summary = ref "" in
   (* The domain is found first: every other line may speak in its terms. *)
   let domain_name = ref None and kinds = ref [] and read_fact = ref None in
+  let own = ref [] in
+  let extra =
+    let b = Buffer.create 64 in
+    List.iter
+      (fun (n : Source.node) ->
+        if lower n.text = "facts:" then (
+          Buffer.add_string b "\nfacts:\n";
+          let rec put pad (k : Source.node) =
+            Printf.bprintf b "%s%s\n" pad k.text;
+            List.iter (put (pad ^ "  ")) k.children
+          in
+          List.iter
+            (fun (k : Source.node) ->
+              own := !own @ [ k.text ];
+              put "  " k)
+            n.children))
+      nodes;
+    Buffer.contents b
+  in
+  if
+    !own <> []
+    && not
+         (List.exists (fun (n : Source.node) -> starts "domain:" n.text) nodes)
+  then
+    err 1
+      "A system's own `facts:` are added to the facts of its domain, and this \
+       system names none. Add `domain: NAME` near the top.";
   List.iter
     (fun (n : Source.node) ->
       if starts "domain:" n.text then (
@@ -277,7 +308,7 @@ let read ?domain text : (checked, (int * string) list) result =
           match domain with
           | None -> err n.line "No domain can be looked up here."
           | Some find -> (
-              match find d with
+              match find d ~extra with
               | Error m ->
                   err n.line (String.trim m);
                   (* One fault, said once: the lines in its terms pass. *)
@@ -287,6 +318,28 @@ let read ?domain text : (checked, (int * string) list) result =
                   kinds := D.kinds;
                   read_fact := Some (reader m))))
     nodes;
+  (* Words that are all facts of the domain, or nothing. *)
+  let as_facts things text : fact list option =
+    match !read_fact with
+    | None -> None
+    | Some _ when !kinds = [] -> None
+    | Some read ->
+        let parts =
+          List.filter
+            (fun t -> t <> "")
+            (List.map String.trim (String.split_on_char ',' text))
+        in
+        let found =
+          List.filter_map
+            (fun t ->
+              match read ~undeclared:(fun _ _ _ -> "") things t with
+              | Ok f -> Some f
+              | Error _ -> None)
+            parts
+        in
+        if parts <> [] && List.length found = List.length parts then Some found
+        else None
+  in
   (* A line of facts, separated by commas. *)
   let facts line ~undeclared things text : fact list =
     match !read_fact with
@@ -324,7 +377,8 @@ let read ?domain text : (checked, (int * string) list) result =
   let said_of : (int, Domain.thing list * fact list * fact list) Hashtbl.t =
     Hashtbl.create 8
   in
-  let things_now = ref [] in
+  let things_now = ref [] and bound_now = ref [] in
+  let bound_of : (int, (string * string) list) Hashtbl.t = Hashtbl.create 8 in
   let not_concerned written kind declared =
     Printf.sprintf
       "%s is not something this activity concerns%s. Name each thing in \
@@ -386,14 +440,60 @@ let read ?domain text : (checked, (int * string) list) result =
                  fact that a step carries to a user has reached them, with \
                  nothing more to say."
             else if starts "holds:" g.text then
+              (* A kind stands for every fact about it; a fact for itself. *)
+              let a_kind t =
+                List.find_opt
+                  (fun (k : Domain.kind) ->
+                    lower t = lower k.plural || lower t = lower k.singular)
+                  !kinds
+              in
+              let items =
+                List.filter
+                  (fun t -> t <> "")
+                  (List.map String.trim
+                     (String.split_on_char ',' (after "holds:" g.text)))
+              in
               let held =
-                facts g.line
-                  ~undeclared:(fun written kind _ ->
-                    Printf.sprintf
-                      "Under `holds:` a fact is written of any thing of its \
-                       kind: `%s`, not %s."
-                      (article kind) (quoted written))
-                  (any_of_a_kind ()) (after "holds:" g.text)
+                List.concat_map
+                  (fun t ->
+                    match a_kind t with
+                    | Some k ->
+                        [
+                          {
+                            said = "every fact about " ^ k.plural;
+                            form = "kind:" ^ k.singular;
+                          };
+                        ]
+                    | None when (not (String.contains t ' ')) && !kinds <> [] ->
+                        err g.line
+                          (Printf.sprintf
+                             "Under `holds:`, %s is no kind of the domain. Its \
+                              kinds: %s. Write one for every fact about it, or \
+                              write one fact (`a KIND ...`)."
+                             (quoted t)
+                             (String.concat ", "
+                                (List.map
+                                   (fun (k : Domain.kind) -> k.plural)
+                                   !kinds)));
+                        []
+                    | None ->
+                        facts g.line
+                          ~undeclared:(fun written kind _ ->
+                            Printf.sprintf
+                              "Under `holds:` write a kind (`%s`) for every \
+                               fact about it, or one fact of any thing of its \
+                               kind (`%s ...`), not %s."
+                              Domain.(
+                                match
+                                  List.find_opt
+                                    (fun k -> k.singular = kind)
+                                    !kinds
+                                with
+                                | Some k -> k.plural
+                                | None -> kind)
+                              (article kind) (quoted written))
+                          (any_of_a_kind ()) t)
+                  items
               in
               let pname, _ = colon c.text in
               participants :=
@@ -491,6 +591,7 @@ let read ?domain text : (checked, (int * string) list) result =
             verb;
             towards = Option.value towards ~default:b;
             content;
+            formal = false;
             carries = [];
             ends = [];
             whens = [];
@@ -502,7 +603,10 @@ let read ?domain text : (checked, (int * string) list) result =
             st with
             ends;
             whens;
-            carries = Option.value (Hashtbl.find_opt carried c.line) ~default:[];
+            formal = as_facts !things_now content <> None;
+            carries =
+              Option.value (as_facts !things_now content) ~default:[]
+              @ Option.value (Hashtbl.find_opt carried c.line) ~default:[];
           }
   (* The steps beneath a line, and how the block finishes if it says. *)
   and block (c : Source.node) what : item list * finish =
@@ -709,12 +813,62 @@ let read ?domain text : (checked, (int * string) list) result =
     let body = ref [] in
     (* What the activity concerns is read first: the other lines name it. *)
     things_now := [];
+    bound_now := [];
     List.iter
       (fun (c : Source.node) ->
         if starts "concerns:" c.text then
           List.iter
             (fun t ->
               let t = String.trim t in
+              (* `the borrower (a member)`: a participant who is also a thing
+                 of the domain; the kind may be left out where the two share
+                 a name. *)
+              let t, as_kind =
+                match (String.index_opt t '(', String.length t) with
+                | Some i, n when n > 0 && t.[n - 1] = ')' ->
+                    let inner =
+                      String.trim (String.sub t (i + 1) (n - i - 2))
+                    in
+                    ( String.trim (String.sub t 0 i),
+                      Some
+                        (if starts "a " inner then after "a " inner
+                         else if starts "an " inner then after "an " inner
+                         else inner) )
+                | _ -> (t, None)
+              in
+              let role =
+                if starts "the " t then find (after "the " t) else None
+              in
+              (match role with
+              | Some p -> (
+                  let kind =
+                    List.find_opt
+                      (fun (k : Domain.kind) ->
+                        lower k.singular
+                        = lower (Option.value as_kind ~default:p.pname))
+                      !kinds
+                  in
+                  match kind with
+                  | Some k ->
+                      let name = "the " ^ p.pname in
+                      things_now :=
+                        !things_now @ [ Domain.{ kind = k.singular; name } ];
+                      bound_now := !bound_now @ [ (name, p.pname) ]
+                  | None ->
+                      if !kinds <> [] then
+                        problem c.line
+                          (Printf.sprintf
+                             "%s is a %s of the system, and `concerns:` needs \
+                              to know what kind of thing of the domain it is \
+                              (%s). Say it in brackets: `the %s (a KIND)`."
+                             (quoted p.pname) (sort_word p.sort)
+                             (String.concat ", "
+                                (List.map
+                                   (fun (k : Domain.kind) -> k.singular)
+                                   !kinds))
+                             p.pname))
+              | None -> ());
+              let t = if role <> None then "" else t in
               let rest =
                 if starts "a " t then Some (after "a " t)
                 else if starts "an " t then Some (after "an " t)
@@ -794,6 +948,7 @@ let read ?domain text : (checked, (int * string) list) result =
         else match item c with Some s -> body := !body @ [ s ] | None -> ())
       n.children;
     Hashtbl.replace said_of n.line (!things_now, !needs, !achieves);
+    Hashtbl.replace bound_of n.line !bound_now;
     pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
@@ -812,6 +967,7 @@ let read ?domain text : (checked, (int * string) list) result =
         if !name <> None then err n.line "A file holds one system."
         else name := Some (after "system " t))
       else if starts "domain:" t then childless ()
+      else if lower t = "facts:" then ()
       else if starts "about:" t then (
         childless ();
         summary := after "about:" t)
@@ -865,6 +1021,8 @@ let read ?domain text : (checked, (int * string) list) result =
               body = steps;
               steps = flat steps;
               concerns;
+              bound =
+                Option.value (Hashtbl.find_opt bound_of n.line) ~default:[];
               needs;
               achieves;
             };
@@ -893,6 +1051,7 @@ let read ?domain text : (checked, (int * string) list) result =
       {
         name = Option.get !name;
         domain = !domain_name;
+        own = !own;
         summary = !summary;
         participants = !participants;
         activities = !activities;
@@ -1035,7 +1194,20 @@ let read ?domain text : (checked, (int * string) list) result =
                       String.sub x.form 0 (n - k)
                     else x.form
                   in
-                  List.exists (fun (h : fact) -> base h = base f) p.holds
+                  let about_kind (h : fact) =
+                    starts "kind:" h.form
+                    &&
+                    let slot = "{" ^ after "kind:" h.form ^ "}" in
+                    let n = String.length slot and form = base f in
+                    let rec at i =
+                      i + n <= String.length form
+                      && (String.sub form i n = slot || at (i + 1))
+                    in
+                    at 0
+                  in
+                  List.exists
+                    (fun (h : fact) -> base h = base f || about_kind h)
+                    p.holds
               | None -> false
             in
             let delivers st = List.memq st carriers && kept st in
@@ -1258,6 +1430,15 @@ let show (s : t) : string =
   let b = Buffer.create 512 in
   Printf.bprintf b "%s\n" (title s);
   if s.summary <> "" then Printf.bprintf b "  %s\n" s.summary;
+  (match s.domain with
+  | Some d ->
+      Printf.bprintf b "  domain: %s%s\n" d
+        (if s.own = [] then ""
+         else
+           Printf.sprintf ", and %s of its own: %s"
+             (count (List.length s.own) "fact" "facts")
+             (String.concat "; " s.own))
+  | None -> ());
   let group sort heading =
     match of_sort s sort with
     | [] -> ()
@@ -1415,7 +1596,14 @@ let show_one (s : t) name : (string, string) result =
         | [] -> ()
         | l -> Printf.bprintf b "  %s: %s\n" label (String.concat ", " l)
       in
-      line "concerns" (List.map (fun (x : Domain.thing) -> x.name) a.concerns);
+      line "concerns"
+        (List.map
+           (fun (x : Domain.thing) ->
+             match List.assoc_opt x.name a.bound with
+             | Some _ when lower ("the " ^ x.kind) <> lower x.name ->
+                 Printf.sprintf "%s (a %s)" x.name x.kind
+             | Some _ | None -> x.name)
+           a.concerns);
       line "needs" (List.map (fun (f : fact) -> f.said) a.needs);
       line "achieves" (List.map (fun (f : fact) -> f.said) a.achieves);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
@@ -1442,12 +1630,26 @@ let show_one (s : t) name : (string, string) result =
                 Printf.bprintf b "%s%d. %s %s %s%s\n" pad n st.from
                   (verb_word st.verb) st.towards
                   (if st.content = "" then " (what is not said)"
+                   else if st.formal then ": " ^ st.content ^ "  [fact]"
                    else ": " ^ st.content);
                 let pad = pad ^ "   " in
-                if st.carries <> [] then
+                (* Facts the step's own words already said are not repeated. *)
+                let more =
+                  if st.formal then
+                    List.filter
+                      (fun (f : fact) ->
+                        not
+                          (List.mem (lower f.said)
+                             (List.map
+                                (fun t -> lower (String.trim t))
+                                (String.split_on_char ',' st.content))))
+                      st.carries
+                  else st.carries
+                in
+                if more <> [] then
                   Printf.bprintf b "%scarries: %s\n" pad
                     (String.concat ", "
-                       (List.map (fun (f : fact) -> f.said) st.carries));
+                       (List.map (fun (f : fact) -> f.said) more));
                 if st.ends <> [] then
                   Printf.bprintf b "%sends: %s\n" pad
                     (String.concat ", " st.ends);

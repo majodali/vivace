@@ -140,6 +140,7 @@ The whole system, one participant, one activity.
   $ vivace show ../examples/systems/stays.system
   Stays (a system): 2 users, 2 components, 1 external system, 2 activities
     Travellers find and reserve places to stay; hosts offer them.
+    domain: lodging
   
   Users
     traveller: someone planning a trip who needs a place to stay
@@ -182,16 +183,16 @@ The whole system, one participant, one activity.
     - host: the traveller will pay on arrival  [Reserve a stay, step 9]
     - host: a stay was reserved  [Reserve a stay, step 11]
     - traveller: the reservation is confirmed  [Reserve a stay, step 12]
-    - ledger: the place and its free nights  [List a place, step 2]
+    - ledger: the place is listed  [List a place, step 2]
   
   Calls
     - card service: take the payment  [Reserve a stay, step 5]
   
   Gets
-    - ledger: the places free on these dates  [Reserve a stay, step 2]
+    - ledger: the place is free for the stay  [Reserve a stay, step 2]
   
   Sets
-    - ledger: the place is reserved for these nights  [Reserve a stay, step 10]
+    - ledger: the stay is reserved  [Reserve a stay, step 10]
   $ vivace show ../examples/systems/stays.system "the card service"
   card service (an external system of Stays): takes card payments
   
@@ -210,8 +211,7 @@ The whole system, one participant, one activity.
   Steps, in order
     repeated until a place suits, as traveller decides:
       1. traveller asks site: which places are free on my dates
-      2. site gets from ledger: the places free on these dates
-         carries: the place is free for the stay
+      2. site gets from ledger: the place is free for the stay  [fact]
     3. traveller tells site: the place I want
     traveller chooses one of:
       pay now:
@@ -229,8 +229,7 @@ The whole system, one participant, one activity.
         8. traveller tells site: I will pay when I arrive
         9. site tells host: the traveller will pay on arrival
     in any order, or together:
-      10. site sets in ledger: the place is reserved for these nights
-         carries: the stay is reserved
+      10. site sets in ledger: the stay is reserved  [fact]
       11. site tells host: a stay was reserved
     12. site tells traveller: the reservation is confirmed
   
@@ -510,8 +509,7 @@ another activity.
   Steps, in order
     repeated until a place suits, as traveller decides:
       1. traveller asks site: which places are free on my dates
-      2. site gets from ledger: the places free on these dates
-         carries: the place is free for the stay
+      2. site gets from ledger: the place is free for the stay  [fact]
     3. traveller tells site: the place I want
     traveller chooses one of:
       pay now:
@@ -529,8 +527,7 @@ another activity.
         8. traveller tells site: I will pay when I arrive
         9. site tells host: the traveller will pay on arrival
     in any order, or together:
-      10. site sets in ledger: the place is reserved for these nights
-         carries: the stay is reserved
+      10. site sets in ledger: the stay is reserved  [fact]
       11. site tells host: a stay was reserved
     12. site tells traveller: the reservation is confirmed
   
@@ -650,18 +647,17 @@ it is held, on every way through, is flagged; the model stays valid.
   ledger (a component of Stays): keeps which place is reserved for which nights
   
   Holds
-    - a place is free for a stay
-    - a stay is reserved
-    - a place is listed
+    - every fact about places
+    - every fact about stays
   
   Is told
-    - by site: the place and its free nights  [List a place, step 2]
+    - by site: the place is listed  [List a place, step 2]
   
   Is read
-    - by site: the places free on these dates  [Reserve a stay, step 2]
+    - by site: the place is free for the stay  [Reserve a stay, step 2]
   
   Is set
-    - by site: the place is reserved for these nights  [Reserve a stay, step 10]
+    - by site: the stay is reserved  [Reserve a stay, step 10]
   
   In this model it begins no step.
   $ cp ../examples/systems/lodging.domain .
@@ -716,7 +712,7 @@ it is held, on every way through, is flagged; the model stays valid.
   Stays (a system): 1 user, 1 component, 0 external systems, 1 activity
   
   Problems (6)
-    - Under `holds:` a fact is written of any thing of its kind: `a stay`, not "the stay". [line 6]
+    - Under `holds:` write a kind (`stays`) for every fact about it, or one fact of any thing of its kind (`a stay ...`), not "the stay". [line 6]
     - The lodging domain has no fact like "a stay is booked". Run `vivace domain lodging` to see every fact it has. [line 6]
     - "a room" is not `a` or `an` and then a kind of the domain (place, stay, traveller), with a word before the kind if two are meant: `an old stay`. [line 8]
     - "old stay" is not `a` or `an` and then a kind of the domain (place, stay, traveller), with a word before the kind if two are meant: `an old stay`. [line 8]
@@ -762,40 +758,36 @@ user is told things and holds nothing (D29).
   Library (a system): 3 users, 3 components, 1 external system, 1 activity
   
   Still open (1)
-    - To be decided: which activity this goes to: can a held title be renewed at all? the rule belongs to the domain. [line 38]
+    - To be decided: which activity this goes to: can a held title be renewed at all? the rule belongs to the domain. [line 43]
   
   Suggestions (1)
-    - In "Get a title that is out", "hold clock" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "hold clock" to say so. [line 65]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 66]
   
   Sound so far: 1 thing is still open.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
     goal: a member who wants a title whose copies are all out gets the next copy that comes back
-    concerns: the title, the copy, the waiting member, the borrowing member
-    needs: the copy is a copy of the title, the copy is lent to the borrowing member
-    achieves: the copy is lent to the waiting member
+    concerns: the title, the copy, the member, the borrower (a member)
+    needs: the copy is a copy of the title, the copy is lent to the borrower
+    achieves: the copy is lent to the member
   
   Steps, in order
     repeated until the title is found, as member decides:
       1. member asks catalogue: is a copy of this title in
-    2. member tells catalogue: hold this title for me
-       carries: the waiting member has a hold on the title
+    2. member tells catalogue: the member has a hold on the title  [fact]
     3. borrower asks catalogue: renew my loan of this copy
        ends: refused, renewed
        when renewed:
          goes to: unknown (can a held title be renewed at all? the rule belongs to the domain)
     4. borrower tells desk staff: I am returning this copy
-    5. desk staff updates loans register: the loan is closed
-       carries: the copy is not lent to the borrowing member
+    5. desk staff updates loans register: the copy is not lent to the borrower  [fact]
     6. desk staff asks catalogue: is this title held
        when it is held:
-         7. desk staff updates catalogue: set this copy aside for the member who waits
-            carries: the copy is set aside for the waiting member
+         7. desk staff updates catalogue: the copy is set aside for the member  [fact]
          continues
        when it is not:
-         8. desk staff updates catalogue: the copy is in
-            carries: the copy is on the shelf
+         8. desk staff updates catalogue: the copy is on the shelf  [fact]
          stops
     9. catalogue calls email service: tell the member a copy is waiting
     10. email service tells member: a copy of your title is waiting at the desk
@@ -803,18 +795,16 @@ user is told things and holds nothing (D29).
       11. hold clock tells catalogue: another morning
       12. catalogue calls email service: remind the member
       13. email service tells member: your copy is still waiting
+      14. email service tells catalogue: the member has been reminded that the copy is waiting  [fact]
     member chooses one of:
       to collect it:
-        14. member tells desk staff: I have come for my held copy
+        15. member tells desk staff: I have come for my held copy
         in any order, or together:
-          15. desk staff sets in loans register: this copy is lent to this member
-             carries: the copy is lent to the waiting member
-          16. desk staff updates catalogue: the hold is met
-             carries: the waiting member has no hold on the title
+          16. desk staff sets in loans register: the copy is lent to the member  [fact]
+          17. desk staff updates catalogue: the member has no hold on the title  [fact]
       to let it lapse:
-        17. hold clock tells catalogue: seven days have passed
-        18. catalogue tells desk staff: put the copy back on the shelf
-           carries: the copy is on the shelf, the waiting member has no hold on the title
+        18. desk staff asks catalogue: which held copies have waited seven days
+        19. desk staff updates catalogue: the copy is on the shelf, the member has no hold on the title  [fact]
         stops
   
   Where it can finish
@@ -854,6 +844,111 @@ user is told things and holds nothing (D29).
   
   Not sound: 1 problem to fix.
   [1]
+
+A step's words are read as a fact when they are one (D30), so the fact
+is not written twice; `show` marks such a step. A participant may hold
+every fact about a kind. A system may add facts of its own to its
+domain's, and a participant named under `concerns:` is also a thing.
+
+  $ cat > short.system <<END
+  > system Desk
+  > domain: lodging
+  > about: A desk that takes reservations.
+  > 
+  > facts:
+  >   {traveller} has been sent a receipt for {stay}
+  >     about: The desk's own record.
+  >     not so: {traveller} has not been sent a receipt for {stay}
+  > 
+  > users:
+  >   guest: wants a stay
+  > 
+  > components:
+  >   desk: takes reservations
+  >   book: keeps them
+  >     holds: stays
+  > 
+  > activity Reserve
+  >   started by: guest
+  >   goal: the guest has a stay and a receipt for it
+  >   concerns: the guest (a traveller), a stay
+  >   achieves: the stay is reserved, the guest has been sent a receipt for the stay
+  >   guest asks desk: a room for these nights please
+  >   desk sets in book: the stay is reserved
+  >   desk tells book: the guest has been sent a receipt for the stay
+  >   desk tells guest: here is your receipt
+  >     carries: the stay is paid for
+  > END
+  $ vivace check short.system
+  Desk (a system): 1 user, 2 components, 0 external systems, 1 activity
+  
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  $ vivace show short.system | sed -n 1,3p
+  Desk (a system): 1 user, 2 components, 0 external systems, 1 activity
+    A desk that takes reservations.
+    domain: lodging, and 1 fact of its own: {traveller} has been sent a receipt for {stay}
+  $ vivace show short.system Reserve
+  Reserve (an activity of Desk)
+    started by: guest
+    goal: the guest has a stay and a receipt for it
+    concerns: the guest (a traveller), the stay
+    achieves: the stay is reserved, the guest has been sent a receipt for the stay
+  
+  Steps, in order
+    1. guest asks desk: a room for these nights please
+    2. desk sets in book: the stay is reserved  [fact]
+    3. desk tells book: the guest has been sent a receipt for the stay  [fact]
+    4. desk tells guest: here is your receipt
+       carries: the stay is paid for
+  $ vivace show short.system book
+  book (a component of Desk): keeps them
+  
+  Holds
+    - every fact about stays
+  
+  Is told
+    - by desk: the guest has been sent a receipt for the stay  [Reserve, step 3]
+  
+  Is set
+    - by desk: the stay is reserved  [Reserve, step 2]
+  
+  In this model it begins no step.
+
+A kind that the domain lacks, a user role that is no kind, facts of its
+own that do not read, and facts with no domain are each said.
+
+  $ sed 's/holds: stays/holds: rooms/' short.system > short1.system
+  $ vivace check short1.system
+  The system could not be read (1 error).
+  
+    line 16: Under `holds:`, "rooms" is no kind of the domain. Its kinds: places, stays, travellers. Write one for every fact about it, or write one fact (`a KIND ...`).
+  [2]
+  $ sed 's/the guest (a traveller), a stay/the guest, a stay/' short.system > short2.system
+  $ vivace check short2.system
+  Desk (a system): 1 user, 2 components, 0 external systems, 1 activity
+  
+  Problems (2)
+    - "guest" is a user of the system, and `concerns:` needs to know what kind of thing of the domain it is (place, stay, traveller). Say it in brackets: `the guest (a KIND)`. [line 21]
+    - "the guest" is not something this activity concerns. Name each thing in `concerns:`, as `a traveller`, and then write `the traveller`. [line 22]
+  
+  Not sound: 2 problems to fix.
+  [1]
+  $ sed 's/    not so: {traveller} has not been sent.*/    not so: never/' short.system > short3.system
+  $ vivace check short3.system
+  The system could not be read (1 error).
+  
+    line 2: The system's own `facts:` do not fit its domain lodging: "{traveller} has been sent a receipt for {stay}" and its denial "never" do not have the same slots in the same order, so the denial would not be about the same things.
+  [2]
+  $ grep -v "^domain:" short.system > short4.system
+  $ vivace check short4.system
+  The system could not be read (5 errors).
+  
+    line 1: A system's own `facts:` are added to the facts of its domain, and this system names none. Add `domain: NAME` near the top.
+    line 15: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
+    line 20: `concerns:` names things of the domain's kinds, and the system names no domain. Add `domain: NAME` near the top.
+    line 21: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
+    line 26: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
+  [2]
 
 The other commands say what a system can be asked.
 
