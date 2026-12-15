@@ -60,24 +60,23 @@ third trial, and both are built. Open to correction without blocking:
 the notation of `rules:` (D15), the three choices behind "in doubt"
 ([domains/pex.md §12.1](domains/pex.md#121-in-doubt-as-built)).
 
-D27: how a step ends is built; the terms are settled in
-[terms.md](terms.md); the "data model" document is renamed.
+D28: the system model's third increment is built: a system speaks in
+the terms of its domain, and what a goal achieves is checked against
+what the steps carry and the components hold. Its trial
+(`usability/system-2/`) is running.
 
-**Waiting on the maintainer:** the system model's third increment, the
-domain model, [domains/system.md §9](domains/system.md#9-increment-3-the-domain-model-proposed).
+**Waiting on the maintainer:** nothing blocks. Open to correction:
+`concerns:` in place of the proposed `about:` (D28); the default for
+`when` blocks and the words `goes to:` (D27); `gets from`, `sets in`
+and the words for an open place (D25); whether the notation's own
+word `domain` should change. Still open from D23: whether `due:`
+should read `must be done by:`.
 
-1. **How the things of an activity are named** (M1). Recommended:
-   `about: a stay, a place`, then "the stay".
-2. **Where the formal part of a step goes** (M2). Recommended: a
-   `carries:` line beneath the step.
-3. **How far the first check goes** (M3). Recommended: each achieved
-   fact is carried to something that holds it, on every way through.
-
-Open to correction without blocking: the default for `when` blocks and
-the words `goes to:` (D27); `gets from`, `sets in` and the words for an
-open place (D25); whether the notation's own word `domain` should
-change. Still open from D23: whether `due:` should read `must be done
-by:`.
+**Next, once the trial is read:** opening up components (inner
+components, an exchange spelled out as an activity, stateful and
+function components), which is where the data model domain begins;
+and, first in the next P/Ex iteration, work under way shown apart
+from where an outcome's facts stand (F23).
 
 ## 3. Done
 
@@ -95,3 +94,4 @@ by:`.
 | 2026-12-15 | D25 built: `calls`, `gets from`, `sets in`, `updates`; any place `unknown` or `to be decided` with a note; a fourth example, Lockers, as one long workflow with a declared timer. Recorded and not built: the domain model behind a system; incremental development as a facet of any model. D25; findings F29, F30 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D26 built: `WHO chooses:`, `WHO repeats until WORDS:`, `in any order:`; a participant who acts in a way of a choice without being told is pointed out. Terms recorded. Not built: how a step ends | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D27 built: `ends:`, `when WAY:` blocks ending `stops`, `continues` or `goes to: ACTIVITY`; where an activity can finish; the check of who knows a branch extended to endings. `docs/domains/data.md` renamed `metamodel.md`. Recorded: gaps belong in a facet metamodel (debt H9) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | System model increment 3 (D28): `domain:`, `concerns:`, `needs:`, `achieves:`, `carries:`, `holds:`; each fact achieved must be carried to a component that holds it on every way through, or it is flagged; `lodging.domain` beside the Stays example. Not built: anything checked of `needs:`; following `goes to:` | the branch `claude/dreamy-cerf-apf9g4` |
