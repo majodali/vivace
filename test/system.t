@@ -758,10 +758,10 @@ user is told things and holds nothing (D29).
   Library (a system): 3 users, 3 components, 1 external system, 1 activity
   
   Still open (1)
-    - To be decided: which activity this goes to: can a held title be renewed at all? the rule belongs to the domain. [line 43]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 46. [line 17]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 66]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 69]
   
   Sound so far: 1 thing is still open.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
@@ -779,7 +779,7 @@ user is told things and holds nothing (D29).
     3. borrower asks catalogue: renew my loan of this copy
        ends: refused, renewed
        when renewed:
-         goes to: unknown (can a held title be renewed at all? the rule belongs to the domain)
+         goes to: the renewal rule
     4. borrower tells desk staff: I am returning this copy
     5. desk staff updates loans register: the copy is not lent to the borrower  [fact]
     6. desk staff asks catalogue: is this title held
@@ -809,7 +809,7 @@ user is told things and holds nothing (D29).
   
   Where it can finish
     - at its last step
-    - in "unknown (can a held title be renewed at all? the rule belongs to the domain)", when step 3 ends "renewed"
+    - in "the renewal rule", when step 3 ends "renewed"
     - stopped when step 6 ends "it is not"
     - stopped when member chooses "to let it lapse"
   $ cat > told.system <<END
@@ -949,6 +949,66 @@ own that do not read, and facts with no domain are each said.
     line 21: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
     line 26: This line speaks in the terms of a domain, and the system names none. Add `domain: NAME` near the top.
   [2]
+
+One thing not decided is written once, under `to be decided:`, and
+named wherever something waits on it. An activity may use another with
+`does:` and go on from there (D31).
+
+  $ cat > q.system <<END
+  > system Desk
+  > about: A desk that lends books.
+  > 
+  > to be decided:
+  >   the keeper: the catalogue or the desk staff; whoever sets a copy aside
+  >   the fines rule: are fines charged at all?
+  > 
+  > users:
+  >   member: borrows books
+  >   desk staff: lend books
+  > 
+  > components:
+  >   catalogue: knows every copy
+  > 
+  > activity Check a member
+  >   started by: desk staff
+  >   goal: the desk knows the member may borrow
+  >   desk staff asks catalogue: is this member's card good
+  > 
+  > activity Borrow a book
+  >   started by: member
+  >   goal: the member leaves with the book
+  >   member tells desk staff: I would like this book
+  >   does: Check a member
+  >   desk staff tells the keeper: set this copy aside
+  >   the keeper tells member: your copy is ready
+  >   does: Check a membr
+  > END
+  $ vivace check q.system
+  Desk (a system): 2 users, 1 component, 0 external systems, 2 activities
+  
+  Problems (1)
+    - `does: Check a membr` names no activity of this system. Did you mean "Check a member"? [line 27]
+  
+  Still open (2)
+    - To be decided: the keeper: the catalogue or the desk staff; whoever sets a copy aside. 2 places wait on it: lines 25, 26. [line 5]
+    - To be decided: the fines rule: are fines charged at all? Nothing waits on it yet. [line 6]
+  
+  Suggestions (1)
+    - The goal of "Check a member" speaks of "member", who takes no part in its steps. If something reaches them, a step should say so. [line 15]
+  
+  Not sound: 1 problem to fix.
+  [1]
+  $ vivace show q.system "Borrow a book"
+  Borrow a book (an activity of Desk)
+    started by: member
+    goal: the member leaves with the book
+  
+  Steps, in order
+    1. member tells desk staff: I would like this book
+    does: Check a member (the whole of that activity, then on from here)
+    2. desk staff tells (to be decided: the keeper): set this copy aside
+    3. (to be decided: the keeper) tells member: your copy is ready
+    does: Check a membr (the whole of that activity, then on from here)
 
 The other commands say what a system can be asked.
 

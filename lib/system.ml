@@ -46,13 +46,15 @@ and item =
   | Repeat of int * string * string * item list
       (** who decides when it is over, and until what *)
   | Any_order of int * item list
+  | Does of int * string  (** another activity, used here and come back from *)
 
 let rec flat items =
   List.concat_map
     (function
       | Step s -> s :: List.concat_map (fun b -> flat b.body) s.whens
       | Choice (_, _, ways) -> List.concat_map (fun b -> flat b.body) ways
-      | Repeat (_, _, _, body) | Any_order (_, body) -> flat body)
+      | Repeat (_, _, _, body) | Any_order (_, body) -> flat body
+      | Does _ -> [])
     items
 
 type activity = {
@@ -194,23 +196,40 @@ let other_verbs =
 
 (** A place left open on purpose: `unknown` or `to be decided`, with a note in
     brackets or after a colon. Gives the note. *)
+let questions : (string * string) list ref = ref []
+
 let undecided s =
   let s = String.trim s in
-  List.find_map
-    (fun w ->
-      if not (starts w s) then None
-      else
-        let rest = after w s in
-        let n = String.length rest in
-        if rest = "" then Some ""
-        else if n >= 2 && rest.[0] = '(' && rest.[n - 1] = ')' then
-          Some (String.trim (String.sub rest 1 (n - 2)))
-        else if rest.[0] = ':' then Some (after ":" rest)
-        else None)
-    [ "unknown"; "to be decided"; "to-be-decided"; "tbd" ]
+  let bare = if starts "the " s then after "the " s else s in
+  match
+    List.find_opt
+      (fun (q, _) ->
+        let q = lower q in
+        q = lower s || q = lower bare || q = "the " ^ lower s)
+      !questions
+  with
+  | Some (q, _) -> Some ("\000" ^ q)
+  | None ->
+      List.find_map
+        (fun w ->
+          if not (starts w s) then None
+          else
+            let rest = after w s in
+            let n = String.length rest in
+            if rest = "" then Some ""
+            else if n >= 2 && rest.[0] = '(' && rest.[n - 1] = ')' then
+              Some (String.trim (String.sub rest 1 (n - 2)))
+            else if rest.[0] = ':' then Some (after ":" rest)
+            else None)
+        [ "unknown"; "to be decided"; "to-be-decided"; "tbd" ]
 
 (** How a participant not yet decided is shown. *)
 let open_place note =
+  let note =
+    if note <> "" && note.[0] = '\000' then
+      String.sub note 1 (String.length note - 1)
+    else note
+  in
   if note = "" then "(to be decided)" else "(to be decided: " ^ note ^ ")"
 
 let is_open_place s = starts "(to be decided" s
@@ -260,7 +279,15 @@ let read ?domain text : (checked, (int * string) list) result =
   let flags = ref [] in
   let at line m = Printf.sprintf "%s [line %d]" m line in
   let problem line m = problems := (line, at line m) :: !problems in
-  let still line m = opens := (line, at line m) :: !opens in
+  let waits = ref [] in
+  let still line m =
+    (* A place that waits on a named question is counted under it. *)
+    match String.index_opt m '\000' with
+    | Some i ->
+        let q = String.sub m (i + 1) (String.length m - i - 2) in
+        waits := (q, line) :: !waits
+    | None -> opens := (line, at line m) :: !opens
+  in
   let suggest line m = suggestions := (line, at line m) :: !suggestions in
   let nodes =
     try Source.parse text
@@ -268,6 +295,20 @@ let read ?domain text : (checked, (int * string) list) result =
       err line m;
       []
   in
+  questions := [];
+  let asked = ref [] in
+  List.iter
+    (fun (n : Source.node) ->
+      if lower (String.trim n.text) = "to be decided:" then
+        List.iter
+          (fun (k : Source.node) ->
+            let q, note = colon k.text in
+            if q = "" then err k.line "A name is missing before the colon."
+            else (
+              questions := !questions @ [ (q, Option.value note ~default:"") ];
+              asked := !asked @ [ (q, k.line) ]))
+          n.children)
+    nodes;
   let name = ref None and summary = ref "" in
   (* The domain is found first: every other line may speak in its terms. *)
   let domain_name = ref None and kinds = ref [] and read_fact = ref None in
@@ -527,6 +568,7 @@ let read ?domain text : (checked, (int * string) list) result =
         None
   in
   let forwards = ref [] in
+  let uses = ref [] in
   let rec step (c : Source.node) : step option =
     let head, content = colon c.text in
     let content = Option.value content ~default:"" in
@@ -743,7 +785,14 @@ let read ?domain text : (checked, (int * string) list) result =
       let l = lower head and k = String.length w in
       String.length l > k && String.sub l (String.length l - k) k = w
     in
-    if plain && lower head = "in any order" then
+    if starts "does:" t then (
+      (match c.children with
+      | g :: _ -> err g.line "Nothing belongs under `does:`."
+      | [] -> ());
+      let target = after "does:" t in
+      uses := (c.line, target) :: !uses;
+      Some (Does (c.line, target)))
+    else if plain && lower head = "in any order" then
       Some (Any_order (c.line, body_of c "The block `in any order:`"))
     else if plain && ends_with " chooses" then (
       let name = String.trim (String.sub head 0 (String.length head - 8)) in
@@ -968,6 +1017,7 @@ let read ?domain text : (checked, (int * string) list) result =
         else name := Some (after "system " t))
       else if starts "domain:" t then childless ()
       else if lower t = "facts:" then ()
+      else if lower t = "to be decided:" then ()
       else if starts "about:" t then (
         childless ();
         summary := after "about:" t)
@@ -1043,6 +1093,56 @@ let read ?domain text : (checked, (int * string) list) result =
                  "`goes to: %s` names no activity of this system.%s" target
                  (closest target all)))
     (List.rev !forwards);
+  List.iter
+    (fun (line, target) ->
+      match undecided target with
+      | Some note ->
+          still line
+            (Printf.sprintf "To be decided: which activity is used here%s"
+               (noted note))
+      | None ->
+          let all = List.map (fun a -> a.aname) !activities in
+          if not (List.exists (fun n -> lower n = lower target) all) then
+            problem line
+              (Printf.sprintf "`does: %s` names no activity of this system.%s"
+                 target (closest target all))
+          else if
+            List.exists
+              (fun a ->
+                lower a.aname = lower target
+                && List.exists
+                     (function Does (l, _) -> l = line | _ -> false)
+                     a.body)
+              !activities
+          then
+            problem line
+              (Printf.sprintf
+                 "%s uses itself. Write the steps to repeat under `WHO repeats \
+                  until WORDS:`."
+                 (quoted target)))
+    (List.rev !uses);
+  List.iter
+    (fun (q, line) ->
+      let note = List.assoc q !questions in
+      let places =
+        List.sort_uniq compare
+          (List.filter_map
+             (fun (w, l) -> if w = q then Some l else None)
+             !waits)
+      in
+      opens :=
+        ( line,
+          at line
+            (Printf.sprintf "To be decided: %s%s %s" q (noted note)
+               (match places with
+               | [] -> "Nothing waits on it yet."
+               | [ l ] -> Printf.sprintf "One place waits on it: line %d." l
+               | ls ->
+                   Printf.sprintf "%d places wait on it: lines %s."
+                     (List.length ls)
+                     (String.concat ", " (List.map string_of_int ls)))) )
+        :: !opens)
+    !asked;
   if !name = None && !errors = [] then
     err 1 "A system begins with its name: `system NAME`.";
   if !errors <> [] then Error (List.sort_uniq compare !errors)
@@ -1120,9 +1220,13 @@ let read ?domain text : (checked, (int * string) list) result =
               (Printf.sprintf "To be decided: the goal of %s%s" (quoted a.aname)
                  (noted note))
         | None -> ());
-        if a.steps = [] then open_ "has no steps yet.";
+        if a.steps = [] && a.body = [] then open_ "has no steps yet.";
         (match a.steps with
-        | [ (st : step) ] ->
+        | [ (st : step) ]
+          when not
+                 (List.exists
+                    (fun (_, used) -> lower used = lower a.aname)
+                    !uses) ->
             suggest st.sline
               (Printf.sprintf
                  "%s is a single step. An activity usually delivers something \
@@ -1144,6 +1248,7 @@ let read ?domain text : (checked, (int * string) list) result =
                            (quoted st.towards) (quoted b.bname)))
                     st.whens
               | Repeat (_, _, _, body) | Any_order (_, body) -> told body
+              | Does _ -> ()
               | Choice (_, by, ways) ->
                   List.iter
                     (within [ by ] (fun b ->
@@ -1265,7 +1370,19 @@ let read ?domain text : (checked, (int * string) list) result =
                       in
                       each = [] || List.for_all Fun.id each
                   | Repeat (_, _, _, body) | Any_order (_, body) ->
-                      through already body)
+                      through already body
+                  | Does (_, used) ->
+                      (* What the used activity says it achieves is taken
+                         from it; it is checked where it is written. *)
+                      already
+                      || List.exists
+                           (fun (u : activity) ->
+                             lower u.aname = lower used
+                             && List.exists
+                                  (fun (g : fact) ->
+                                    lower g.said = lower f.said)
+                                  u.achieves)
+                           system.activities)
                 already items
             in
             if not (through false a.body) then
@@ -1677,7 +1794,11 @@ let show_one (s : t) name : (string, string) result =
                 print (pad ^ "  ") body
             | Any_order (_, body) ->
                 Printf.bprintf b "%sin any order, or together:\n" pad;
-                print (pad ^ "  ") body)
+                print (pad ^ "  ") body
+            | Does (_, used) ->
+                Printf.bprintf b
+                  "%sdoes: %s (the whole of that activity, then on from here)\n"
+                  pad used)
           items
       in
       print "  " a.body;

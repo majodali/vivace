@@ -68,14 +68,17 @@ by kind, a system's own `facts:`, a user bound to a thing in
 `concerns:`. Not yet tried on a reader; the next trial should be on
 this.
 
-Still open from the second trial: one thing not decided, said once
-(F32); using another activity and coming back; what a guarantee rests
-on (F31). Open to correction: `concerns:` (D28); the default for
+D31: `to be decided:` and `does:` are built. Reasoning about single
+facts (`holds:`, "Goals not guaranteed") stops where it is and waits
+for the data and logic metamodels; nothing more is built on it.
+Open to correction: `concerns:` (D28); the default for
 `when` blocks and `goes to:` (D27); `gets from`, `sets in`, the words
 for an open place (D25); the notation's word `domain`. From D23:
 whether `due:` should read `must be done by:`.
 
-**Next:** opening up components, where the data model domain begins;
+**Next:** the data model domain (types, collections, what a component
+keeps) and with it opening up components; the logic side of the fact
+notation (rules, "every");
 "for each"; and, first in the next P/Ex iteration, finding F23.
 
 ## 3. Done
@@ -98,3 +101,4 @@ whether `due:` should read `must be done by:`.
 | 2026-12-15 | The second system trial: a library service written with a domain, failures and choices, right at the first attempt; ten faults, seven fixed. Findings F31, F32 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D29: a user holds nothing and a fact carried to a user has reached them; a one-step activity draws a suggestion; guidance in the reference; the hold written as one activity (`examples/systems/library.system`). Findings F33, F34 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D30 built: a step's words are read as a fact when they are one (`[fact]` in `show`); `holds:` by kind; a system's own `facts:`; `concerns: the ROLE (a KIND)`. Library and Stays rewritten without `carries:`. Not done: a trial on a reader; any check of the binding. Debt H10 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-15 | D31 built: a named open question under `to be decided:`, listed once with the lines that wait on it; `does: ACTIVITY`. Reasoning about single facts paused | the branch `claude/dreamy-cerf-apf9g4` |

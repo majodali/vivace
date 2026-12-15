@@ -617,7 +617,8 @@ strength only if the strength is shown.
 *Consequence for Allegro.* Its four strengths of a check's result
 ("decided", "assumed", ...) answer this; the trial is evidence that
 one word, "guaranteed", is not enough.
-*Status.* Open.
+*Status.* Set aside by D31: reasoning about single facts is too thin
+to be worth more work; it waits for the data and logic metamodels.
 
 ### F32. One thing not decided is one thing
 
@@ -632,7 +633,8 @@ named, with what is known of it, and the places that wait on it refer
 to it. Writing `unknown` in place is the placeholder, repeated. A gap
 also has structure the note cannot carry: here, "one of these two".
 *Consequence for Allegro.* None new.
-*Status.* Open; a question for the maintainer.
+*Status.* Built (D31): `to be decided:` names a question once. The
+structure of a gap ("one of these two") is still only a note.
 
 ### F33. A fact said four times is a notation that has not found its place for facts
 

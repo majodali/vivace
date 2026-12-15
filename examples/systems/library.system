@@ -13,6 +13,9 @@ facts:
     about: The library's own record, so that nobody is reminded twice in a day.
     not so: {member} has not been reminded that {copy} is waiting
 
+to be decided:
+  the renewal rule: can a held title be renewed at all? the rule belongs to the domain
+
 users:
   member: wants a title and will wait for it
   borrower: a member who has a copy of that title out
@@ -40,7 +43,7 @@ activity Get a title that is out
   borrower asks catalogue: renew my loan of this copy
     ends: refused, renewed
     when renewed:
-      goes to: unknown (can a held title be renewed at all? the rule belongs to the domain)
+      goes to: the renewal rule
   borrower tells desk staff: I am returning this copy
   desk staff updates loans register: the copy is not lent to the borrower
   desk staff asks catalogue: is this title held

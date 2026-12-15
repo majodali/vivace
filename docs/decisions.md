@@ -576,3 +576,25 @@ facts only if every part between its commas is one.
 
 **Not built.** Any check that uses the binding of a role to a thing.
 A suggestion when a system's own facts outnumber the domain's.
+
+## D31. Open questions by name; using an activity; fact reasoning waits
+
+2026-12-15. "Agreed on `to be decided:` and `does:`."
+
+On `holds:` and "guaranteed": "in general seems far too simplistic to
+be useful. Representing and reasoning about single facts rarely
+delivers value for the kinds of systems modeled. This kind of
+reasoning is usually reserved to datasets and types (e.g. a library
+loan system holds `Collection<BookRecord>`) and more complex predicate
+calculus - so perhaps it should wait until we build out data and
+logic metamodels."
+
+**Built.** `to be decided:` at the top of a system names open
+questions; a name stands wherever `unknown` may, and `check` lists the
+question once with the lines that wait on it. `does: ACTIVITY` among
+the steps uses another activity and goes on.
+
+**Paused.** Nothing more is built on `holds:` and the goal check. What
+exists stays and is marked provisional. A `does:` counts what the used
+activity says it achieves, so that the existing check gives no false
+flag; that is all.

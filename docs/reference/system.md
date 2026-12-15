@@ -112,6 +112,33 @@ description, what a step carries.
 say that a decision has not been made, where leaving the place out
 would say nothing and filling it would say too much.
 
+**One open question, said once.** Where several places wait on the
+same decision, name it at the top and use the name in each place:
+
+```
+to be decided:
+  the keeper: the catalogue or the desk staff; whoever sets a copy aside
+
+  desk staff tells the keeper: set this copy aside
+  the keeper tells member: your copy is ready
+```
+
+`check` lists it once, with the lines that wait on it. The name may be
+used wherever `unknown` may.
+
+## Using another activity
+
+```
+  member tells desk staff: I would like this book
+  does: Check a member
+  desk staff sets in loans register: the copy is lent to the member
+```
+
+`does: ACTIVITY`, on a line of its own among the steps, means the
+whole of that activity happens here and this one then goes on.
+(`goes to: ACTIVITY` hands over and does not come back.) An activity
+used this way may be short.
+
 ## Choices, repeats and steps in any order
 
 ```
