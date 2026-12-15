@@ -106,8 +106,37 @@ description, what a step carries.
 say that a decision has not been made, where leaving the place out
 would say nothing and filling it would say too much.
 
-Not yet in the notation: how a step can end, branches, steps that
-need no order, and what is inside a component.
+## Choices, repeats and steps in any order
+
+```
+  traveller repeats until a place suits:
+    traveller asks site: which places are free on my dates
+  traveller chooses:
+    pay now:
+      traveller tells site: I will pay now, with this card
+      site calls card service: take the payment
+    pay on arrival:
+      traveller tells site: I will pay when I arrive
+  in any order:
+    site sets in ledger: the place is reserved
+    site tells host: a stay was reserved
+```
+
+| Line | Meaning |
+|---|---|
+| `WHO chooses:` | One participant picks one of the ways beneath. Each way is a name ending in a colon, with its steps under it |
+| `WHO repeats until WORDS:` | The steps beneath happen again and again; the named participant decides when it is over |
+| `in any order:` | The steps beneath may happen in any order, or together |
+
+After any of these the activity goes on with the next line. They may
+sit inside one another.
+
+Only the one who chooses knows the way chosen. If another participant
+begins a step inside a way, something earlier in that way should have
+reached it; `check` suggests so when nothing has.
+
+Not yet in the notation: how a step can end and what happens then,
+and what is inside a component.
 
 ## Unfinished is allowed
 

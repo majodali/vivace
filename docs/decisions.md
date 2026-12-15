@@ -441,3 +441,25 @@ a sender through to a receiver; it need not be modelled so.
 `WHO sets in WHOM:` (the ruling gave the verbs, not the prepositions);
 `unknown`, `to be decided`, `to-be-decided` or `tbd`, with the note in
 brackets or after a colon.
+
+## D26. Choice, repeat and any order; the domain model third; terms
+
+2026-12-15. On [domains/system.md §8](domains/system.md#8-increment-2-the-notation-proposed).
+
+1. E2: `WHO chooses:` with named ways, `WHO repeats until WORDS:`,
+   `in any order:`. Built.
+2. E3: the domain model comes third, ahead of opening up components.
+3. E1 (what follows an ending) is not ruled: the maintainer asked for
+   more detail and examples.
+4. E4 (a name) is answered by definitions, recorded in
+   [terms.md](terms.md). In short: a *domain* is things and concepts
+   in the world; what the project called a domain is a *metamodel*;
+   what defines metamodels is the *modeling system* (formally a
+   metametamodel), by default a typed graph of node types, edge types
+   with named roles, and attribute types; the *data model domain* is
+   narrower, for the types and data structures applications use, and
+   is what a system's data components are defined in.
+
+The maintainer: "2. & 3. I agree with your recommendations." The
+definitions are quoted in terms.md. The maintainer added: "I wanted
+these prototypes to stay on the concrete side of things."

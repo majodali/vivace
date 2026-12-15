@@ -15,12 +15,20 @@ external systems:
 activity Reserve a stay
   started by: traveller
   goal: the traveller holds a paid reservation for the nights they asked for
-  traveller asks site: which places are free on my dates
-  site asks ledger: which places are free on these dates
+  traveller repeats until a place suits:
+    traveller asks site: which places are free on my dates
+    site gets from ledger: the places free on these dates
   traveller tells site: the place I want
-  site asks card service: take the payment
-  site tells ledger: the place is reserved for these nights
-  site tells host: a stay was reserved
+  traveller chooses:
+    pay now:
+      traveller tells site: I will pay now, with this card
+      site calls card service: take the payment
+    pay on arrival:
+      traveller tells site: I will pay when I arrive
+      site tells host: the traveller will pay on arrival
+  in any order:
+    site sets in ledger: the place is reserved for these nights
+    site tells host: a stay was reserved
   site tells traveller: the reservation is confirmed
 
 activity List a place

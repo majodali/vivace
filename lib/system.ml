@@ -14,13 +14,32 @@ type step = {
   content : string;  (** empty while it is not said *)
 }
 
+(** What an activity is made of: steps, and the blocks that order them. *)
+type item =
+  | Step of step
+  | Choice of int * string * (string * item list) list
+      (** who chooses, and each named branch *)
+  | Repeat of int * string * string * item list
+      (** who decides when it is over, and until what *)
+  | Any_order of int * item list
+
+let rec flat items =
+  List.concat_map
+    (function
+      | Step s -> [ s ]
+      | Choice (_, _, branches) ->
+          List.concat_map (fun (_, b) -> flat b) branches
+      | Repeat (_, _, _, body) | Any_order (_, body) -> flat body)
+    items
+
 type activity = {
   aname : string;
   aline : int;
   note : string;
   starter : string option;
   goal : string;  (** in words; empty while it is not said *)
-  steps : step list;
+  body : item list;
+  steps : step list;  (** every step of the body, in the order written *)
 }
 
 type t = {
@@ -303,8 +322,10 @@ let read text : (checked, (int * string) list) result =
                 (quoted w) use use step_forms
           | None ->
               Printf.sprintf
-                "I can't read %s as a step. A step is %s; the other lines of \
-                 an activity are `started by:`, `goal:` and `about:`."
+                "I can't read %s as a step. A step is %s. Steps may sit under \
+                 `WHO chooses:` (in named branches), `WHO repeats until \
+                 WORDS:` or `in any order:`; the other lines of an activity \
+                 are `started by:`, `goal:` and `about:`."
                 (quoted c.text) step_forms);
         None
     | all ->
@@ -330,6 +351,76 @@ let read text : (checked, (int * string) list) result =
             content;
           }
   in
+  (* A step, or a block of them. *)
+  let rec item (c : Source.node) : item option =
+    let t = c.text in
+    let n = String.length t in
+    let body_of (c : Source.node) what =
+      let items = List.filter_map item c.children in
+      if c.children = [] then
+        still c.line (Printf.sprintf "%s has no steps yet." what);
+      items
+    in
+    let headed = n > 0 && t.[n - 1] = ':' in
+    let head = if headed then String.trim (String.sub t 0 (n - 1)) else t in
+    let plain = not (String.contains head ':') in
+    let ends_with w =
+      let l = lower head and k = String.length w in
+      String.length l > k && String.sub l (String.length l - k) k = w
+    in
+    if plain && lower head = "in any order" then
+      Some (Any_order (c.line, body_of c "The block `in any order:`"))
+    else if plain && ends_with " chooses" then (
+      let name = String.trim (String.sub head 0 (String.length head - 8)) in
+      let by =
+        Option.value ~default:name (who c.line "who makes the choice" name)
+      in
+      let branches =
+        List.filter_map
+          (fun (b : Source.node) ->
+            let m = String.length b.text in
+            if b.text.[m - 1] <> ':' then (
+              err b.line
+                (Printf.sprintf
+                   "Under `%s chooses:` each way is a name ending in a colon, \
+                    with its steps beneath: `pay now:`."
+                   name);
+              None)
+            else
+              let bname = String.trim (String.sub b.text 0 (m - 1)) in
+              Some
+                ( bname,
+                  body_of b
+                    (Printf.sprintf "The way %s of the choice by %s"
+                       (quoted bname) (quoted by)) ))
+          c.children
+      in
+      if List.length branches < 2 && !errors = [] then
+        still c.line
+          (Printf.sprintf
+             "The choice by %s has %s. A choice is between at least two ways."
+             (quoted by)
+             (count (List.length branches) "way" "ways"));
+      Some (Choice (c.line, by, branches)))
+    else
+      match places "repeats until" (" " ^ head) with
+      | i :: _ when plain && headed ->
+          let name = String.trim (String.sub head 0 i) in
+          let until =
+            after "" (String.sub head (i + 14) (String.length head - i - 14))
+          in
+          let by =
+            Option.value ~default:name
+              (who c.line "who decides when the repeat is over" name)
+          in
+          Some
+            (Repeat
+               ( c.line,
+                 by,
+                 until,
+                 body_of c (Printf.sprintf "The repeat by %s" (quoted by)) ))
+      | _ -> Option.map (fun s -> Step s) (step c)
+  in
   let activities = ref [] in
   let activity (n : Source.node) aname =
     if List.exists (fun (_, a, _, _, _, _) -> lower a = lower aname) !pending
@@ -337,7 +428,7 @@ let read text : (checked, (int * string) list) result =
       problem n.line
         (Printf.sprintf "There are two activities named %s." (quoted aname));
     let note = ref "" and starter = ref None and goal = ref "" in
-    let steps = ref [] in
+    let body = ref [] in
     List.iter
       (fun (c : Source.node) ->
         if starts "started by:" c.text then
@@ -349,9 +440,9 @@ let read text : (checked, (int * string) list) result =
                make two activities."
           else goal := after "goal:" c.text
         else if starts "about:" c.text then note := after "about:" c.text
-        else match step c with Some s -> steps := !steps @ [ s ] | None -> ())
+        else match item c with Some s -> body := !body @ [ s ] | None -> ())
       n.children;
-    pending := !pending @ [ (n, aname, !note, !starter, !goal, !steps) ]
+    pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
      activities are read once every top line has been seen. *)
@@ -407,7 +498,18 @@ let read text : (checked, (int * string) list) result =
             who line (Printf.sprintf "who starts %s" (quoted aname)) s
       in
       activities :=
-        !activities @ [ { aname; aline = n.line; note; starter; goal; steps } ])
+        !activities
+        @ [
+            {
+              aname;
+              aline = n.line;
+              note;
+              starter;
+              goal;
+              body = steps;
+              steps = flat steps;
+            };
+          ])
     !pending;
   if !name = None && !errors = [] then
     err 1 "A system begins with its name: `system NAME`.";
@@ -485,6 +587,38 @@ let read text : (checked, (int * string) list) result =
                  (noted note))
         | None -> ());
         if a.steps = [] then open_ "has no steps yet.";
+        (* Someone who acts in one way of a choice without having been told
+           which way was taken. *)
+        let rec told items =
+          List.iter
+            (function
+              | Step _ -> ()
+              | Repeat (_, _, _, body) | Any_order (_, body) -> told body
+              | Choice (line, by, branches) ->
+                  List.iter
+                    (fun (bname, body) ->
+                      told body;
+                      let seen = ref [ by ] in
+                      List.iter
+                        (fun (st : step) ->
+                          if
+                            (not (List.mem st.from !seen))
+                            && not (is_open_place st.from)
+                          then
+                            suggest st.sline
+                              (Printf.sprintf
+                                 "In %s, %s acts in the way %s of a choice \
+                                  made by %s, and no step before it there \
+                                  tells %s which way was chosen."
+                                 (quoted a.aname) (quoted st.from)
+                                 (quoted bname) (quoted by) (quoted st.from));
+                          seen := st.from :: st.towards :: !seen)
+                        (flat body))
+                    branches;
+                  ignore line)
+            items
+        in
+        told a.body;
         List.iter
           (fun s ->
             match gap s.content with
@@ -736,13 +870,33 @@ let show_one (s : t) name : (string, string) result =
       Printf.bprintf b "  goal: %s\n"
         (if a.goal = "" then "(not said)" else a.goal);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
-      List.iteri
-        (fun i st ->
-          Printf.bprintf b "  %d. %s %s %s%s\n" (i + 1) st.from
-            (verb_word st.verb) st.towards
-            (if st.content = "" then " (what is not said)"
-             else ": " ^ st.content))
-        a.steps;
+      let i = ref 0 in
+      let rec print pad items =
+        List.iter
+          (function
+            | Step st ->
+                incr i;
+                Printf.bprintf b "%s%d. %s %s %s%s\n" pad !i st.from
+                  (verb_word st.verb) st.towards
+                  (if st.content = "" then " (what is not said)"
+                   else ": " ^ st.content)
+            | Choice (_, by, branches) ->
+                Printf.bprintf b "%s%s chooses one of:\n" pad by;
+                List.iter
+                  (fun (name, body) ->
+                    Printf.bprintf b "%s  %s:\n" pad name;
+                    print (pad ^ "    ") body)
+                  branches
+            | Repeat (_, by, until, body) ->
+                Printf.bprintf b "%srepeated until %s, as %s decides:\n" pad
+                  until by;
+                print (pad ^ "  ") body
+            | Any_order (_, body) ->
+                Printf.bprintf b "%sin any order, or together:\n" pad;
+                print (pad ^ "  ") body)
+          items
+      in
+      print "  " a.body;
       Ok (Buffer.contents b)
   | None, None ->
       let all =

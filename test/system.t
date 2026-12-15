@@ -129,7 +129,7 @@ What cannot be read is said, with what was expected.
     line 3: Participants are listed under `users:`, `components:` or `external systems:`.
     line 4: I can't read "colour: blue" here. The top lines of a system are `system NAME`, `about:`, `users:`, `components:`, `external systems:` and `activity NAME`.
     line 6: A step is not written with "sends". Here, probably `tells`: `WHO tells WHOM: WHAT`. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`.
-    line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`; the other lines of an activity are `started by:`, `goal:` and `about:`.
+    line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`. Steps may sit under `WHO chooses:` (in named branches), `WHO repeats until WORDS:` or `in any order:`; the other lines of an activity are `started by:`, `goal:` and `about:`.
     line 9: Nothing belongs under a step yet: how it ends and what is inside it come later.
   [2]
 
@@ -153,12 +153,12 @@ The whole system, one participant, one activity.
   Who exchanges with whom
     traveller asks site; tells site
     host tells site
-    site asks ledger, card service; tells ledger, host, traveller
+    site tells host, traveller, ledger; calls card service; gets from ledger; sets in ledger
     ledger begins no step
     card service begins no step
   
   Activities
-    Reserve a stay: started by traveller, 7 steps
+    Reserve a stay: started by traveller, 10 steps
         goal: the traveller holds a paid reservation for the nights they asked for
     List a place: started by host, 2 steps
         goal: the host's place can be found on the nights it is free
@@ -170,22 +170,29 @@ The whole system, one participant, one activity.
   
   Is told
     - by traveller: the place I want  [Reserve a stay, step 3]
+    - by traveller: I will pay now, with this card  [Reserve a stay, step 4]
+    - by traveller: I will pay when I arrive  [Reserve a stay, step 6]
     - by host: the place, its price and the nights it is free  [List a place, step 1]
   
-  Asks
-    - ledger: which places are free on these dates  [Reserve a stay, step 2]
-    - card service: take the payment  [Reserve a stay, step 4]
-  
   Tells
-    - ledger: the place is reserved for these nights  [Reserve a stay, step 5]
-    - host: a stay was reserved  [Reserve a stay, step 6]
-    - traveller: the reservation is confirmed  [Reserve a stay, step 7]
+    - host: the traveller will pay on arrival  [Reserve a stay, step 7]
+    - host: a stay was reserved  [Reserve a stay, step 9]
+    - traveller: the reservation is confirmed  [Reserve a stay, step 10]
     - ledger: the place and its free nights  [List a place, step 2]
+  
+  Calls
+    - card service: take the payment  [Reserve a stay, step 5]
+  
+  Gets
+    - ledger: the places free on these dates  [Reserve a stay, step 2]
+  
+  Sets
+    - ledger: the place is reserved for these nights  [Reserve a stay, step 8]
   $ vivace show ../examples/systems/stays.system "the card service"
   card service (an external system of Stays): takes card payments
   
-  Is asked
-    - by site: take the payment  [Reserve a stay, step 4]
+  Is called
+    - by site: take the payment  [Reserve a stay, step 5]
   
   In this model it begins no step.
   $ vivace show ../examples/systems/stays.system "Reserve a stay"
@@ -194,13 +201,21 @@ The whole system, one participant, one activity.
     goal: the traveller holds a paid reservation for the nights they asked for
   
   Steps, in order
-    1. traveller asks site: which places are free on my dates
-    2. site asks ledger: which places are free on these dates
+    repeated until a place suits, as traveller decides:
+      1. traveller asks site: which places are free on my dates
+      2. site gets from ledger: the places free on these dates
     3. traveller tells site: the place I want
-    4. site asks card service: take the payment
-    5. site tells ledger: the place is reserved for these nights
-    6. site tells host: a stay was reserved
-    7. site tells traveller: the reservation is confirmed
+    traveller chooses one of:
+      pay now:
+        4. traveller tells site: I will pay now, with this card
+        5. site calls card service: take the payment
+      pay on arrival:
+        6. traveller tells site: I will pay when I arrive
+        7. site tells host: the traveller will pay on arrival
+    in any order, or together:
+      8. site sets in ledger: the place is reserved for these nights
+      9. site tells host: a stay was reserved
+    10. site tells traveller: the reservation is confirmed
   $ vivace show ../examples/systems/vivace.system registry
   registry (a component of Vivace): tells what kind of document a file holds and finds the domain a plan names
   
@@ -379,6 +394,79 @@ left `unknown` or `to be decided`, with a note (D25).
   
   Steps, in order
     1. member asks catalogue: to be decided (by title, or by shelf mark)
+
+A choice is made by someone, a repeat is ended by someone, and steps
+may need no order (D26). Someone who acts in one way of a choice
+without being told of it is pointed out.
+
+  $ cat > blocks.system <<END
+  > system Lending
+  > about: Members borrow and return books.
+  > users:
+  >   member: someone with a card
+  >   librarian: staffs the desk
+  > components:
+  >   catalogue: what the library holds
+  >   shelf robot: fetches books from the stack
+  > activity Borrow a book
+  >   started by: member
+  >   goal: the member has the book
+  >   member repeats until a book is found:
+  >     member asks catalogue: is this book in
+  >   member chooses:
+  >     at the desk:
+  >       member asks librarian: lend me this book
+  >       librarian updates catalogue: the book is out
+  >     from the stack:
+  >       shelf robot tells member: your book is at hatch 3
+  >     by post:
+  >   in any order:
+  >     catalogue tells member: a receipt
+  >     catalogue tells librarian: the day's count
+  >   librarian chooses:
+  >     only way:
+  >       librarian tells member: goodbye
+  >   member chooses:
+  >     nothing here
+  > END
+  $ vivace check blocks.system
+  The system could not be read (1 error).
+  
+    line 28: Under `member chooses:` each way is a name ending in a colon, with its steps beneath: `pay now:`.
+  [2]
+  $ grep -v "nothing here" blocks.system | sed '$d' > blocks2.system
+  $ vivace check blocks2.system
+  Lending (a system): 2 users, 2 components, 0 external systems, 1 activity
+  
+  Still open (2)
+    - The way "by post" of the choice by "member" has no steps yet. [line 20]
+    - The choice by "librarian" has 1 way. A choice is between at least two ways. [line 24]
+  
+  Suggestions (1)
+    - In "Borrow a book", "shelf robot" acts in the way "from the stack" of a choice made by "member", and no step before it there tells "shelf robot" which way was chosen. [line 19]
+  
+  Sound so far: 2 things are still open.
+  $ vivace show blocks2.system "Borrow a book"
+  Borrow a book (an activity of Lending)
+    started by: member
+    goal: the member has the book
+  
+  Steps, in order
+    repeated until a book is found, as member decides:
+      1. member asks catalogue: is this book in
+    member chooses one of:
+      at the desk:
+        2. member asks librarian: lend me this book
+        3. librarian updates catalogue: the book is out
+      from the stack:
+        4. shelf robot tells member: your book is at hatch 3
+      by post:
+    in any order, or together:
+      5. catalogue tells member: a receipt
+      6. catalogue tells librarian: the day's count
+    librarian chooses one of:
+      only way:
+        7. librarian tells member: goodbye
 
 The other commands say what a system can be asked.
 
