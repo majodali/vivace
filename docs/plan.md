@@ -76,7 +76,14 @@ Open to correction: `concerns:` (D28); the default for
 for an open place (D25); the notation's word `domain`. From D23:
 whether `due:` should read `must be done by:`.
 
-**Next:** the data model domain (types, collections, what a component
+**Backlog for the system model**, from the maintainer's notes of
+2026-12-15 ([domains/system.md §10](domains/system.md#10-direction-for-discussion-2026-12-15)):
+activities as an imperative language; capabilities on components;
+inner components and private activities; undecomposed components as
+functions and state, with a library of repositories; modules; other
+words for elements (organization unit, subsystem).
+
+**Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
 notation (rules, "every");
 "for each"; and, first in the next P/Ex iteration, finding F23.

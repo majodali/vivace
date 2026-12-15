@@ -467,3 +467,108 @@ held kind is broader than the facts a component truly keeps. Nothing
 yet uses the binding of a role to a thing beyond naming it. Appending
 text to a domain's document is host code standing in for a model that
 extends another (debt H10).
+
+## 10. Direction, for discussion (2026-12-15)
+
+Notes from the maintainer, recorded as given; none is ruled or built.
+The response to each is the working position, open to correction.
+
+### 10.1 Activities as an imperative language
+
+*Note.* "Activities look something like an imperative programming
+language, and we should consider using that metaphor, since it's a
+comfortable space for most users and LLMs." It could include
+expressions to construct content, variables scoped to a part of the
+activity, calling other activities as functions (like `does:`, with a
+result), matching calls and assignments by type, and branches, loops
+and exception handling that look more like the programming
+constructs. "Exchanges within activities are almost always
+asynchronous, and we model users as if they are components. We should
+either follow this approach closely, or if there is a better approach
+explicitly clarify how the activity model differs."
+
+*Position.* Follow it for control and data, and say plainly where an
+activity is not a program:
+
+1. **There is no single actor.** A program is one component's view;
+   an activity between participants is the view from above, and every
+   step names both ends. An activity that implements a capability of
+   one component is the other case, and reads as a method of it.
+2. **A value is known to whoever received it.** A variable is scoped
+   by block and also by who holds it; using a value a participant was
+   never given is the fault to check (the present check of who knows
+   which way was taken is one case of it).
+3. **Someone decides.** A branch or a loop's end is decided by a
+   named participant, on what it knows.
+4. **Sending does not wait.** `tells` goes on at once; `asks` waits
+   for an answer; steps may be in any order; a wait may last days.
+5. **A failure is an ending, not a thrown exception.** There is no
+   call stack across participants; a handler is beside the step that
+   can fail. It can look like try and catch.
+
+It needs types and expressions, so it follows the data model.
+
+### 10.2 Composition and capabilities
+
+*Note.* Components are composed of inner components, with private
+activities that implement the capabilities the outer component
+exposes. Components declare capabilities: interfaces and declared
+behaviours, such as what state is held. Activities can then be
+checked more easily, and a component with the same capabilities can
+be substituted.
+
+*Position.* Agreed, and this is what takes the place of `holds:` and
+the goal check (D31). A step would name an operation of the receiver
+and be checked against it: that it exists, what it is given, what it
+returns, how it can end. The six verbs may then follow from the kind
+of operation and not be chosen at each step.
+
+### 10.3 Components that are not decomposed
+
+*Note.* They still declare capabilities, and implement them directly
+as functions and persistent state, imported from a module or written
+in the component's body in a separate DSL or model. With a library of
+simple repository components, a component can be fully implemented by
+activities as method definitions and repositories for state.
+Activities can model synchronous exchanges, so purely synchronous
+methods can be modelled.
+
+*Position.* Agreed; it refines D25 (stateful and function
+components). The repository library is the first thing the data
+model domain should deliver to the system model.
+
+### 10.4 Modules
+
+*Note.* Models can be broken into modules, to simplify, encapsulate
+or provide reusable libraries.
+
+*Position.* A domain document beside a system is already one module
+found by name (D20). Needed: importing by name, what a module shows
+and hides, and the configured resolvers of D20.
+
+### 10.5 Other words for the same element
+
+*Note.* Components can be composed of users and teams, so
+`organization` or `organization unit` may describe those more
+accurately. Components in large systems can be whole, independently
+operated subsystems with their own stores, clients, services and
+development and deployment cycles, for which `system` or `subsystem`
+may serve. "There is value in have alternative terms for many
+elements of the system, if it helps comprehension."
+
+*Position.* One element, several words: `users:`, `components:` and
+`external systems:` are already this. A word with no difference in
+meaning invites a reader to invent one, so each word should either
+carry a small rule that is checked (an organization unit contains
+people and units; a subsystem has a boundary of its own) or be said
+to be a word only.
+
+### 10.6 Order
+
+1. The data model domain: types, collections, repositories.
+2. Capabilities on components; steps checked against them.
+3. The activity notation revised towards programming forms.
+4. Inner components and private activities.
+5. Modules.
+6. Other words for elements (small; can come at any point).
+

@@ -598,3 +598,14 @@ the steps uses another activity and goes on.
 exists stays and is marked provisional. A `does:` counts what the used
 activity says it achieves, so that the existing check gives no false
 flag; that is all.
+
+## D32. The data model domain comes next
+
+2026-12-15. "I agree that the data model domain should come next."
+
+With it, six notes on where the system model goes (activities as an
+imperative language, capabilities, composition, modules, other words
+for elements): "No need to implement these today, we should discuss
+them and put them in the backlog." They are recorded in
+[domains/system.md §10](domains/system.md#10-direction-for-discussion-2026-12-15)
+and are not rulings.
