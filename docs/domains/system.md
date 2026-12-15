@@ -1,0 +1,233 @@
+# The software system model
+
+> **Status: proposed 2026-12-14, for the maintainer's ruling.** Nothing
+> here is built. §7 holds the questions. Allegro's
+> `next/models/specs/software-system.md` was read as input and is not
+> followed where this differs (D3, D5).
+
+## 1. Vision
+
+A system model says who and what takes part in a system, what they do
+together and why, and how far that has been worked out. It is meant to
+grow into a model one would use to design a real service: begun as a
+few lines of prose, made precise where precision is known, checked at
+every step, and tied to the plans that build it.
+
+Five commitments shape it.
+
+1. **It can be begun in words.** A system with two names and a
+   sentence each is a valid model. Nothing has to be formal before
+   something else can be said.
+2. **What is not worked out is listed, not guessed.** A part with no
+   description, an activity with no goal, an exchange whose content is
+   not said: each is open, the model is still valid, and one report
+   lists all of them (the charter's "not knowing is a state").
+3. **Detail is added in place.** A part is opened up into inner parts;
+   an exchange is spelled out as an activity; a goal in words gains a
+   statement in a domain's facts. What was said before stays said, and
+   the tool checks the two levels agree.
+4. **A goal belongs to someone, and the model says what it rests on.**
+   For each goal: guaranteed by what the model states, not guaranteed
+   and why, or not yet decidable and what would decide it. A goal that
+   is not guaranteed is flagged; the model stays valid.
+5. **It uses the other models and does not copy them.** What exchanges
+   carry and what goals claim are facts of a data model document
+   ([data.md](data.md)). What builds the system is a plan
+   ([pex.md](pex.md)) whose outcomes are this model's elements.
+
+What this domain tests that the first two did not: a second
+meta-model beside P/Ex, so what two models share can be seen and
+drawn out (D7); refinement, where one model is two levels of itself;
+and the first mapping between independent models.
+
+## 2. Use cases
+
+| # | Who | Wants |
+|---|---|---|
+| 1 | Someone with an idea for a service | To write down who uses it, what it is made of and what happens, in minutes, and have it checked |
+| 2 | Someone joining the work | To ask of any participant: what is asked of it, what does it ask of others, in which activities |
+| 3 | A designer | To open up one part or one exchange without rewriting the rest, and be told where the levels disagree |
+| 4 | A designer | To know which goals the design guarantees, and for each that falls short, which element must check something |
+| 5 | Someone planning the build | A list of what no plan delivers yet, and a plan's outcomes tied to the elements they deliver |
+| 6 | An agent or person asked to help | A list of what is open, and a check on whatever they propose |
+
+## 3. The elements
+
+**Participant.** Whoever or whatever takes part. Three kinds: a
+**user** (a role a person or agent acts in), a **part** (something the
+system is made of), an **outside system** (something it uses and does
+not own). Each has a name and a description.
+
+**Exchange.** One participant asks or tells another something. It has
+a direction and a content. It may name the ways it can end.
+
+**Activity.** Exchanges toward a goal, started by one participant.
+Its steps are exchanges, choices made by a named participant, and
+repeats.
+
+**Goal.** What the participant who starts an activity wants to be
+true at its end. First in words; later also as facts of a domain.
+
+**Inside.** A part opened up: its inner parts, and the activities
+between them. An exchange spelled out: the activity that carries it
+out.
+
+**Open.** Anything left unsaid that a later step will need.
+
+**Check.** What a part verifies before it acts or answers. Goals rest
+on these.
+
+Later, and not designed here: properties such as how long an exchange
+may take; a part realised by code; versions of a system.
+
+## 4. A sketch of the notation
+
+For orientation, and subject to §7. Lines marked with a number arrive
+in that increment (§5).
+
+```
+system Stays
+about: Travellers find and reserve places to stay.
+domain: stays                                              (4)
+
+users:
+  traveller: someone planning a trip
+  host: someone offering a place
+
+parts:
+  site: where travellers search and reserve
+  ledger: keeps what is reserved
+
+outside:
+  card service: takes card payments
+
+activity Reserve a stay
+  started by: traveller
+  goal: the traveller holds a paid reservation
+  goal: {stay} is reserved and {stay} is paid for          (4)
+  traveller asks site: which places are free on my dates
+  traveller tells site: the place I want
+  site asks card service: take the payment
+    ends: paid, declined, no answer                        (2)
+  when declined:                                           (2)
+    site tells traveller: the payment failed
+  site tells ledger: the stay is reserved
+  site tells host: a stay was reserved
+
+inside site                                                (3)
+  parts:
+    search: finds free places
+    checkout: takes a reservation through payment
+
+inside Reserve a stay: site asks card service              (3)
+  checkout asks card service: reserve the amount
+  checkout asks card service: take the amount
+```
+
+What it reads like matters more than what is cheap to parse (D4). The
+form of a step is question S1.
+
+## 5. Increments
+
+They may be interleaved with other domains' (D8).
+
+| # | Delivers | Why then |
+|---|---|---|
+| 1 | The top level: users, parts, outside systems; activities as steps, each with who starts it and a goal in words. Checked; what is open listed; a view of each participant | Use cases 1, 2 and 6. The smallest thing worth writing |
+| 2 | How exchanges end, choices and who makes them, repeats, steps that need no order. A participant that cannot tell which branch was taken is reported | Real activities fail and branch; needed before goals mean anything |
+| 3 | Opening up a part and spelling out an exchange, with the two levels checked against each other | Use case 3; the charter's refinement |
+| 4 | Content and goals in a domain's facts; checks on parts; each goal guaranteed, not guaranteed or not decidable, with why | Use case 4; the first use of the data model by a model other than P/Ex |
+| 5 | Plans deliver a system: a plan's outcomes name elements; what no plan delivers is listed | Use case 5; the mapping the charter asks for. May be taken earlier, after 1 |
+| 6 | Versions, properties that add up along an activity, a part realised by code | When the earlier ones show what they need |
+
+## 6. Iteration 1, proposed
+
+**Outcomes, each with how it is validated.**
+
+1. *A system document is read and checked.* `vivace check
+   stays.system` names every problem with its line: a step between
+   names that are not participants (with the closest name), two
+   participants of one name, an activity started by nobody.
+   Validated by a pinned test of one right document and each kind of
+   wrong one.
+2. *A model is valid from its first lines.* A document with a name and
+   one user checks clean, and `check` lists under "Still open" what a
+   fuller model would say: descriptions missing, an activity without a
+   goal, a participant that takes part in nothing. Validated by a
+   pinned test that grows one document in four steps.
+3. *Each participant can be asked about.* `vivace show stays.system`
+   gives the participants and who exchanges with whom; `vivace show
+   stays.system site` gives what is asked of the site and what it asks
+   of others, by activity. That second list is the part's interface,
+   derived and never written. Validated by pinned output on both
+   examples.
+4. *Two examples.* Per question S4.
+5. *A trial.* A fresh agent, given the reference and a page of prose
+   about a system, writes its model; a second is given a model it has
+   not seen and three questions to answer from the views alone.
+   Measured: runs to a clean check, answers right, and every place the
+   notation or a message misled.
+
+**Not in iteration 1.** How an exchange ends, branches, order other
+than as written, anything inside a part, content beyond words, goals
+checked.
+
+**What it is expected to show.** How much of reading, naming, "closest
+name" and "still open" is the same code as P/Ex and the data model
+use. That shared layer is the candidate for the first piece of
+Vivace's own meta-modelling.
+
+## 7. Questions for the maintainer
+
+**S1. How a step is written.**
+
+- *A. A sentence with one of two verbs (recommended).* `traveller asks
+  site: which places are free`, `site tells host: a stay was
+  reserved`. `asks` expects an answer, `tells` does not; the direction
+  is the word order. Cost: two fixed words where authors may reach
+  for "sends", "notifies", "calls"; the tool must say so helpfully.
+- *B. An arrow.* `traveller -> site: which places are free`. Compact
+  and familiar from sequence diagrams. Cost: not a sentence, and
+  whether an answer is expected has to be said some other way.
+- *C. Any sentence naming two participants.* `site notifies the host
+  that a stay was reserved`. Reads best. Cost: the tool guesses
+  direction and content from word order, and a participant mentioned
+  in the content is taken for a party. Better revisited with the
+  sentence model (D19).
+
+**S2. The words for participants.**
+
+- *A. `users:`, `parts:`, `outside:` (recommended).* Short and plain.
+  "User" covers a person or an agent in a role. Cost: "part" is vague
+  beside "component" or "service".
+- *B. `users:`, `components:`, `external systems:`.* The usual
+  engineering words. Cost: heavier, and "component" suggests more
+  structure than a first sketch has.
+
+**S3. The order of steps.**
+
+- *A. As written, until increment 2 (recommended).* Steps happen in
+  the order of the lines. Increment 2 adds a way to say that some need
+  no order. Cost: early models state more order than they mean.
+- *B. Derived from the start.* A step follows another only when it
+  uses what the other produced, as Allegro's draft has it. Truer.
+  Cost: needs content precise enough to derive from, which a first
+  sketch does not have.
+
+**S4. The examples.**
+
+- *A. A small service, Stays, and Vivace itself (recommended).* Stays
+  shares its subject with the Trip domain and is easy to judge.
+  Vivace's own tool, described as users, parts and activities, is a
+  system we know in detail, and gives the "plans deliver a system"
+  mapping a real plan to meet (this project's). Cost: describing the
+  tool takes care to keep honest as the tool changes.
+- *B. Stays and a second invented service.* Cheaper. Cost: nothing
+  real to hold the model against.
+
+**S5. When the mapping to plans is taken.** Recommended: straight
+after iteration 1, ahead of increments 2 to 4, with a deliberately
+small scope (an outcome names an element; undelivered elements are
+listed). It is the charter's first test of two independent models
+meeting, and it needs only names from the system model. The
+alternative is to deepen the system model first.
