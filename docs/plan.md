@@ -109,6 +109,11 @@ and built: one expression language for the plain form, bodies
 checked with nothing run, numbered keys, adding to a list held
 inside, plain values in slots
 ([domains/data.md §15](domains/data.md#15-increment-5-as-built)).
+Tried in the fifth system trial.
+
+**Waiting on the maintainer:** the proposals after the trial of
+increment 5, in
+[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
@@ -147,3 +152,5 @@ notation (rules, "every");
 | 2026-12-16 | D44 built: `makes true:` beneath an operation; a step naming the operation carries those facts; a component holds what its operations make true and every fact about the kinds it keeps | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | Data model increment 4 (D45, D46): the engine (`Data.add`, `change`, `remove`) apart from the reader; `gives: the NAME` beneath a step; operation bodies in a plain form (`WAY when:`, `does:`); `scenario NAME` run by `check` against an example set, shown step by step (`lib/run.ml`) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | The fourth system trial (`usability/system-4`): bodies and two scenarios written and passing; after it, values that cannot be worked out are refused, goals and `makes true:` may speak of a step's answer, a broken run is one problem (F45 to F48) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | Data model increment 5 (D47): one expression language for the plain form (`lib/expr.ml`), read once, checked with nothing run, worked out on the engine; `numbered from` on a field; `add RECORD to {SLOT}.FIELD`; plain values in slots, given by a step or a scenario; the repair shop as a second example with scenarios | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | The fifth system trial (`usability/system-5`): a clinic's operations, activity and two scenarios, clean at the fifth check; five of six planted mistakes found with nothing run. After it: the longer of two fitting sentences is taken, a plain value may be `missing`, a list held inside is counted and shown, nothing is run while a body has a problem (F49 to F52) | the branch `claude/dreamy-cerf-apf9g4` |

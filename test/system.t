@@ -1564,7 +1564,7 @@ What cannot be so, in a body, a step's answer or a scenario.
     - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 45]
   
   Not sound: 18 problems to fix.
-  Scenarios: 4 run, 0 as expected.
+  Scenarios: 4, not run while a condition or a body has a problem.
   [1]
 
 One language for conditions and values (D47). What is wrong in a body
@@ -1696,3 +1696,40 @@ numbered by the model, and a list held inside a record added to.
   $ rm ../examples/systems/unsaid.system
   $ vivace show ../examples/systems/repairs.data "repair job" | grep "numbered"
     job number: text; numbered from J-1: given when a record is added without it
+
+What the fifth system trial wrote is kept, and passes. After it: of
+two sentences a step's words fit, the one with more words of its own
+is taken, whatever order they were written in; a plain value may be
+`missing`; a list held inside can be counted and is shown; nothing is
+run while a condition or a body has a problem.
+
+  $ mkdir five && cp ../usability/system-5/written/* five/
+  $ vivace check five/clinic.system | tail -2
+  Sound so far: 1 thing is still open.
+  Scenarios: 2 run, 2 as expected.
+  $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
+  $ grep -n "^      register" five/swapped.system
+  15:      register {name: text} born {born: date}
+  20:      register {name: text} born {born: date} with phone {phone: text}
+  $ vivace check five/swapped.system | tail -1
+  Scenarios: 2 run, 2 as expected.
+  $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
+  $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: (written on = 2026-05-12; words = Sore throat, rest and fluids). [line 95]
+  
+  $ sed 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.system > five/static.system
+  $ vivace check five/static.system | sed -n '/^Problems/,$p'
+  Problems (2)
+    - "{appointment}.day" is a date, written YYYY-MM-DD, and "soon" is not one. [line 42]
+    - "{appointment}.notes" holds notes inside, with nothing to identify them, so `includes` can find none. What can be asked of it: `is empty`, `count(...)`. [line 42]
+  
+  Still open (1)
+    - The component "staff list" takes part in no activity. [line 24]
+  
+  Not sound: 2 problems to fix.
+  Scenarios: 2, not run while a condition or a body has a problem.
+  $ vivace show five/static.system "Sam Reyes becomes a patient and is seen"
+  Sam Reyes becomes a patient and is seen (a scenario of "See a clinician", from "an ordinary Monday")
+  
+  Ended: not run: a condition or a body has a problem

@@ -506,12 +506,23 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                 System.report c
                 ^
                 if results = [] then ""
+                else if
+                  List.exists
+                    (fun (r : Run.result) -> System.starts "not run:" r.ended)
+                    results
+                then
+                  Printf.sprintf
+                    "Scenarios: %d, not run while a condition or a body has a \
+                     problem.\n"
+                    (List.length results)
                 else
                   Printf.sprintf "Scenarios: %d run, %d as expected.\n"
                     (List.length results)
                     (List.length
                        (List.filter
-                          (fun (r : Run.result) -> r.problems = [])
+                          (fun (r : Run.result) ->
+                            r.problems = []
+                            && not (System.starts "not run" r.ended))
                           results)) )
           | Show None, Ok (c, results) ->
               ( 0,

@@ -490,6 +490,18 @@ let exec (d : Data.t) (env : Expr.env) (n : Source.node) :
       in
       each st [] found
 
+(** A value on one line: a record held inside by its fields. *)
+let rec plainly = function
+  | Data.One x -> x
+  | Data.Many [] | Data.Pairs [] -> "none"
+  | Data.Many vs -> String.concat ", " (List.map plainly vs)
+  | Data.Inside (_, fs) ->
+      "("
+      ^ String.concat "; " (List.map (fun (f, v) -> f ^ " = " ^ plainly v) fs)
+      ^ ")"
+  | Data.Pairs ps ->
+      String.concat ", " (List.map (fun (k, v) -> k ^ " = " ^ plainly v) ps)
+
 let simple_of = function
   | "number" -> Data.Simple Data.Number
   | "date" -> Data.Simple Data.Date
@@ -684,6 +696,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                           match
                             Data.literal_fault (quoted k) (simple_of w) v
                           with
+                          | _ when lower v = "missing" ->
+                              (* No value: for a field that is `if any`. *)
+                              things :=
+                                !things @ [ (lower k, (simple_of w, None)) ]
                           | Some m -> problem c.line m
                           | None ->
                               things :=
@@ -1009,7 +1025,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   | _ -> ended := "not run");
   (* What was expected. Of a run that did not get to its end, the cause is
      the one problem. *)
-  let broken = !ended = "not run" || !ended = "not run to its end" in
+  let broken = starts "not run" !ended in
   let problem line m = if not broken then problem line m in
   let expects =
     List.concat_map
@@ -1097,16 +1113,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                             | Expr.B b -> Ok (if b then "yes" else "no")
                             | Expr.V (_, Some (Data.One x)) -> Ok x
                             | Expr.V (_, None) -> Ok "missing"
-                            | Expr.V (_, Some (Data.Many vs)) ->
-                                Ok
-                                  (if vs = [] then "none"
-                                   else
-                                     String.concat ", "
-                                       (List.map
-                                          (function
-                                            | Data.One x -> x | _ -> "...")
-                                          vs))
-                            | Expr.V _ -> Ok "..."))
+                            | Expr.V (_, Some v) -> Ok (plainly v)))
                   in
                   match got with
                   | Error m ->
@@ -1145,8 +1152,27 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   }
 
 let all (s : System.t) (d : Data.t) : (int * string) list * result list =
-  let results = List.map (scenario s d) s.scenarios in
   let fixed = static s d in
+  (* While a condition or a body has a problem, nothing is run: what a
+     scenario would then say is noise. *)
+  let results =
+    List.map
+      (fun n ->
+        let r = scenario s d n in
+        if fixed = [] then r
+        else
+          {
+            r with
+            trace = [];
+            ended = "not run: a condition or a body has a problem";
+            expects = [];
+            problems =
+              List.filter
+                (fun (_, m) -> find_sub m "In the scenario" 0 = None)
+                r.problems;
+          })
+      s.scenarios
+  in
   (* What a body has wrong is said once, not again by each scenario that
      runs into it. *)
   let again (_, m) = List.exists (fun (_, f) -> find_sub m f 0 <> None) fixed in
@@ -1164,8 +1190,7 @@ let show (r : result) : string =
     Printf.bprintf b "\nWhat happened\n";
     List.iter (fun l -> Printf.bprintf b "  %s\n" l) r.trace);
   Printf.bprintf b "\nEnded: %s\n" r.ended;
-  if r.expects <> [] && r.ended <> "not run" && r.ended <> "not run to its end"
-  then (
+  if r.expects <> [] && not (starts "not run" r.ended) then (
     Printf.bprintf b "\nAfterwards\n";
     List.iter
       (fun (q, got, ok) ->

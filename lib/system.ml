@@ -1239,6 +1239,19 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     Option.map (fun fills -> (o, fills)) (fit o.words content))
                   p.can
               in
+              (* The sentence with the most words of its own comes first,
+                 whatever the order they were written in: a slot does not
+                 swallow the words of a longer sentence. *)
+              let own (o : operation) =
+                List.fold_left
+                  (fun n w -> n + String.length (String.trim w))
+                  0 o.words
+              in
+              let fits =
+                List.stable_sort
+                  (fun (a, _) (b, _) -> compare (own b) (own a))
+                  fits
+              in
               let read_as o =
                 match
                   List.filter_map

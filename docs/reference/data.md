@@ -52,7 +52,7 @@ a copy (copies) has:
 | `identified by: FIELD` or `FIELD, FIELD` | What identifies one record of this type: no two have the same values. With several fields it is all of them together |
 | a second `identified by:` line | Another way the same record is identified |
 | `FIELD: TYPE, unique` | No two records have the same value of this one field |
-| `FIELD: text, numbered from J-1` | The model gives the value when a record is added without it: the next number after the highest there is, with the same words before it (`J-1`, `J-2`; `T-08`, `T-09`). Said of a text or a number |
+| `FIELD: text, numbered from J-1` | The model gives the value when a record is added without it: the next number after the highest there is, with the same words before it (`J-1`, `J-2`; `T-08`, `T-09`). `from` says where numbering begins when there are none yet: with `J-1` to `J-5` kept, the next is `J-6`. Said of a text or a number |
 
 `about`, `record of` and `identified by` cannot be names of fields.
 

@@ -217,11 +217,7 @@ let parse (text : string) : (t, string) result =
     (* Inside the brackets of [count] and [exists]. *)
     match expr () with
     | Word p -> Rows (p, None)
-    | Rows _ as r -> r
-    | _ ->
-        bad
-          "`count(...)` and `exists(...)` take records: `count(loans)`, \
-           `exists(loans where member = {member})`."
+    | e -> e
   and prim () =
     match peek () with
     | Some (P "(") ->
@@ -435,12 +431,20 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
     | Count x ->
         (match go row x with
         | Recs _ | Unknown -> ()
-        | _ -> fault "`count(...)` takes records: `count(loans where ...)`.");
+        | Ty t when many (Data.bare t) -> ()
+        | _ ->
+            fault
+              "`count(...)` takes records (`count(loans where ...)`) or a \
+               list, a set or what points here (`count({job}.work done)`).");
         Ty (Data.Simple Data.Number)
     | Exists x ->
         (match go row x with
         | Recs _ | Unknown -> ()
-        | _ -> fault "`exists(...)` takes records: `exists(loans where ...)`.");
+        | Ty t when many (Data.bare t) -> ()
+        | _ ->
+            fault
+              "`exists(...)` takes records (`exists(loans where ...)`) or a \
+               list.");
         Truth
     | Plus (l, Days _) | Minus (l, Days _) ->
         (match go row l with
@@ -566,6 +570,18 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                 match Data.literal_fault (quoted (written l)) et v with
                 | Some m -> fault m
                 | None -> ())
+            | (Data.Record n | Data.Private n), _
+              when not (Data.keyed d.records n) ->
+                fault
+                  (Printf.sprintf
+                     "%s holds %s inside, with nothing to identify them, so \
+                      `includes` can find none. What can be asked of it: `is \
+                      empty`, `count(...)`."
+                     (quoted (written l))
+                     ( Data.article n ^ "s" |> fun x ->
+                       match Data.find_record d.records n with
+                       | Some r -> r.plural
+                       | None -> x ))
             | _ -> ())
         | Unknown -> ()
         | Ty t ->
@@ -829,12 +845,24 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
             (V
                ( Data.Simple Data.Number,
                  Some (Data.One (string_of_int (List.length rows))) ))
-      | _ -> Error "`count(...)` takes records.")
+      | V (_, v) -> (
+          let n k =
+            Ok (V (Data.Simple Data.Number, Some (Data.One (string_of_int k))))
+          in
+          match v with
+          | None -> n 0
+          | Some (Data.Many l) -> n (List.length l)
+          | Some (Data.Pairs l) -> n (List.length l)
+          | Some _ -> Error "`count(...)` takes records or a list.")
+      | B _ -> Error "`count(...)` takes records or a list.")
   | Exists x -> (
       let* r = eval env x in
       match r with
       | R (_, rows) -> Ok (B (rows <> []))
-      | _ -> Error "`exists(...)` takes records.")
+      | V (_, (None | Some (Data.Many []) | Some (Data.Pairs []))) ->
+          Ok (B false)
+      | V (_, Some (Data.Many _ | Data.Pairs _)) -> Ok (B true)
+      | _ -> Error "`exists(...)` takes records or a list.")
   | Plus (l, Days k) | Minus (l, Days k) -> (
       let k = match e with Minus _ -> -k | _ -> k in
       let* _, v = value l in

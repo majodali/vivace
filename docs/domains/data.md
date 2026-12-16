@@ -647,3 +647,48 @@ trial's subject wrote, it reported `job number = count(repair jobs) +
 job the number `6` among `J-1` to `J-5` and was seen then only in a
 scenario's answer.
 
+## 16. After the trial of increment 5: proposed next
+
+From F50 to F52 (`usability/system-5/results.md`). None is built;
+each is the maintainer's to rule.
+
+1. **Questions on the same tree.** Read a data model's questions and
+   an example set's conditions onto `Expr`, so that there is one
+   model of a condition. Either (a) the questions keep their words
+   (`returned on is missing and due is before 2026-12-20`) as a
+   second written form of the tree, or (b) they move to the plain
+   form too and words come back later for both. *Recommended:* (a).
+   It is the first real case of two written forms over one model,
+   which is what the grammar-to-model mapping is for, and the words
+   exist and were liked. Cost: a second reader, and a rule for where
+   the two may be mixed (recommended: nowhere; a document part is in
+   one form).
+2. **A field of each of a list** (`{job}.work done.minutes`,
+   `count(... where ...)` over a list held inside, a sum).
+   *Recommended:* after 1, as one addition to the tree (a list is
+   records too), not as special cases.
+3. **A slot that may be left unfilled**: `{phone: text, if any}`,
+   and a step or scenario that says nothing for it. *Recommended:*
+   yes; it removes the paired operations.
+4. **A scenario of one operation**: `scenario NAME` with `of
+   operation: SENTENCE` and slot values, to try endings no activity
+   reaches. *Recommended:* yes, small, and it is the unit test
+   beneath the functional one.
+5. **`makes true:` tied to `does:`**: a fact of the domain defined
+   by a condition on the records (`{copy} is lent to {member}` means
+   `exists(loans where copy = {copy} and member = {member} and
+   returned on is missing)`), then checked after the body runs.
+   *Recommended:* next after 1, since it needs conditions to be one
+   model; it reopens the fact reasoning paused by D31 on firmer
+   ground, and is the bridge between the domain's facts and the data
+   model.
+6. **Undoing when an activity stops.** *Recommended:* not yet;
+   record it. It is a rule of the business (a registered patient may
+   well stay), and belongs with activities as an imperative language
+   (the system backlog).
+7. **Words for `WAY when:`.** *Recommended:* wait for 1; if
+   questions keep their words as a second form, the same reader
+   gives `WAY when:` words at no further cost.
+
+Order recommended: 1, then 5, then 3 and 4, then 2.
+

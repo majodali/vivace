@@ -481,6 +481,7 @@ language for values and conditions (D47): the same after `where`, in
 | `today` | The day the scenario says it is |
 | `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
 | `count(RECORDS)`, `count(RECORDS where CONDITION)` | How many records there are |
+| `count({job}.work done)` | How many there are in a list, a set, or what points here |
 | `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
 | `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
 | `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |
@@ -494,7 +495,7 @@ language for values and conditions (D47): the same after `where`, in
 | `VALUE is missing`, `VALUE is not missing` | Of one value that is `if any` |
 | `VALUE is empty`, `VALUE is not empty` | Of a list, a set, or what points here |
 | `VALUE includes VALUE` | Of a list or a set |
-| `exists(RECORDS where CONDITION)` | There is at least one |
+| `exists(RECORDS where CONDITION)` | There is at least one. `includes` finds a value or an identified record in a list; of records held inside, which nothing identifies, only `is empty` and `count(...)` can be asked |
 | `A and B`, `A or B`, `not A`, `(A)` | Joined; `and` binds tighter than `or` |
 
 After `where`, a name that is a field of the record is that field
@@ -511,7 +512,8 @@ component keeps.
 and body against the data model: a slot or a field that is not
 there, a value of the wrong type for its field, a record of the wrong
 type, a field never set, an immutable field changed, `empty` said of
-one value or `missing` of a list.
+one value or `missing` of a list. While any of these stands, no
+scenario is run.
 
 **Plain values in slots.** A slot takes a record, or a plain value:
 `{NAME: TYPE}` with a type of text, number, date or yes or no, or the
@@ -530,7 +532,16 @@ type alone (`{date}`) when there is one of it.
 A step fills such a slot with the value itself (`log 30 minutes of
 "a new chain" on the repair job`; text in quotes), or with a name
 beginning `the` (`register the name with the phone`), which a
-scenario then gives a value.
+scenario then gives a value. The name is the step's own: it need not
+be the slot's (`register the caller with the number` fills the same
+slots), and the scenario uses the step's words (`the caller: Kit
+Wu`). `the phone: missing` gives no value, for a field that is `if
+any`. In a scenario's `the NAME: VALUE` line the value runs to the
+end of the line and needs no quotes; in a step, a body or `expect:`,
+text with a comma or one of the words of the language in it does.
+
+Where a step's words fit two sentences of a participant, the one with
+more words of its own is taken, in whatever order they were written.
 
 **A scenario** is one run of an activity against an example set of
 the data model, with what is expected afterwards:
@@ -588,7 +599,10 @@ shows what happened, step by step. The examples are
 
 Not yet in the notation: a step given a list or a plain value as its
 answer; text joined to text; changing or removing one record held
-inside a list; a value worked out across a list (a sum of minutes);
+inside a list; a field of each record in a list (`{job}.work
+done.minutes`), or a value worked out across one (a sum of minutes);
+a slot that may be left unfilled; a scenario of one operation alone;
+undoing what earlier steps did when an activity stops;
 what a user answers in a scenario; repeating more than once; what an
 operation makes true when it does not end in the ordinary way; the
 steps inside a component that carry an operation out. Questions and

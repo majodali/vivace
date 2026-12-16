@@ -896,3 +896,78 @@ and (later) rules.
 *Status.* Addressed by D47 for bodies, guards and scenarios: one
 language, plain values in slots, numbered keys, adding to a list held
 inside. The questions of a data model are still in words.
+
+### F49. One language was learned at once, and its checks found five of six mistakes before anything ran
+
+*Found.* The fifth system trial's subject wrote ten conditions and
+bodies in the one expression language, with plain values in slots, a
+numbered key and a list added to, and had a clean `check` at the
+fifth run. Of six mistakes made on purpose, five were reported with
+nothing run (a date compared with a word, `is missing` of a list, a
+number in a date field, a field that is not there, a field never
+set); the sixth, a value a scenario leaves out, only when its step
+ran. "It works well and the typing is strict."
+*Evidence.* `usability/system-5/results.md`, parts 2 and 3.
+*Consequence for Vivace.* The order semantics-first, words-later
+(D46) held up: the tree in `lib/expr.ml` is small, and every check
+is stated on it and not on text.
+*Consequence for Allegro.* Expressions as a model with sorts, apart
+from any written form, make static checking cheap.
+*Status.* Recorded.
+
+### F50. One language in the system, and a second beside it in the data model
+
+*Found.* The subject called the result "really two languages": a
+data model's questions say `is`, `is before`, `'s`; the plain form
+says `=`, `<`, `.`. A question could not say `day >= today`, so
+"still to come" meant one thing as a question and would have meant
+another in a scenario. Lists were "second-class": a list held inside
+could not be counted, shown or expected (fixed after the trial:
+`count(...)` of a list, and its records are shown), and a field of
+each of its records still cannot be reached.
+*Evidence.* `usability/system-5/results.md`, part 5.
+*Consequence for Vivace.* Questions should be read onto the same
+tree, their words as a second written form of it; `today` then
+exists for both. Proposed in domains/data.md §16.
+*Consequence for Allegro.* The same.
+*Status.* Open; put to the maintainer.
+
+### F51. A plain value is declared clearly and filled weakly
+
+*Found.* Declaring `{born: date}` was clear. Filling it was not: a
+step's words stand in a slot by position, under any name (`the date
+of birth`), and the scenario must repeat that name; two sentences
+that begin alike were matched by the order they were written in, and
+a slot swallowed the rest of the longer one (fixed: the sentence
+with more words of its own is taken); `the phone: missing` was kept
+as the word "missing" (fixed); no slot can be left unfilled, so an
+optional telephone number needed two operations and the activity
+could use only one. Braces in `expect:` (`{appointment}.state`) read
+oddly beside steps that say "the appointment".
+*Evidence.* `usability/system-5/results.md`, parts 2 and 5.
+*Consequence for Vivace.* A step is a sentence with values in it,
+and values in free text are where words cost most (the question of
+D46). Proposed in domains/data.md §16: an optional slot; the names a
+scenario may use.
+*Consequence for Allegro.* A sentence pattern needs a stated rule for
+which pattern wins and where a value ends.
+*Status.* Two faults fixed; the rest open.
+
+### F52. What a scenario and a body still do not say
+
+*Found.* (1) `makes true:` is not tied to `does:`: an operation may
+claim a fact its body does nothing towards. (2) A scenario runs a
+whole activity, so an ending no activity reaches is never tried. (3)
+An activity that stops has no way to undo what its earlier steps
+did: a refused booking left the patient just registered. (4) An
+operation used in no step is not pointed out by `check`. (5) After a
+static problem, scenarios still ran and their counts misled (fixed:
+nothing is run). (6) `WAY when:` conditions "read as code" where the
+rest reads as prose; `does:` was found fine as it is.
+*Evidence.* `usability/system-5/results.md`, part 5.
+*Consequence for Vivace.* (1) and (3) are the logic side: a fact and
+the records that make it true need one definition (D31 paused this).
+(2) asks for a scenario of an operation. (6) is where words would
+pay first.
+*Consequence for Allegro.* None beyond the above.
+*Status.* Open; (1) to (4) and (6) put to the maintainer.

@@ -1089,4 +1089,11 @@ onto `Expr` waits on whether the words stay as a second form of the
 same model (D46). A step's answer that is a list or a plain value;
 text joined to text; changing one record held inside a list; a sum
 across a list.
-
+**After the fifth trial** (`usability/system-5`, F49 to F52), fixed
+without a ruling, being faults and not notation: of two sentences a
+step's words fit, the one with more words of its own is taken; `the
+NAME: missing` gives no value; `count(...)` and `exists(...)` take a
+list; a list of records held inside is shown; `includes` of such a
+list is refused; no scenario is run while a condition or a body has a
+problem. What it raised for a ruling is in
+[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).

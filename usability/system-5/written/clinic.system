@@ -1,0 +1,114 @@
+system Clinic
+domain: clinic
+data: Clinic records
+about: A patient books an appointment with a clinician, comes, and is seen.
+
+users:
+  patient: someone who wants to see a clinician
+  receptionist: answers the telephone and keeps the diary
+  clinician: sees patients and writes notes
+
+components:
+  patient list: keeps the patients
+    keeps: patient list
+    can:
+      register {name: text} born {born: date} with phone {phone: text}
+        gives: a patient
+        does:
+          add patient: name = {name}, born = {born}, phone = {phone}
+      register {name: text} born {born: date}
+        about: A new patient with no telephone number.
+        gives: a patient
+        does:
+          add patient: name = {name}, born = {born}
+  staff list: keeps the clinicians
+    keeps: staff list
+  diary: keeps the appointments and the notes written at each
+    keeps: diary
+    can:
+      book {patient} with {clinician} on {day: date}
+        gives: an appointment
+        ends: booked, clinician full, already booked
+        clinician full when: count(appointments where clinician = {clinician} and day = {day} and state = booked) >= 2
+        already booked when: exists(appointments where patient = {patient} and clinician = {clinician} and state = booked)
+        does:
+          add appointment: patient = {patient}, clinician = {clinician}, day = {day}, state = booked
+        makes true: {appointment} is booked for {patient}, {appointment} is with {clinician}
+      write {words: text} at {appointment}
+        does:
+          add note to {appointment}.notes: written on = today, words = {words}
+      mark {appointment} kept
+        ends: kept, no note
+        no note when: {appointment}.notes is empty
+        does:
+          change {appointment}: state = kept
+        makes true: {appointment} is kept
+      cancel {appointment}
+        ends: cancelled, not booked
+        not booked when: {appointment}.state != booked
+        does:
+          change {appointment}: state = cancelled
+        makes true: {appointment} is cancelled
+
+activity See a clinician
+  started by: patient
+  goal: a patient is seen by a clinician and what was found is written down
+  concerns: a clinician
+  achieves: the appointment is booked for the patient, the appointment is with the clinician, the appointment is kept
+  patient tells receptionist: I would like an appointment
+  receptionist asks patient list: register the name born the date of birth with phone the phone
+    gives: the patient
+  receptionist asks diary: book the patient with the clinician on the day
+    gives: the appointment
+    ends: booked, clinician full, already booked
+    when clinician full:
+      receptionist tells patient: that clinician has no time that day
+      stops
+    when already booked:
+      receptionist tells patient: you already have an appointment with that clinician
+      stops
+  receptionist tells patient: the day of your appointment
+  patient tells receptionist: I have arrived
+  clinician asks diary: write the words at the appointment
+  clinician asks diary: mark the appointment kept
+    ends: kept, no note
+    when no note:
+      stops
+  clinician tells patient: what I found
+
+scenario Sam Reyes becomes a patient and is seen
+  of: See a clinician
+  from: an ordinary Monday
+  today: 2026-05-12
+  the clinician: RS
+  the name: Sam Reyes
+  the date of birth: 1999-03-14
+  the phone: 555 0177
+  the day: 2026-05-12
+  the words: "Sore throat, rest and fluids"
+  expect:
+    ends: done
+    patients where name = "Sam Reyes": P-4
+    {appointment}.patient.name: Sam Reyes
+    {appointment}.patient.phone: 555 0177
+    {appointment}.state: kept
+    {appointment}.reference: A-4
+    {appointment}.notes is not empty: yes
+    count(appointments): 4
+    still to come: A-2, A-3
+
+scenario Dr Osei is full on the day asked for
+  of: See a clinician
+  from: Dr Osei has a full Monday
+  today: 2026-05-08
+  the clinician: KO
+  the name: Sam Reyes
+  the date of birth: 1999-03-14
+  the phone: 555 0177
+  the day: 2026-05-11
+  the words: "never written"
+  expect:
+    ends: stopped, clinician full
+    patients where name = "Sam Reyes": P-4
+    count(appointments): 4
+    count(appointments where patient = P-4): 0
