@@ -1,0 +1,21 @@
+domain: clinic
+about: patients who book appointments with clinicians and are seen
+
+kinds: patient, clinician, appointment
+
+facts:
+  {appointment} is booked for {patient}
+    about: The appointment is this patient's.
+    not so: {appointment} is not booked for {patient}
+
+  {appointment} is with {clinician}
+    about: This clinician will see the patient.
+    not so: {appointment} is not with {clinician}
+
+  {appointment} is kept
+    about: The patient came and was seen.
+    not so: {appointment} is not kept
+
+  {appointment} is cancelled
+    about: The appointment was called off before its day.
+    not so: {appointment} is not cancelled

@@ -1,0 +1,25 @@
+system Clinic
+domain: clinic
+data: Clinic records
+about: A patient books an appointment with a clinician, comes, and is seen.
+
+users:
+  patient: someone who wants to see a clinician
+  receptionist: answers the telephone and keeps the diary
+  clinician: sees patients and writes notes
+
+components:
+  patient list: keeps the patients
+    keeps: patient list
+  staff list: keeps the clinicians
+    keeps: staff list
+  diary: keeps the appointments and the notes written at each
+    keeps: diary
+
+activity See a clinician
+  started by: patient
+  goal: a patient is seen by a clinician and what was found is written down
+  patient tells receptionist: I would like an appointment
+  receptionist tells patient: the day of your appointment
+  patient tells receptionist: I have arrived
+  clinician tells patient: what I found
