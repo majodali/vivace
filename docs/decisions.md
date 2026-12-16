@@ -1217,3 +1217,13 @@ tokenizer under every reader (a host-code debt). Named record slots
 (`{NAME: RECORD}`), which would lift the refusal of two slots of one
 record.
 
+**D48, built since (2026-12-16).** 1: `today` in a question, and
+`today: DATE` in an example set. 5: `facts:` in a data model, each
+with `means: CONDITION`; what an operation `makes true:` is checked
+against it after its body runs in a scenario. 4: `of operation:
+SENTENCE` in a scenario. 2: a field of each of a list, `where` over
+a list, `sum(...)`. The details chosen in building are listed in
+[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)
+and are open to correction. 3 waits on a question of notation
+([§18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked)).
+

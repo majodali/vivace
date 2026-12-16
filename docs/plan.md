@@ -129,9 +129,14 @@ so", once the metamodel is formally defined.
 question) and 5 (a fact's meaning in the records, checked after an
 operation's body runs;
 [domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)).
-Also built: 4 (a scenario of one operation). Next: 3, once its
-notation is ruled (what a step writes when the slot is left out),
-then 2; then a trial.
+Also built: 4 (a scenario of one operation) and 2 (a field of each
+of a list, `where` over a list, a sum). Left: 3, once its notation
+is ruled
+([domains/data.md §18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked));
+then the sixth trial.
+
+**Waiting on the maintainer:** what a step writes when an optional
+slot is left out (§18 of the data domain).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

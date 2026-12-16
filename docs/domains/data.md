@@ -741,6 +741,14 @@ checks (guards, body, what it makes true), and ends as the
 operation does. Two participants that can do the same sentence
 cannot be told apart yet, and are refused.
 
+**2. A field of each of a list.** One addition to the tree: a list
+of records, held inside or pointed to, is records too.
+`{job}.work done.minutes` is the list of that field; `{job}.work
+done where minutes > 30` is those of the list for which the
+condition holds; `sum(...)` totals a list of numbers; `count(...)`
+and `exists(...)` take any of them. All are checked with nothing
+run.
+
 **Chosen in building, and open to correction.**
 
 - The meanings stand in the data model (it is the document that
@@ -756,9 +764,11 @@ cannot be told apart yet, and are refused.
 - A scenario of one operation names each slot `the SLOT`, as a step
   would, and has no line for what the operation gives.
 
+- `sum(...)` is the one total; an average, a least and a greatest
+  are not built.
+
 Still to build of D48: 3 (a slot that may be left unfilled), which
-has a question of notation put to the maintainer first, and 2 (a
-field of each of a list).
+has a question of notation put to the maintainer first (§18).
 
 ## 18. A slot that may be left unfilled: what the step writes (asked)
 

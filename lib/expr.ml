@@ -20,8 +20,11 @@ type t =
   | Days of int
   | Key of t list  (** what identifies a record by several fields *)
   | Rows of string * t option  (** records, and which of them *)
+  | Where of t * t
+      (** those of a list of records for which a condition holds *)
   | Count of t
   | Exists of t
+  | Sum of t  (** of a list of numbers *)
   | Plus of t * t
   | Minus of t * t
   | Cmp of string * t * t
@@ -212,6 +215,11 @@ let parse (text : string) : (t, string) result =
           let f = phrase () in
           if f = "" then bad "A dot is followed by the name of a field.";
           go (Dot (e, f))
+      | Some (W w)
+        when lower w = "where" && match e with Dot _ -> true | _ -> false ->
+          (* Those of a list held by a record: `{job}.work done where ...`. *)
+          next ();
+          Where (e, expr ())
       | _ -> e
     in
     go (prim ())
@@ -236,11 +244,13 @@ let parse (text : string) : (t, string) result =
     | Some (W w) when not (stop w) -> (
         let p = phrase () in
         match (lower p, peek ()) with
-        | ("count" | "exists"), Some (P "(") ->
+        | ("count" | "exists" | "sum"), Some (P "(") ->
             next ();
             let r = records () in
             close ();
-            if lower p = "count" then Count r else Exists r
+            if lower p = "count" then Count r
+            else if lower p = "sum" then Sum r
+            else Exists r
         | _, Some (W w) when lower w = "where" ->
             next ();
             Rows (p, Some (expr ()))
@@ -328,6 +338,8 @@ let rec written = function
   | Key es -> String.concat " / " (List.map written es)
   | Rows (p, None) -> p
   | Rows (p, Some c) -> p ^ " where " ^ written c
+  | Where (e, c) -> written e ^ " where " ^ written c
+  | Sum e -> "sum(" ^ written e ^ ")"
   | Count e -> "count(" ^ written e ^ ")"
   | Exists e -> "exists(" ^ written e ^ ")"
   | Plus (a, b) -> written a ^ " + " ^ written b
@@ -414,6 +426,20 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                     fault (no_field r f);
                     Unknown)
             | Data.Bad | Data.Open _ -> Unknown
+            | (Data.List e | Data.Set e)
+              when match Data.bare e with
+                   | Data.Record _ | Data.Private _ -> true
+                   | _ -> false -> (
+                (* A field of each of a list of records: a list of it. *)
+                match Data.bare e with
+                | Data.Record n | Data.Private n -> (
+                    let r = Option.get (Data.find_record d.records n) in
+                    match find_field r f with
+                    | Some x -> Ty (Data.List x.ty)
+                    | None ->
+                        fault (no_field r f);
+                        Unknown)
+                | _ -> Unknown)
             | t ->
                 fault
                   (Printf.sprintf
@@ -441,6 +467,52 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
         | Some r ->
             Option.iter (fun c -> truth c (go (Some r) c)) c;
             Recs r)
+    | Where (e, c) -> (
+        match go row e with
+        | Ty t as it -> (
+            match
+              match Data.bare t with
+              | Data.List e | Data.Set e -> (
+                  match Data.bare e with
+                  | Data.Record n | Data.Private n ->
+                      Data.find_record d.records n
+                  | _ -> None)
+              | _ -> None
+            with
+            | Some r ->
+                truth c (go (Some r) c);
+                it
+            | None ->
+                fault
+                  (Printf.sprintf
+                     "%s is not a list of records, so `where` cannot choose \
+                      among them."
+                     (quoted (written e)));
+                Unknown)
+        | Unknown -> Unknown
+        | _ ->
+            fault
+              (Printf.sprintf
+                 "%s is not a list of records, so `where` cannot choose among \
+                  them."
+                 (quoted (written e)));
+            Unknown)
+    | Sum x ->
+        (match go row x with
+        | Unknown -> ()
+        | Ty t
+          when match Data.bare t with
+               | Data.List e | Data.Set e ->
+                   Data.bare e = Data.Simple Data.Number
+               | _ -> false ->
+            ()
+        | _ ->
+            fault
+              (Printf.sprintf
+                 "`sum(...)` takes a list of numbers (`sum({job}.work \
+                  done.minutes)`), and %s is not one."
+                 (quoted (written x))));
+        Ty (Data.Simple Data.Number)
     | Count x ->
         (match go row x with
         | Recs _ | Unknown -> ()
@@ -782,6 +854,32 @@ let same (ta, a) (tb, b) : int option =
       | _ -> Some (compare (lower (Data.norm_key x)) (lower (Data.norm_key y))))
   | _ -> None
 
+(** The record a list or a set holds, if it holds records. *)
+let held_records records t =
+  match Data.bare t with
+  | Data.List e | Data.Set e -> (
+      match Data.bare e with
+      | Data.Record n | Data.Private n -> Data.find_record records n
+      | _ -> None)
+  | _ -> None
+
+(** The fields of each record of a list: held inside, or pointed to. *)
+let each env (r : Data.record) v =
+  let rec go acc = function
+    | [] -> Ok (List.rev acc)
+    | Data.Inside (_, fs) :: rest -> go (fs :: acc) rest
+    | Data.One k :: rest -> (
+        match find_row env r k with
+        | Some (row : Data.row) -> go (row.values :: acc) rest
+        | None -> Error (Printf.sprintf "There is no %s %s." r.rname (quoted k))
+        )
+    | _ :: _ -> Error "A list of records was expected."
+  in
+  match v with
+  | None -> Ok []
+  | Some (Data.Many l) -> go [] l
+  | Some _ -> Error "A list of records was expected."
+
 let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
   let records = env.d.records in
   let lookup n = Data.rows_in env.st n in
@@ -846,6 +944,66 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
       match find_field r f with
       | Some x -> Ok (V (x.ty, Data.fetch records lookup r values [ x.fname ]))
       | None -> Error (no_field r f))
+  | Dot (b, f)
+    when match eval env b with
+         | Ok (V (t, _)) -> held_records records t <> None
+         | _ -> false -> (
+      (* A field of each of a list of records. *)
+      let* t, v = value b in
+      let r = Option.get (held_records records t) in
+      match find_field r f with
+      | None -> Error (no_field r f)
+      | Some x ->
+          let* items = each env r v in
+          Ok
+            (V
+               ( Data.List x.ty,
+                 Some
+                   (Data.Many
+                      (List.filter_map
+                         (fun fs -> Data.fetch records lookup r fs [ x.fname ])
+                         items)) )))
+  | Where (e, c) -> (
+      let* t, v = value e in
+      match held_records records t with
+      | None ->
+          Error
+            (Printf.sprintf "%s is not a list of records." (quoted (written e)))
+      | Some r ->
+          let* items = each env r v in
+          let rec go acc = function
+            | [] -> Ok (List.rev acc)
+            | fs :: rest ->
+                let* b = eval_truth { env with row = Some (r, fs) } c in
+                go (if b then fs :: acc else acc) rest
+          in
+          let* kept = go [] items in
+          Ok
+            (V
+               ( t,
+                 Some
+                   (Data.Many
+                      (List.map (fun fs -> Data.Inside (r.rname, fs)) kept)) )))
+  | Sum x ->
+      let* _, v = value x in
+      let items = match v with Some (Data.Many l) -> l | _ -> [] in
+      let rec go acc = function
+        | [] -> Ok acc
+        | Data.One s :: rest -> (
+            match float_of_string_opt s with
+            | Some n -> go (acc +. n) rest
+            | None -> Error (Printf.sprintf "%s is not a number." (quoted s)))
+        | _ :: _ -> Error "`sum(...)` takes a list of numbers."
+      in
+      let* total = go 0. items in
+      Ok
+        (V
+           ( Data.Simple Data.Number,
+             Some
+               (Data.One
+                  (if Float.is_integer total then
+                     string_of_int (int_of_float total)
+                   else string_of_float total)) ))
   | Dot (b, f) -> (
       let* t, v = value b in
       match Data.bare t with

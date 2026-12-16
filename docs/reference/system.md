@@ -482,6 +482,9 @@ language for values and conditions (D47): the same after `where`, in
 | `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
 | `count(RECORDS)`, `count(RECORDS where CONDITION)` | How many records there are |
 | `count({job}.work done)` | How many there are in a list, a set, or what points here |
+| `{job}.work done.minutes` | A field of each record of a list: the list of them |
+| `{job}.work done where minutes > 30` | Those records of a list for which the condition holds; the fields in the condition are theirs |
+| `sum({job}.work done.minutes)` | The total of a list of numbers |
 | `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
 | `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
 | `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |

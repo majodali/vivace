@@ -1670,6 +1670,9 @@ numbered by the model, and a list held inside a record added to.
     {repair job}.bicycle.owner.name: Kit Wu
     count(repair jobs where finished = today): 1
     not yet finished: J-2, J-4
+    {repair job}.work done.description: Fit a new chain
+    sum({repair job}.work done.minutes): 30
+    count({repair job}.work done where minutes >= 30): 1
   $ vivace show ../examples/systems/repairs.system "customer book" | sed -n '/^Can/,/^$/p'
   Can
     - is {phone: text} known
@@ -1983,4 +1986,22 @@ ending.
     - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 209]
   
   Scenarios: 8 run, 5 as expected.
+  $ cd ..
+
+A field of each of a list, `where` over a list held inside, and a sum
+(D48, 2).
+
+  $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "work done"
+         added a piece of work to "work done" of the repair job J-6
+    {repair job}.work done.description: Fit a new chain
+    sum({repair job}.work done.minutes): 30
+    count({repair job}.work done where minutes >= 30): 1
+  $ mkdir lists && cd lists && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
+  $ sed -i 's/^    not yet finished: J-2, J-4/&\n    sum({repair job}.work done.description): 0\n    count({repair job}.status where minutes > 1): 0\n    count({repair job}.work done where hours > 1): 0/' repairs.system
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p'
+  Problems (3)
+    - `sum(...)` takes a list of numbers (`sum({job}.work done.minutes)`), and "{repair job}.work done.description" is not one. [line 114]
+    - "{repair job}.status" is not a list of records, so `where` cannot choose among them. [line 115]
+    - A piece of work has no field "hours". Its fields: description, minutes, parts used. [line 116]
+  
   $ cd ..

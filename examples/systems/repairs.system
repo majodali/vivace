@@ -111,6 +111,9 @@ scenario Kit brings a first bicycle in
     {repair job}.bicycle.owner.name: Kit Wu
     count(repair jobs where finished = today): 1
     not yet finished: J-2, J-4
+    {repair job}.work done.description: Fit a new chain
+    sum({repair job}.work done.minutes): 30
+    count({repair job}.work done where minutes >= 30): 1
 
 scenario Ana is known already
   of: Bring a first bicycle in
