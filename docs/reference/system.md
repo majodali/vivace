@@ -572,6 +572,19 @@ and under a sentence or a step `does:`, `ends:`, `gives:`, stand
 once where they stand; a second is a problem, and neither is taken.
 A fact and its denial under one `needs:` or `achieves:` is a problem.
 
+**A fact where a condition stands.** Once the data model says what
+a fact of the domain means in the records (`facts:` there, see the
+data reference), the fact can be written by its words wherever a
+condition stands in this section: after `WAY when:` with the
+operation's slots (`already out when: {copy} is lent to {member}`),
+and in a scenario's `expect:` with the things by name (`the copy is
+lent to the member: yes`). Facts join with `and`, `or` and `not`, and
+with conditions of the plain form. A scenario also works out, on the
+records, what its activity `needs:` at the start and `achieves:` at
+the end, for each such fact that has a meaning; the trace says
+`needed, and so:` and `achieved, and so:`, and one that is not so is
+a problem.
+
 **A scenario** is one run of an activity against an example set of
 the data model, with what is expected afterwards:
 
@@ -634,8 +647,7 @@ more than one optional part in a sentence;
 undoing what earlier steps did when an activity stops;
 what a user answers in a scenario; repeating more than once; what an
 operation makes true when it does not end in the ordinary way; the
-steps inside a component that carry an operation out; asking a fact
-in `expect:` by its words. Questions and example sets in a `.data`
+steps inside a component that carry an operation out. Questions and example sets in a `.data`
 file are written in words ([data.md](data.md#questions-and-conditions));
 what a fact `means:` there, like everything on this page, is in the
 plain form. The two are two written forms of one kind of condition.

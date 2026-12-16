@@ -1254,3 +1254,15 @@ open to correction:
 - A scenario of the operation leaves the slot's line out.
 - One optional part to a sentence for now.
 
+## D51. After the sixth trial (2026-12-16)
+
+**Asked:** the proposals of
+[domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
+
+**Ruled.** "Approve as recommended": in the order 1 (a fact wherever
+a condition stands), 2 (a list answer is compared in order, values
+with a comma in quotes) with 6 (the trace shows values), 3 (coverage
+of endings and of facts with no meaning, as open points), 4 (a
+question in either written form). 5 (the answer of a step as the
+user it creates) apart, as its own proposal. 7 is kept as evidence.
+

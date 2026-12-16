@@ -368,6 +368,9 @@ The fact is given its meaning; its denial (`{copy} is not lent to
 a fact with two slots of one kind cannot be given one yet. Where an
 operation of a system says `makes true:` such a fact, a scenario
 checks it against the records after the operation's body has run.
+The fact can then also be written by its words where a system has a
+condition, and a scenario checks what its activity needs and
+achieves (the system reference, "A fact where a condition stands").
 
 ## Expecting answers
 

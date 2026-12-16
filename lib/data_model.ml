@@ -104,6 +104,7 @@ type repo = { pname : string; pline : int; keeps : string list }
 type meaning = {
   mfact : string;  (** a fact of the domain, as written: `{copy} is on loan` *)
   mcond : string;  (** the condition on the records it means, as written *)
+  mdenial : string;  (** how the domain writes the fact denied; "" if unknown *)
   mline : int;
 }
 (** What a fact of the domain means in the records (D48, 5). *)

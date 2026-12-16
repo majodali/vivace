@@ -1312,6 +1312,7 @@ may name what it is given.
   Tom gets the copy Ana brings back (a scenario of "Get a title that is out", from "before Tom asks")
   
   What happened
+      needed, and so: the copy is lent to the borrower
     member repeats until the title is found (run once)
     1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
     2. member tells catalogue: place a hold for the member on the title  -> placed
@@ -1336,6 +1337,7 @@ may name what it is given.
          added the loan B-104 / 2026-12-10; so: the copy is lent to the member
     17. desk staff updates catalogue: close the hold of the member on the title
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
+      achieved, and so: the copy is lent to the member
   
   Ended: done
   
@@ -1344,10 +1346,13 @@ may name what it is given.
     still out: B-104 / 2026-12-10
     loans where member = {member}: B-104 / 2026-12-10
     count(holds): 0
+    the copy is lent to the member: yes
+    the copy is lent to the borrower or the member has a hold on the title: no
   $ vivace show ../examples/systems/library.system "Tom asks twice"
   Tom asks twice (a scenario of "Get a title that is out", from "a quiet week")
   
   What happened
+      needed, and so: the copy is lent to the borrower
     member repeats until the title is found (run once)
     1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
     2. member tells catalogue: place a hold for the member on the title  -> already held
@@ -1435,6 +1440,7 @@ may name what it is given.
          added the loan B-220 / 2026-12-10; so: the copy is lent to the member
     2. member asks register: extend the loan by a week
          changed the loan B-220 / 2026-12-10: due = 2027-01-07
+      achieved, and so: the copy is lent to the member
   
   Ended: done
   
@@ -1542,7 +1548,7 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
     - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
     - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 16]
-    - I can't read "{copy} is out". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. [line 17]
+    - I can't read "{copy} is out". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 17]
     - A loan has no field "colour". Its fields: copy, member, lent on, due, returned on, sent to. [line 19]
     - `add loan` does not set "due", which is never missing. [line 19]
     - `add loan` does not set "sent to", which is never missing. [line 19]
@@ -1900,11 +1906,13 @@ under `facts:`; where an operation says `makes true:` that fact, or
 its denial, a scenario checks it after the body has run.
 
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "so:"
+      needed, and so: the copy is lent to the borrower
          added the hold Middlemarch / M-9; so: the member has a hold on the title
          changed the loan B-104 / 2026-12-01: returned on = 2026-12-10; so: the copy is not lent to the borrower
          changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the member
          added the loan B-104 / 2026-12-10; so: the copy is lent to the member
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
+      achieved, and so: the copy is lent to the member
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "so:"
          added the bicycle KW70001; so: the bicycle belongs to the customer
 
@@ -1981,9 +1989,9 @@ ending.
   > END
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (3)
-    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 200]
-    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 205]
-    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 209]
+    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 202]
+    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 207]
+    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 211]
   
   Scenarios: 8 run, 5 as expected.
   $ cd ..
@@ -2071,4 +2079,29 @@ scenario as expected, and every body run by some scenario.
   $ vivace check clinic.system | tail -2
   Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   Scenarios: 7 run, 7 as expected.
+  $ cd ..
+
+A fact wherever a condition stands (D51, 1): by its words in
+`expect:` and `WAY when:`, once the data model says what it means;
+and what an activity needs and achieves is worked out on the records.
+
+  $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "needed\|achieved\|is lent to the"
+      needed, and so: the copy is lent to the borrower
+         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
+      achieved, and so: the copy is lent to the member
+    the copy is lent to the member: yes
+    the copy is lent to the borrower or the member has a hold on the title: no
+  $ mkdir facts && cd facts && cp ../../examples/systems/library.* .
+  $ sed -i 's/^    count(holds): 0/&\n    the copy is on the shelf: no/' library.system
+  $ sed -i 's/^  needs: the copy is a copy of the title, the copy is lent to the borrower/  needs: the copy is a copy of the title, the copy is lent to the member/' library.system
+  $ sed -i 's/already out when: exists(loans where copy = {copy} and returned on is missing)/already out when: {copy} is lent to {member} or exists(loans where copy = {copy} and returned on is missing)/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
+  Problems (5)
+    - In the scenario "Tom gets the copy Ana brings back", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 136]
+    - I can't read "the copy is on the shelf". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 150]
+    - In the scenario "Tom lets it lapse", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 154]
+    - I can't read "the copy is on the shelf". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 167]
+    - In the scenario "Tom asks twice", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 169]
+  
+  Scenarios: 5 run, 2 as expected.
   $ cd ..

@@ -548,6 +548,154 @@ let slot_types (d : Data.t) (o : System.operation) =
             | None -> Data.Bad) ))
     o.slots
 
+(** A fact of the domain written by its words where a condition stands: the
+    condition the data model says it means, in its place (D51). Each thing the
+    fact speaks of is a slot (`{copy}`) or, in a scenario, a thing by its name
+    (`the copy`). A text with no fact in it comes back as it is. *)
+let expand (d : Data.t) text : (string, string) Stdlib.result =
+  if d.meanings = [] then Ok text
+  else
+    let n = String.length text in
+    let low = lower text in
+    (* Cut at `and` and `or` outside quotes and brackets. *)
+    let cuts =
+      let depth = ref 0 and quoted_now = ref false in
+      let out = ref [] in
+      let i = ref 0 in
+      while !i < n do
+        (match text.[!i] with
+        | '"' -> quoted_now := not !quoted_now
+        | ('(' | '{') when not !quoted_now -> incr depth
+        | (')' | '}') when not !quoted_now -> decr depth
+        | ' ' when (not !quoted_now) && !depth = 0 ->
+            List.iter
+              (fun w ->
+                let k = String.length w in
+                if !i + k <= n && String.sub low !i k = w then
+                  out := (!i, k) :: !out)
+              [ " and "; " or " ]
+        | _ -> ());
+        incr i
+      done;
+      List.rev !out
+    in
+    let pieces =
+      let rec go from = function
+        | [] -> [ (String.sub text from (n - from), "") ]
+        | (i, k) :: rest ->
+            (String.sub text from (i - from), String.sub text i k)
+            :: go (i + k) rest
+      in
+      go 0 cuts
+    in
+    let slot_of fill =
+      let f = String.trim fill in
+      let m = String.length f in
+      if m > 2 && f.[0] = '{' && f.[m - 1] = '}' then
+        Some (String.trim (String.sub f 1 (m - 2)))
+      else if starts "the " f then Some (after "the " f)
+      else None
+    in
+    let read piece =
+      List.concat_map
+        (fun (m : Data.meaning) ->
+          List.concat_map
+            (fun (tpl, so) ->
+              if tpl = "" then []
+              else
+                match System.template tpl with
+                | Error _ -> []
+                | Ok (words, kinds) ->
+                    List.filter_map
+                      (fun fills ->
+                        let names = List.map slot_of fills in
+                        if List.mem None names then None
+                        else
+                          Some
+                            ( m,
+                              so,
+                              List.combine (List.map lower kinds)
+                                (List.map Option.get names) ))
+                      (System.all_cuts words piece))
+            [ (m.mfact, true); (m.mdenial, false) ])
+        d.meanings
+      |> List.sort_uniq compare
+    in
+    let put (m : Data.meaning) pairs =
+      (* Each `{KIND}` of the meaning becomes the slot that stands for it. *)
+      let c = m.mcond in
+      let b = Buffer.create (String.length c) in
+      let k = String.length c in
+      let rec go i =
+        if i < k then
+          match (c.[i], String.index_from_opt c i '}') with
+          | '{', Some j -> (
+              let name =
+                lower (String.trim (String.sub c (i + 1) (j - i - 1)))
+              in
+              match List.assoc_opt name pairs with
+              | Some slot ->
+                  Buffer.add_string b ("{" ^ slot ^ "}");
+                  go (j + 1)
+              | None ->
+                  Buffer.add_char b c.[i];
+                  go (i + 1))
+          | ch, _ ->
+              Buffer.add_char b ch;
+              go (i + 1)
+      in
+      go 0;
+      Buffer.contents b
+    in
+    let rec each acc = function
+      | [] -> Ok (String.concat "" (List.rev acc))
+      | (piece, sep) :: rest -> (
+          let body = String.trim piece in
+          let denied, body =
+            if starts "not " body then (true, after "not " body)
+            else (false, body)
+          in
+          match read body with
+          | [] -> each ((piece ^ sep) :: acc) rest
+          | [ (m, so, pairs) ] ->
+              if
+                match Expr.parse body with
+                | Ok (Expr.Word _) | Error _ -> false
+                | Ok _ -> true
+              then
+                Error
+                  (Printf.sprintf
+                     "%s can be read two ways: as the fact `%s`, and as a \
+                      condition of the plain form. Nothing is chosen between \
+                      them."
+                     (quoted body) m.mfact)
+              else
+                let c = "(" ^ put m pairs ^ ")" in
+                let c = if so then c else "not " ^ c in
+                let c = if denied then "not " ^ c else c in
+                each ((" " ^ c ^ " " ^ sep) :: acc) rest
+          | (m, _, _) :: (m2, _, _) :: _ ->
+              Error
+                (Printf.sprintf
+                   "%s can be read as more than one fact: `%s`, `%s`. Nothing \
+                    is chosen between them."
+                   (quoted body) m.mfact m2.mfact))
+    in
+    Result.map String.trim (each [] pieces)
+
+(** A condition as written, with any fact in it given its meaning, read. *)
+let read_cond (d : Data.t) text : (Expr.t, string) Stdlib.result =
+  match expand d text with
+  | Error m -> Error m
+  | Ok c -> (
+      match Expr.parse c with
+      | Error m when c = text && d.meanings <> [] ->
+          Error
+            (m
+           ^ " A fact of the domain can stand here by its words once the data \
+              model says what it means (`facts:` there).")
+      | r -> r)
+
 (** What can be seen wrong in the bodies before anything is run. *)
 let static (s : System.t) (d : Data.t) : (int * string) list =
   let problems = ref [] in
@@ -566,7 +714,7 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
                      o.oname
                      (if o.oends = [] then ": it has no `ends:`"
                       else " (" ^ String.concat ", " o.oends ^ ")"));
-              match Expr.parse cond with
+              match read_cond d cond with
               | Error m -> problem line m
               | Ok c -> (
                   let sort, faults = Expr.check d slots None c in
@@ -1112,7 +1260,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               List.find_map
                 (fun (e, _, cond) ->
                   match
-                    Result.bind (Expr.parse cond) (Expr.eval_truth (env ()))
+                    Result.bind (read_cond d cond) (Expr.eval_truth (env ()))
                   with
                   | Ok true -> Some e
                   | Ok false -> None
@@ -1248,9 +1396,44 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                            num (quoted e) e);
                       raise (Over ("stopped, " ^ e)))))
       in
+      (* What the activity needs and achieves, where the data model says
+         what those facts mean in the records (D51). *)
+      let holds when_ (f : System.fact) =
+        match expand d f.said with
+        | Ok c when c <> f.said -> (
+            let slots =
+              List.map
+                (fun (k, b) ->
+                  ((if starts "the " k then after "the " k else k), b))
+                !things
+            in
+            match
+              Result.bind (Expr.parse c)
+                (Expr.eval_truth { d; st = !st; slots; today; row = None })
+            with
+            | Ok true -> say (Printf.sprintf "  %s, and so: %s" when_ f.said)
+            | Ok false ->
+                say (Printf.sprintf "  %s, and NOT so: %s" when_ f.said);
+                problem n.line
+                  (Printf.sprintf
+                     "In the scenario %s, %s `%s`, and in the records %s that \
+                      is not so."
+                     (quoted sname)
+                     (if when_ = "needed" then quoted a.aname ^ " needs"
+                      else quoted a.aname ^ " achieves")
+                     f.said
+                     (if when_ = "needed" then "it begins with"
+                      else "at its end"))
+            | Error _ ->
+                (* A thing not yet known at the start: nothing to work out. *)
+                ())
+        | _ -> ()
+      in
       try
+        List.iter (holds "needed") a.needs;
         items a.body;
-        ended := "done"
+        ended := "done";
+        List.iter (holds "achieved") a.achieves
       with Over how -> ended := how)
   | _ -> ended := "not run");
   (* Of one operation, the ending is the operation's own. *)
@@ -1322,7 +1505,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                 b ))
                             !things
                         in
-                        let* e = Expr.parse qtext in
+                        let* e = read_cond d qtext in
                         let e =
                           match e with
                           | Expr.Word p when Expr.plural_record d p <> None ->

@@ -147,6 +147,8 @@ scenario Tom gets the copy Ana brings back
     still out: B-104 / 2026-12-10
     loans where member = {member}: B-104 / 2026-12-10
     count(holds): 0
+    the copy is lent to the member: yes
+    the copy is lent to the borrower or the member has a hold on the title: no
 
 scenario Tom lets it lapse
   of: Get a title that is out

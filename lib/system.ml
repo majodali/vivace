@@ -323,7 +323,8 @@ let reader (module D : Domain.S) =
 
 (** A fact written with its kinds in braces (`{copy} is on loan`): which fact of
     the domain it is, or why it is none. *)
-let fact_form (module D : Domain.S) text : (string, string) result =
+let fact_form (module D : Domain.S) text : (string * string, string) result =
+  let module T = Domain.Tools (D) in
   let read = reader (module D) in
   let n = String.length text in
   let b = Buffer.create n and things = ref [] in
@@ -340,13 +341,48 @@ let fact_form (module D : Domain.S) text : (string, string) result =
           go (i + 1)
   in
   go 0;
-  match read ~undeclared:(fun _ _ _ -> "") !things (Buffer.contents b) with
+  let spoken = Buffer.contents b in
+  match read ~undeclared:(fun _ _ _ -> "") !things spoken with
   | Error m -> Error m
   | Ok f when String.ends_with ~suffix:" (denied)" f.form ->
       Error
         "This is a fact denied. Say what the fact itself means; its denial is \
          then the opposite."
-  | Ok f -> Ok f.form
+  | Ok f ->
+      (* The denial, with the kinds back in braces. *)
+      let denial =
+        match T.parse !things spoken with
+        | Ok (l, true) ->
+            let said = T.show (l, false) in
+            List.fold_left
+              (fun t (x : Domain.thing) ->
+                let w = lower x.name in
+                let k = String.length w in
+                let rec go t from =
+                  let n = String.length t in
+                  let rec find i =
+                    if i + k > n then None
+                    else if lower (String.sub t i k) = w then Some i
+                    else find (i + 1)
+                  in
+                  match find from with
+                  | None -> t
+                  | Some i ->
+                      let put = "{" ^ x.kind ^ "}" in
+                      go
+                        (String.sub t 0 i ^ put
+                        ^ String.sub t (i + k) (n - i - k))
+                        (i + String.length put)
+                in
+                go t 0)
+              said
+              (List.sort
+                 (fun (a : Domain.thing) b ->
+                   compare (String.length b.name) (String.length a.name))
+                 !things)
+        | _ -> ""
+      in
+      Ok (f.form, denial)
 
 (** A fact's denial, or a denial's fact, as the domain writes it. *)
 let opposer (module D : Domain.S) =

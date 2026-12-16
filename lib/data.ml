@@ -1043,6 +1043,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
     List.filter_map
       (fun (c : Source.node) ->
         let fact_text = String.trim c.text in
+        let denial = ref "" in
         let slots =
           match System.template fact_text with
           | Ok (_, sl) -> sl
@@ -1091,7 +1092,8 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
         | Some form when slots <> [] -> (
             match form fact_text with
             | Error m -> problem c.line m
-            | Ok key ->
+            | Ok (key, no) ->
+                denial := no;
                 (match List.assoc_opt key !meant with
                 | Some line ->
                     problem c.line
@@ -1149,7 +1151,13 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                       (Printf.sprintf
                          "%s is not a condition, and a fact is so or not so."
                          (quoted cond)));
-                Some { mfact = fact_text; mcond = cond; mline = c.line }))
+                Some
+                  {
+                    mfact = fact_text;
+                    mcond = cond;
+                    mdenial = !denial;
+                    mline = c.line;
+                  }))
       !meaning_nodes
   in
   let seen_questions = ref [] in

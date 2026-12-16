@@ -843,3 +843,21 @@ the maintainer's to rule.
 
 Order recommended: 1, 2 with 6, 3, 4; 5 apart.
 
+## 20. Increment 7, as built so far (D51)
+
+**1. A fact wherever a condition stands.** Where a condition is read
+in a system (`WAY when:`, a scenario's `expect:`), each part between
+`and` and `or` that is a fact with a meaning, or its denial as the
+domain writes it, is replaced by the meaning before the condition is
+read. A scenario works out what its activity `needs:` and
+`achieves:` in the same way. Chosen in building:
+
+- In `expect:` the things are named as in steps (`the copy`); with
+  an operation's slots they are `{copy}`. Either is taken in either
+  place.
+- A part that is a fact and also reads as a condition of the plain
+  form, or that is two facts, is a problem (D49).
+- A fact with no meaning cannot be told from a mistake here; the
+  message says where a meaning would go.
+- Not yet: a fact inside a body's `where`, or inside `count(...)`.
+
