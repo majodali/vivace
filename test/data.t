@@ -4,7 +4,7 @@ records checked against them (D35, D36).
   $ vivace check ../examples/data/library.data
   Library records (a data model): 8 record types, 2 example sets
   
-  Sound: every type can be read, and every example fits its type. 10 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace show ../examples/data/library.data
   Library records (a data model): 8 record types, 2 example sets
     The records a library keeps to lend copies of titles to members.
@@ -17,6 +17,7 @@ records checked against them (D35, D36).
     name: text
     author: text
     subjects: a set of text
+    copies: every copy whose title is this one; not written here, it follows from the copies
   
   A copy (copies), identified by barcode
     One physical book.
@@ -34,6 +35,7 @@ records checked against them (D35, D36).
     email: text, unique, if any
     address: an address, held inside
     phones: a list of text, if any
+    loans: every loan whose member is this one; not written here, it follows from the loans
   
   An address (addresses), not identified: it lives inside the record that holds it
     Where a member lives. It has no life apart from its member.
@@ -81,6 +83,7 @@ records checked against them (D35, D36).
     overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
     worn copies of novels: copies where condition is worn and title's subjects includes novels
     loans to Ely: loans where member's address's town is Ely
+    members with nothing out: members where loans is empty
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
@@ -214,6 +217,8 @@ records checked against them (D35, D36).
     overdue on the 20th: none
     worn copies of novels: B-105
     how many copies where condition is not withdrawn: 3
+    members with nothing out: M-9
+    titles where copies includes B-220: Walden
 
 A record that is told apart is pointed to; one that is not is held
 inside. A private copy holds the values of a record that is told apart,
@@ -259,21 +264,23 @@ What does not fit its type is a problem, each said once.
   $ vivace check bad.data
   Library records (a data model): 8 record types, 2 example sets
   
-  Problems (12)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 88]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 88]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 107]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 109]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 111]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 116]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 118]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 126]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 130]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 151]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 155]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 156]
+  Problems (14)
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 91]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 91]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 110]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 112]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 114]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 119]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 121]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 129]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 133]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 135]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 156]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 160]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 161]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 162]
   
-  Not sound: 12 problems to fix.
+  Not sound: 14 problems to fix.
   [1]
 
 Faults in the types themselves.
@@ -415,11 +422,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 2 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 99]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 116]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 120]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 128]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 128]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 102]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 119]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 123]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 131]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 131]
   
   Not sound: 5 problems to fix.
   [1]
@@ -427,7 +434,7 @@ records held inside may be a table beneath its field (D37).
   $ vivace check old.data
   The data model could not be read (1 error).
   
-    line 54: `told apart by:` is now written `identified by:`.
+    line 56: `told apart by:` is now written `identified by:`.
   [2]
 
 A record placed in a cell, a pointer written as a block, and a set
@@ -530,6 +537,7 @@ answers in an example set may be expected and is then checked.
     overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
     worn copies of novels: copies where condition is worn and title's subjects includes novels
     loans to Ely: loans where member's address's town is Ely
+    members with nothing out: members where loans is empty
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
@@ -563,6 +571,7 @@ answers in an example set may be expected and is then checked.
     still out: B-104 / 2026-12-18
     how many loans: 2
     how many holds: 0
+    members with nothing out: none
     loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
   $ vivace ask ../examples/data/library.data "a quiet week" "still out"
   still out (loans where returned on is missing), in "a quiet week"
@@ -798,6 +807,7 @@ What the second trial wrote is kept, with its refusals put that way.
     still out: B-104 / 2026-12-18
     how many loans: 2
     how many holds: 0
+    members with nothing out: none
     loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
   $ vivace ask ../usability/data-4/written/shop.data "the week after" "repair jobs where bicycle's make is trek and status is one of done, collected" | head -3
   repair jobs where bicycle's make is trek and status is one of done, collected, in "the week after"
@@ -834,5 +844,78 @@ What the second trial wrote is kept, with its refusals put that way.
     - In "start", `change the member M-1` was expected to be refused, and nothing refuses it. [line 11]
   
   Not sound: 1 problem to fix.
+  [1]
+
+A pointer may be followed the other way, when the record pointed to
+says so. It is not written in examples; it follows (D39).
+
+  $ vivace show ../examples/data/library.data member | sed -n 1,12p
+  A member (members), identified by card number; also by email
+    kept in: membership
+    a record of the domain's kind: member
+    card number: text
+    name: text
+    email: text, unique, if any
+    address: an address, held inside
+    phones: a list of text, if any
+    loans: every loan whose member is this one; not written here, it follows from the loans
+  
+  Where it is used
+    - "member" of a loan: points to a member, by its card number
+  $ vivace ask ../examples/data/library.data "a quiet week" "members with nothing out"
+  members with nothing out (members where loans is empty), in "a quiet week"
+  
+  M-9
+  
+  members (1)
+    a member:
+      card number: M-9
+      name: Tom Reyes
+      address:
+        street: 4 Mill Lane
+        town: Ely
+  
+  1 of 2 members
+  $ vivace ask ../examples/data/library.data "after the return" "how many members where loans is not empty"
+  how many members where loans is not empty, in "after the return"
+  
+  2, of 2 members
+  $ vivace ask ../examples/data/library.data "a quiet week" "titles where copies includes B-220" | head -3
+  titles where copies includes B-220, in "a quiet week"
+  
+  Walden
+  $ cat > back.data <<END
+  > data Shop records
+  > a customer has:
+  >   phone: text
+  >   bicycles: every bicycle whose owner is this customer
+  >   jobs: every job whose customer is this customer
+  >   frames: every bicycle whose frame is this customer
+  >   others: every bicycle whose owner is this bicycle
+  >   sheds: every shed whose owner is this customer
+  >   identified by: phone
+  > a bicycle has:
+  >   frame: text
+  >   owner: a customer
+  >   identified by: frame
+  > examples: one
+  >   customers:
+  >     | phone | bicycles |
+  >     | 555   | F-1      |
+  >   bicycles:
+  >     | frame | owner |
+  >     | F-1   | 555   |
+  > END
+  $ vivace check back.data
+  Shop records (a data model): 2 record types, 1 example set
+  
+  Problems (5)
+    - There is no record "job" here. [line 5]
+    - "frame" of a bicycle is text; it does not point to a customer, so there is nothing to follow back. [line 6]
+    - "others" is a field of a customer, so it ends `is this customer`, not `this bicycle`. [line 7]
+    - There is no record "shed" here. [line 8]
+    - "bicycles" is not written: it follows from "owner" of the bicycles. Write the pointer there. [line 17]
+  
+  Not sound: 5 problems to fix.
   [1]
 

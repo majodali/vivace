@@ -11,6 +11,7 @@ a title has:
   name: text
   author: text
   subjects: a set of text
+  copies: every copy whose title is this title
   identified by: name
 
 a copy (copies) has:
@@ -28,6 +29,7 @@ a member has:
   email: text, unique, if any
   address: an address
   phones: a list of text, if any
+  loans: every loan whose member is this member
   identified by: card number
 
 an address (addresses) has:
@@ -76,6 +78,7 @@ questions:
   overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
   worn copies of novels: copies where condition is worn and title's subjects includes novels
   loans to Ely: loans where member's address's town is Ely
+  members with nothing out: members where loans is empty
 
 examples: a quiet week
   titles:
@@ -127,6 +130,8 @@ examples: a quiet week
     overdue on the 20th: none
     worn copies of novels: B-105
     how many copies where condition is not withdrawn: 3
+    members with nothing out: M-9
+    titles where copies includes B-220: Walden
 
 # The same week after Ana brings the book back and Tom borrows it. An
 # example set may begin as another and say what was then done.
@@ -151,4 +156,5 @@ examples: after the return
     still out: B-104 / 2026-12-18
     how many loans: 2
     how many holds: 0
+    members with nothing out: none
     loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18

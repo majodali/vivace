@@ -18,6 +18,9 @@ type ty =
       (** by the rule: pointed to if it is identified, held inside if not *)
   | Private of string  (** a private copy of a record *)
   | Frozen of ty  (** never changed once written *)
+  | Back of string * string * string
+      (** every record of a type whose field points to this record: the other
+          way along a pointer. Not written; it follows. *)
   | List of ty
   | Set of ty
   | Map of ty * ty
@@ -194,6 +197,14 @@ let rec held records ty =
   | Record n -> article n ^ ", held inside"
   | Private n -> "a private copy of " ^ article n ^ ", held inside"
   | Frozen t -> held records t ^ ", never changed once written"
+  | Back (n, f, _) ->
+      let plural =
+        match find_record records n with Some r -> r.plural | None -> n
+      in
+      Printf.sprintf
+        "every %s whose %s is this one; not written here, it follows from the \
+         %s"
+        n f plural
   | List (Simple _ as t) -> "a list of " ^ plain (held records t)
   | Set (Simple _ as t) -> "a set of " ^ plain (held records t)
   | List t -> "a list; each " ^ held records t
@@ -421,10 +432,11 @@ let rec cond_faults records (r : record) = function
                 ]
           | Empty -> (
               match t with
-              | List _ | Set _ | Map _ -> []
+              | List _ | Set _ | Map _ | Back _ -> []
               | _ -> wrong "`is empty` is asked of a list, a set or a map")
           | Includes -> (
               match t with
+              | Back _ -> []
               | List e | Set e ->
                   Option.to_list (literal_fault ("Each of " ^ what) e v)
               | _ -> wrong "`includes` is asked of a list or a set")
@@ -499,7 +511,28 @@ let rec fetch records lookup (r : record) values path : value option =
       match List.find_opt (fun g -> lower g.fname = lower f) r.fields with
       | None -> None
       | Some g -> (
-          match List.assoc_opt g.fname values with
+          let written =
+            match g.ty with
+            | Back (n, bf, _) ->
+                (* The other way along a pointer: who points here. *)
+                let o = Option.get (find_record records n) in
+                let me = key_text r values in
+                Some
+                  (Many
+                     (List.filter_map
+                        (fun (row : row) ->
+                          let hit =
+                            match List.assoc_opt bf row.values with
+                            | Some (One k) -> k = me
+                            | Some (Many ks) -> List.mem (One me) ks
+                            | _ -> false
+                          in
+                          if hit then Some (One (key_text o row.values))
+                          else None)
+                        (lookup n)))
+            | _ -> List.assoc_opt g.fname values
+          in
+          match written with
           | None -> None
           | Some v -> (
               if rest = [] then Some v
@@ -547,7 +580,12 @@ let rec holds records lookup (r : record) values = function
       | Empty, (None | Some (Many []) | Some (Pairs [])) -> true
       | Empty, _ -> false
       | Includes, Some (Many vs) ->
-          let e = match t with List e | Set e -> e | _ -> Bad in
+          let e =
+            match t with
+            | List e | Set e -> e
+            | Back (n, _, _) -> Record n
+            | _ -> Bad
+          in
           List.exists (function One x -> same e x lit | _ -> false) vs
       | Includes, _ -> false
       | Ne, None -> true
@@ -676,7 +714,34 @@ let read ?kinds text : (checked, (int * string) list) result =
             Bad
         | Some t -> Simple t
         | None -> (
-            if starts "immutable " s then Frozen (ty line (after "immutable" s))
+            if starts "every " s && System.places "whose" (lower s) <> [] then (
+              (* `every bicycle whose owner is this customer` *)
+              let i = List.hd (System.places "whose" (lower s)) in
+              let n = String.trim (String.sub s 6 (i - 6)) in
+              let rest = String.sub s (i + 7) (String.length s - i - 7) in
+              match
+                (find_record named n, System.places "is this" (" " ^ lower rest))
+              with
+              | Some r, j :: _ ->
+                  Back
+                    ( r.rname,
+                      String.trim (String.sub rest 0 j),
+                      String.trim
+                        (String.sub rest (j + 8) (String.length rest - j - 8))
+                    )
+              | None, _ ->
+                  problem line
+                    (Printf.sprintf "There is no record %s here.%s" (quoted n)
+                       (closest n (List.map (fun r -> r.rname) named)));
+                  Bad
+              | _ ->
+                  problem line
+                    "The other way along a pointer is written `every RECORD \
+                     whose FIELD is this RECORD`, as `every bicycle whose \
+                     owner is this customer`.";
+                  Bad)
+            else if starts "immutable " s then
+              Frozen (ty line (after "immutable" s))
             else if starts "private copy of " s || starts "private copies of " s
             then (
               let n =
@@ -930,6 +995,41 @@ let read ?kinds text : (checked, (int * string) list) result =
       List.iter
         (fun f ->
           (match bare f.ty with
+          | Back (n, bf, this) -> (
+              let o = Option.get (find_record records n) in
+              if lower this <> lower r.rname then
+                problem f.fline
+                  (Printf.sprintf
+                     "%s is a field of %s, so it ends `is this %s`, not `this \
+                      %s`."
+                     (quoted f.fname) (article r.rname) r.rname this)
+              else if r.key = [] then
+                problem f.fline
+                  (Printf.sprintf
+                     "%s is not identified by anything, so nothing can point \
+                      to it and there is no other way to follow."
+                     (String.capitalize_ascii (article r.rname)))
+              else
+                match
+                  List.find_opt (fun g -> lower g.fname = lower bf) o.fields
+                with
+                | None ->
+                    problem f.fline
+                      (Printf.sprintf "%s has no field %s.%s"
+                         (String.capitalize_ascii (article o.rname))
+                         (quoted bf)
+                         (closest bf (List.map (fun g -> g.fname) o.fields)))
+                | Some g -> (
+                    match bare g.ty with
+                    | Record m when m = r.rname -> ()
+                    | (List (Record m) | Set (Record m)) when m = r.rname -> ()
+                    | t ->
+                        problem f.fline
+                          (Printf.sprintf
+                             "%s of %s is %s; it does not point to %s, so \
+                              there is nothing to follow back."
+                             (quoted g.fname) (article o.rname) (held records t)
+                             (article r.rname))))
           | Private n when not (key_of n) ->
               suggest f.fline
                 (Printf.sprintf
@@ -1274,6 +1374,14 @@ let read ?kinds text : (checked, (int * string) list) result =
               children
         in
         Some (Pairs items)
+    | Back (n, bf, _) ->
+        problem line
+          (Printf.sprintf
+             "%s is not written: it follows from %s of the %s. Write the \
+              pointer there."
+             (quoted f) (quoted bf)
+             (match find_record records n with Some r -> r.plural | None -> n));
+        None
     | Simple _ | Frozen _ -> None
   and block line (r : record) (children : Source.node list) =
     let got =
@@ -1318,6 +1426,7 @@ let read ?kinds text : (checked, (int * string) list) result =
       List.filter
         (fun g ->
           (not g.optional)
+          && (match g.ty with Back _ | Bad | Open _ -> false | _ -> true)
           && (not (List.mem_assoc g.fname got))
           && not (List.mem (lower g.fname) tried))
         r.fields

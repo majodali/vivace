@@ -789,3 +789,27 @@ The operations are not yet a notation of their own: they exist as the
 changes of an example set. Increment 3 is where a step of an activity
 would name them.
 
+## D39. A relationship may be declared two-way
+
+2026-12-16. On the first question of the second data model trial
+([domains/data.md §9](domains/data.md#9-iteration-2-as-built)): "Yes,
+we should allow relationships to be declared as two-way, which means
+that any software that implements such a model has to guarantee
+referential integrity."
+
+**Built.** On the record pointed to: `bicycles: every bicycle whose
+owner is this customer`. It is not written in examples; it follows
+from the pointer and so cannot disagree with it. In questions it is a
+list (`is empty`, `includes`). Referential integrity was already
+checked in every example set (no pointer to nothing; no removal of a
+record pointed to) and is now stated in the reference as a duty of
+whatever implements the model.
+
+Chosen in building and open to correction: the words `every RECORD
+whose FIELD is this RECORD`; that the other way is declared on the
+record pointed to and not on the pointer.
+
+**Not built.** Asking about each of the records that point here
+(`bicycles's make is Trek`). Questions 2 to 4 of that section are not
+answered yet.
+

@@ -140,6 +140,27 @@ ties it to the record it was copied from. Two patterns:
 
 `vivace show` says of every field which way it is held.
 
+## The other way along a pointer
+
+A bicycle points to its owner. To go from a customer to their
+bicycles, say so on the customer:
+
+```
+a customer has:
+  phone: text
+  bicycles: every bicycle whose owner is this customer
+  identified by: phone
+```
+
+The relationship is then two-way. `bicycles` is never written in an
+example: it follows from the bicycles' `owner`, and always agrees
+with it. Use it in questions as a list: `customers where bicycles is
+empty`, `customers where bicycles includes WTU123`.
+
+Whatever keeps these records must keep the two ends in step: no
+pointer to a record that is not there, and no removing a record that
+is pointed to. The tool checks both in every example set.
+
 ## Examples
 
 An example set has a name, and under it records by their type.
@@ -341,7 +362,8 @@ what was done, and each expected answer.
 ## Not in the notation yet
 
 Questions that take a value when asked (`overdue on DAY`); comparing
-two fields; asking about each of a list held inside; counting or
+two fields; asking about each of a list held inside, or each of
+what points here (`bicycles's make`); counting or
 adding up across records; what happens to pointers when a record is
 removed, other than refusal; any link from a system; examples in a
 file of their own.

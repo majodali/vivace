@@ -87,7 +87,9 @@ D35, D36: data model iteration 1 is built and tried.
 
 D38: data model increment 2 is built and tried.
 
-**Waiting on the maintainer:** the four questions from the trial in
+D39: a relationship declared two-way is built.
+
+**Waiting on the maintainer:** questions 2 to 4 from the trial in
 [domains/data.md §9](domains/data.md#9-iteration-2-as-built), and any
 correction to the notation chosen in building (D38). Next is
 increment 3: a system's component keeps repositories and declares
@@ -122,3 +124,4 @@ notation (rules, "every");
 | 2026-12-15 | Data model domain, iteration 1 (D35, D36): `NAME.data` documents (`lib/data.ml`): records, fields, lists, sets and maps, `told apart by:`, pointing or holding inside by rule, `a private copy of X`, `immutable`, `record of: KIND`; example sets as tables and blocks, checked; `check` and `show`; Library and Stays; the first trial (sound at the third check; eight faults, seven fixed). Not built: examples in files of their own; any use of `immutable` | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | D37 built: `identified by:` (compound, and several lines for secondary keys), `unique` on a field, each checked across an example set; a table beneath a field | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | Data model increment 2 (D38): `repositories:`; questions with conditions, named and asked with `vivace ask`; example sets that begin as another and are changed; `expect:` and `refused:`, both checked; `immutable`, identity and pointers enforced on changes; the second trial (accepted at the first check; eight faults, all addressed) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | D39 built: the other way along a pointer, declared on the record pointed to (`every bicycle whose owner is this customer`), usable in questions | the branch `claude/dreamy-cerf-apf9g4` |

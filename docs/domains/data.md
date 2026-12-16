@@ -289,7 +289,7 @@ their own.
 
 ### Questions from the trial
 
-1. **Who points to a record.** "Customers who have no bicycles" and
+1. *(Ruled and built, D39.)* **Who points to a record.** "Customers who have no bicycles" and
    "a customer's jobs" cannot be asked. *Options:* (a) a condition on
    what points here: `customers where no bicycle's owner is this
    customer`; (b) declare the other direction on the record, as a

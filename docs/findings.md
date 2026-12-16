@@ -740,5 +740,5 @@ form has roles); the data model introduced one by putting a relation
 in a field. A question for the maintainer (domains/data.md §9).
 *Consequence for Allegro.* A typed graph's edges are read both ways;
 a record notation must give the other way back.
-*Status.* Open.
+*Status.* Ruled and built (D39).
 
