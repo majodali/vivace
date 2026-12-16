@@ -767,6 +767,7 @@ user is told things and holds nothing (D29).
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
+  Endings no scenario reached: "it is not" of `is {title} held`.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
@@ -1058,6 +1059,7 @@ sentences (data model increment 3).
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
+  Endings no scenario reached: "it is not" of `is {title} held`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
     catalogue: shows which copies are in, and keeps the holds
@@ -1300,7 +1302,7 @@ in each way and what it does to the records, in a plain form; a step
 may name what it is given.
 
   $ vivace check ../examples/systems/library.system | tail -1
-  Scenarios: 5 run, 5 as expected.
+  Endings no scenario reached: "it is not" of `is {title} held`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Scenarios/,$p'
   Scenarios
     Tom gets the copy Ana brings back: of Get a title that is out, from before Tom asks; ended done
@@ -1644,8 +1646,8 @@ The same language in a scenario, with plain values in slots, a record
 numbered by the model, and a list held inside a record added to.
 
   $ vivace check ../examples/systems/repairs.system | tail -2
-  Sound so far: 1 thing is still open.
-  Scenarios: 4 run, 4 as expected.
+  Endings no scenario reached: "already in the workshop" of `book a job for {bicycle}`; "already started" of `start {repair job}`; "nothing done" of `finish {repair job}`.
+  Made true with no meaning in the data model, so not checked: `{repair job} is for {bicycle}` of `book a job for {bicycle}`; `{repair job} is finished` of `finish {repair job}`.
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in"
   Kit brings a first bicycle in (a scenario of "Bring a first bicycle in", from "a week in March")
   
@@ -1717,14 +1719,14 @@ run while a condition or a body has a problem.
 
   $ mkdir five && cp ../usability/system-5/written/* five/
   $ vivace check five/clinic.system | tail -2
-  Scenarios: 2 run, 2 as expected.
-  Run by no scenario, so what they do is not tested: `register {name: text} born {born: date}` of "patient list"; `cancel {appointment}` of "diary".
+  Endings no scenario reached: "already booked" of `book {patient} with {clinician} on {day: date}`; "no note" of `mark {appointment} kept`; "cancelled" of `cancel {appointment}`; "not booked" of `cancel {appointment}`.
+  Made true with no meaning in the data model, so not checked: `{appointment} is booked for {patient}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is with {clinician}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is kept` of `mark {appointment} kept`; `{appointment} is cancelled` of `cancel {appointment}`.
   $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
   $ grep -n "^      register" five/swapped.system
   15:      register {name: text} born {born: date}
   20:      register {name: text} born {born: date} with phone {phone: text}
   $ vivace check five/swapped.system | tail -1
-  Run by no scenario, so what they do is not tested: `register {name: text} born {born: date}` of "patient list"; `cancel {appointment}` of "diary".
+  Made true with no meaning in the data model, so not checked: `{appointment} is booked for {patient}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is with {clinician}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is kept` of `mark {appointment} kept`; `{appointment} is cancelled` of `cancel {appointment}`.
   $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
   Problems (2)

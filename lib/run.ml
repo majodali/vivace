@@ -20,6 +20,8 @@ type result = {
   problems : (int * string) list;
   ran : (string * string) list;
       (** the operations whose body ran: the participant and the sentence *)
+  reached : (string * string * string) list;
+      (** the endings operations came to: participant, sentence, ending *)
 }
 
 let ( let* ) = Result.bind
@@ -954,6 +956,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   let plain_ref = ref (fun (_ : string) -> (None : string option)) in
   let trace = ref [] in
   let ran = ref [] in
+  let reached = ref [] in
   let say m = trace := !trace @ [ m ] in
   let record_for kind =
     List.find_opt
@@ -1277,6 +1280,9 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             let ending =
               match ending with Some e -> Some e | None -> ordinary
             in
+            (match ending with
+            | Some e -> reached := (stp.towards, o.oname, lower e) :: !reached
+            | None -> ());
             let done_ = ref [] and gave = ref None in
             if is_ordinary then (
               if o.body <> [] then ran := (stp.towards, o.oname) :: !ran;
@@ -1627,6 +1633,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
     expects;
     problems = !problems;
     ran = !ran;
+    reached = !reached;
   }
 
 let all (s : System.t) (d : Data.t) : (int * string) list * result list =

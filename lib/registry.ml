@@ -575,11 +575,58 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                           p.can)
                       c.system.participants
                   in
-                  if never = [] then ""
-                  else
-                    Printf.sprintf
-                      "Run by no scenario, so what they do is not tested: %s.\n"
-                      (String.concat "; " never) )
+                  let each f =
+                    List.concat_map
+                      (fun (p : System.participant) ->
+                        List.concat_map (f p) p.can)
+                      c.system.participants
+                  in
+                  let unreached =
+                    each (fun p (o : System.operation) ->
+                        if o.guards = [] then []
+                        else
+                          List.filter_map
+                            (fun e ->
+                              if
+                                List.exists
+                                  (fun (r : Run.result) ->
+                                    List.mem
+                                      (p.pname, o.oname, System.lower e)
+                                      r.reached)
+                                  results
+                              then None
+                              else
+                                Some
+                                  (Printf.sprintf "%s of `%s`" (System.quoted e)
+                                     o.oname))
+                            o.oends)
+                  in
+                  let unmeant =
+                    each (fun _ (o : System.operation) ->
+                        if o.body = [] then []
+                        else
+                          List.filter_map
+                            (fun (line, text) ->
+                              if
+                                List.exists
+                                  (fun (l, t, _, _, _) -> l = line && t = text)
+                                  o.checks
+                              then None
+                              else
+                                Some
+                                  (Printf.sprintf "`%s` of `%s`" text o.oname))
+                            o.makes)
+                  in
+                  let line what l =
+                    if l = [] then ""
+                    else Printf.sprintf "%s: %s.\n" what (String.concat "; " l)
+                  in
+                  line "Run by no scenario, so what they do is not tested" never
+                  ^ line "Endings no scenario reached" unreached
+                  ^ line
+                      "Made true with no meaning in the data model, so not \
+                       checked"
+                      unmeant )
           | Show None, Ok (c, results) ->
               ( 0,
                 System.show c.system

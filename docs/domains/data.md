@@ -866,3 +866,9 @@ compared in its order, records found and a set without; a value
 with a comma in it is in quotes. **6. The trace shows values:** a
 record added is shown with what it was given.
 
+**3. Coverage.** After the scenarios, `check` lists the operations
+no scenario ran, the endings none reached (of operations that say
+when they end otherwise), and the facts made true that have no
+meaning. The two examples show five such points between them, left
+as they are.
+

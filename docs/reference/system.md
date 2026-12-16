@@ -622,6 +622,12 @@ value (`{repair job}.status`, `count(holds)`), or a condition
 there, under its name without `the`: the things of `concerns:`, the
 plain values, and what steps were given (`gives: the repair job`).
 
+After the count of scenarios, `check` says what they left untested:
+operations with a body that no scenario ran, endings no scenario
+reached, and facts an operation makes true that have no meaning in
+the data model and so were not checked. These are open points, not
+problems.
+
 An answer that is several values is written with commas between
 them, and a value with a comma in it in quotes (`{repair job}.work
 done.description: Fit a new chain, "Oil, then test"`). A list is
