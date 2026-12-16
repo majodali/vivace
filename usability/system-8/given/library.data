@@ -1,0 +1,180 @@
+# What a library's loan service keeps. The records are written by hand;
+# some say which kind of the library domain they are a record of.
+
+data Library records
+domain: library
+about: The records a library keeps to lend copies of titles to members.
+
+a title has:
+  about: A work the library has, in one or more copies.
+  record of: title
+  name: text
+  author: text
+  subjects: a set of text
+  copies: every copy whose title is this title
+  identified by: name
+
+a copy (copies) has:
+  about: One physical book.
+  record of: copy
+  barcode: text
+  title: belongs to a title
+  condition: one of good, worn, withdrawn
+  identified by: barcode
+
+a member has:
+  record of: member
+  card number: text
+  name: text
+  email: text, unique, if any
+  address: an address
+  phones: a list of text, if any
+  loans: every loan whose member is this member
+  identified by: card number
+
+an address (addresses) has:
+  about: Where a member lives. It has no life apart from its member.
+  street: text
+  town: text
+
+a loan has:
+  about: One lending of one copy to one member.
+  copy: a copy
+  member: a member
+  lent on: date, immutable
+  due: date
+  returned on: date, if any
+  sent to: an address
+  identified by: copy, lent on
+
+a notice has:
+  about: A letter sent to a member, with the lines it carried.
+  number: text
+  member: a member
+  sent on: date, immutable
+  lines: a list of notice lines
+  identified by: number
+  identified by: member, sent on
+
+a notice line has:
+  copy: a copy
+  due: date
+
+a hold has:
+  title: a title
+  member: a member
+  placed on: date
+  set aside: a copy, if any
+  identified by: title, member
+
+repositories:
+  catalogue: keeps titles, copies, holds
+  membership: keeps members
+  loans register: keeps loans
+  post book: keeps notices
+
+# What facts of the library domain mean in these records. Where an
+# operation of a system says `makes true:` one of them, a scenario
+# checks it after the operation's body has run.
+facts:
+  {copy} is lent to {member}
+    means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+  {member} has a hold on {title}
+    means: exists(holds where title = {title} and member = {member})
+  {copy} is set aside for {member}
+    means: exists(holds where member = {member} and set aside = {copy})
+
+questions:
+  still out: loans where returned on is missing
+  overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
+  worn copies of novels: copies where condition is worn and title's subjects includes novels
+  loans to Ely: loans where member's address's town is Ely
+  members with nothing out: members where loans is empty
+
+examples: a quiet week
+  titles:
+    | name        | author       | subjects        |
+    | Middlemarch | George Eliot | fiction, novels |
+    | Walden      | H. D. Thoreau | essays         |
+  copies:
+    | barcode | title       | condition |
+    | B-104   | Middlemarch | good      |
+    | B-105   | Middlemarch | worn      |
+    | B-220   | Walden      | good      |
+  members:
+    a member:
+      card number: M-7
+      name: Ana Lima
+      email: ana@example.org
+      address:
+        street: 1 High Street
+        town: Ely
+      phones: 555 0101, 555 0102
+    a member:
+      card number: M-9
+      name: Tom Reyes
+      address:
+        street: 4 Mill Lane
+        town: Ely
+  loans:
+    a loan:
+      copy: B-104
+      member: M-7
+      lent on: 2026-12-01
+      due: 2026-12-22
+      sent to:
+        street: 1 High Street
+        town: Ely
+  notices:
+    a notice:
+      number: N-31
+      member: M-7
+      sent on: 2026-12-15
+      lines:
+        | copy  | due        |
+        | B-104 | 2026-12-22 |
+  holds:
+    | title       | member | placed on  |
+    | Middlemarch | M-9    | 2026-12-05 |
+  expect:
+    still out: B-104 / 2026-12-01
+    overdue on the 20th: none
+    worn copies of novels: B-105
+    how many copies where condition is not withdrawn: 3
+    members with nothing out: M-9
+    titles where copies includes B-220: Walden
+
+# The same week after Ana brings the book back and Tom borrows it. An
+# example set may begin as another and say what was then done.
+examples: after the return
+  from: a quiet week
+  change the loan B-104 / 2026-12-01:
+    returned on: 2026-12-18
+  remove the hold Middlemarch / M-9
+  add a loan:
+    copy: B-104
+    member: M-9
+    lent on: 2026-12-18
+    due: 2027-01-08
+    sent to:
+      street: 4 Mill Lane
+      town: Ely
+  refused:
+    change the loan B-104 / 2026-12-01:
+      lent on: 2026-12-02
+    remove the member M-7
+  expect:
+    still out: B-104 / 2026-12-18
+    how many loans: 2
+    how many holds: 0
+    members with nothing out: none
+    loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
+
+# The week before Tom asked for Middlemarch: the scenarios of the
+# library system begin here.
+examples: before Tom asks
+  from: a quiet week
+  remove the hold Middlemarch / M-9
+  expect:
+    how many holds: 0
+
