@@ -4,8 +4,9 @@ An audit of every place where a reader of the prototype takes one of
 several readings of a text, made on 2026-12-16 at the maintainer's
 request after the rule "of two sentences a step's words fit, the one
 with more words of its own is taken" was added without being put
-first. Each case below was reproduced by running the tool; what it
-said is quoted or summarised. The ruling asked for is in §5 and in
+first. Each case below was reproduced by running the tool, except
+those marked *(from the code)*, which were read and not run; what
+the tool said is quoted or summarised. The ruling asked for is in §5 and in
 [decisions.md](decisions.md), D48.
 
 A case is one of three kinds.
@@ -26,7 +27,7 @@ A case is one of three kinds.
 | S5 | A record where a plain value is taken: `tag {copy} as {member: text}` filled with `the member` | The member's record; or a text named "the member" | Took the record's key as the text, unchecked | Was silent. **Fixed**: a problem |
 | S6 | Two slots of one record: `swap {copy} with {copy}`; in the body, `{copy}` | The first; the second | The first. The second cannot be named at all | **Silent**, and a gap |
 | S7 | A name given by a step that is already a thing (`gives: the copy`) | The old thing; the new | A problem | Reported |
-| S8 | A thing of `concerns:` named as a user is (`the patient`, with a user `patient`) | The person; the record | The record wherever a slot is filled; the user wherever a step begins. Never said | **Silent** (F34 raised it) |
+| S8 | *(from the code and the fifth trial)* A thing of `concerns:` named as a user is (`the patient`, with a user `patient`) | The person; the record | The record wherever a slot is filled; the user wherever a step begins. Never said | **Silent** (F34 raised it) |
 | S9 | Several `WAY when:` conditions hold at once | Any of the ways | The first written | Stated |
 | S10 | `WHO VERB WHOM: WHAT` with participants `desk` and `desk staff` | Where WHOM ends | The whole name before the colon; no clash found | Not ambiguous |
 
@@ -39,9 +40,9 @@ A case is one of three kinds.
 | E3 | `today`, `missing`, `3 days` meant as text | The word; the day, no value, a span | The day, no value, a span. Refused where the field's type is known and differs; `phone = missing` on an optional text field takes the value away | Stated; **silent** for `missing` into an optional field |
 | E4 | `B-104 / 2026` | One value with a slash in it; a key of two parts | A key of two parts | Stated |
 | E5 | `1.0 = 1`, `m-7 = M-7` | Equal or not | Equal: numbers as numbers, text without capitals | Stated |
-| E6 | In `expect:`, a line that is both the name of a question of the data model and an expression | The question; the expression | The question | **Silent** (unlikely: a question would have to be named `loans`) |
-| E7 | In a scenario, `the NAME:` that is both a thing of `concerns:` and a plain value some step names | The record; the value | The record | **Silent** |
-| E8 | `change note line 3` with records `note` and `note line` | The note "line 3"; the note line "3" | The longer record name | **Silent** |
+| E6 | *(from the code)* In `expect:`, a line that is both the name of a question of the data model and an expression | The question; the expression | The question | **Silent** (unlikely: a question would have to be named `loans`) |
+| E7 | *(from the code)* In a scenario, `the NAME:` that is both a thing of `concerns:` and a plain value some step names | The record; the value | The record | **Silent** |
+| E8 | *(from the code; D6 is the same choice, and was run)* `change note line 3` with records `note` and `note line` | The note "line 3"; the note line "3" | The longer record name | **Silent** |
 
 ## 3. The data model in words (`lib/data.ml`, `lib/registry.ml`)
 

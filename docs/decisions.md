@@ -1097,3 +1097,50 @@ list; a list of records held inside is shown; `includes` of such a
 list is refused; no scenario is run while a condition or a body has a
 problem. What it raised for a ruling is in
 [domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).
+
+## D48. The next increment approved; more than one reading is never taken in silence
+
+2026-12-16. On the seven proposals of
+[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next):
+"All recommendations approved, in the recommended order." That is:
+questions read onto the same tree, keeping their words as a second
+written form (1); `makes true:` tied to `does:` by a fact defined as
+a condition on the records (5); a slot that may be left unfilled (3)
+and a scenario of one operation (4); a field of each of a list (2).
+Undoing when an activity stops is recorded and not built (6); words
+for `WAY when:` wait for 1 (7).
+
+With it, a concern: "when you say 'of two sentences a step's words
+fit', are we silently resolving ambiguous parses? We should analyze
+all cases where a text could be interpreted multiple ways."
+
+**The answer was yes.** The rule added after the fifth trial (the
+sentence with more words of its own is taken) chose between two
+readings and told the author nothing unless a later check happened
+to fail. It was a decision of notation made as a fix, which the
+working practice does not allow. The audit asked for is
+[ambiguity.md](ambiguity.md).
+
+**Built.**
+
+- The audit: every place found where a reader takes one of several
+  readings, each run, classed as reported, stated or silent.
+- Faults under any policy, fixed: words in quotes in a step are
+  never the sentence's own words; a record cannot stand where a
+  plain value is taken; two records that share a name or a plural,
+  and two files that call themselves one data model, are refused.
+- *Interim, until the ruling below:* a step whose words fit more
+  than one sentence is reported as a suggestion naming both; the
+  choice itself is unchanged.
+- Of proposal 1: the model and engine of a data model
+  (`lib/data_model.ml`) now stand apart from its reader
+  (`lib/data.ml`), with the expression tree between them; a
+  question in words is read to that tree (`Data.to_expr`) and worked
+  out by `Expr.eval`. One evaluator; every pinned output unchanged.
+  Not yet: a question's checks (`Data.cond_faults`) on the tree;
+  `today` in a question.
+
+**Waiting on the maintainer:** the policy for more than one reading,
+[ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer),
+in three groups with a recommendation for each.
+

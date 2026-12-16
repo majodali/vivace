@@ -111,9 +111,15 @@ inside, plain values in slots
 ([domains/data.md §15](domains/data.md#15-increment-5-as-built)).
 Tried in the fifth system trial.
 
-**Waiting on the maintainer:** the proposals after the trial of
-increment 5, in
+D48: the proposals after the fifth trial are approved, in the order
+1, 5, 3 and 4, 2 of
 [domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).
+Of 1, questions are worked out on the one tree; their checks and
+`today` are next. The audit of texts with more than one reading is
+[ambiguity.md](ambiguity.md).
+
+**Waiting on the maintainer:** the policy for a text with more than
+one reading, [ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

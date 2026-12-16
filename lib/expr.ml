@@ -3,6 +3,8 @@
     with a dot. An expression is read once into a tree, checked against the data
     model without being run, and worked out against the records kept. *)
 
+module Data = Data_model
+
 let lower = String.lowercase_ascii
 let quoted = System.quoted
 let ( let* ) = Result.bind

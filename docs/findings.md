@@ -35,7 +35,7 @@ listed here until a model replaces it.
 | H6 | What differs between two versions of a plan is worked out by an OCaml function that knows each element and property, with a sentence for each (`lib/pex.ml`, `differences`) | Nothing more than the model itself: its elements, what identifies one, and its properties. A comparison should follow from those |
 | H7 | The comparisons a value takes, their words, how each kind of value is written and read, and the sentences made for a named value are OCaml (`lib/model.ml`, `comparisons`, `scan_*`, `domain`). "At most one" is the only rule a domain can state, and it is a keyword | A kind of value as a model element with its order and its written form; a rule as a statement over facts, of which "at most one" is an instance; a derived fact as a definition |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
-| H11 | `lib/data.ml` and `lib/system.ml` read, check and give meaning in one pass. The engine (`Data.add`, `change`, `remove`, `row_faults`) and the scenario runner (`lib/run.ml`) work on the model alone, but an example set still checks values as it reads them, and a system's checks are inside its reader | The model as data apart from any notation, with its rules stated on it; each notation a mapping to it (the grammar-to-model metamodel the maintainer plans) |
+| H11 | Partly paid (D48): `lib/data_model.ml` holds the data model and its engine with no reader in it. Still: `lib/data.ml` and `lib/system.ml` read, check and give meaning in one pass. The engine (`Data.add`, `change`, `remove`, `row_faults`) and the scenario runner (`lib/run.ml`) work on the model alone, but an example set still checks values as it reads them, and a system's checks are inside its reader | The model as data apart from any notation, with its rules stated on it; each notation a mapping to it (the grammar-to-model metamodel the maintainer plans) |
 | H12 | Partly paid (D47): expressions are a tree with a check and an evaluator (`lib/expr.ml`), read by a hand-written parser. Statements are still read by hand in `lib/run.ml`, and the questions of a `.data` file have their own conditions and their own reader (`Data.parse_cond`, `Data.holds`) | One model of expressions and statements, shared by questions, bodies, scenarios and the logic side of the fact notation; each written form a mapping to it |
 
 ### H8. Reading and reporting, three times over
@@ -971,3 +971,26 @@ the records that make it true need one definition (D31 paused this).
 pay first.
 *Consequence for Allegro.* None beyond the above.
 *Status.* Open; (1) to (4) and (6) put to the maintainer.
+
+### F53. A tie-break added as a fix was a decision of notation, and there were twenty more
+
+*Found.* After the fifth trial a rule was added without being put
+to the maintainer: of two sentences a step fits, the longer wins. An
+audit then found, across the system, data and expression readers,
+some twenty-five places where a text has more than one reading; ten
+were resolved in silence by first match, longest match or a
+fallback to free words, and four of those were plain faults (a cut
+made inside quotes, a record taken as a text, two records of one
+plural, two files of one name).
+*Evidence.* [ambiguity.md](ambiguity.md); `test/system.t`, "More
+than one reading".
+*Consequence for Vivace.* Every reader written by hand makes these
+choices where nobody sees them. A reader derived from a declared
+grammar could check the grammar itself for two rules that match one
+text, once, where it is declared. Until then: no tie-break without a
+ruling, and each one listed and pinned.
+*Consequence for Allegro.* The grammar-to-model mapping needs an
+ambiguity check on the mapping, not on each text; and one tokenizer
+(what a value is, what quotes do) under every notation.
+*Status.* Four faults fixed; the policy is put to the maintainer.
+
