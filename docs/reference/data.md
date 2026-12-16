@@ -319,6 +319,13 @@ capitals. A record's name may be singular or plural (`loan where`,
 `loans where`). A comparison with a value that is missing is false,
 except `is not`, which is true.
 
+**In the plain form.** A question may instead be written as the
+system reference writes conditions ("What an operation does"):
+`loans where due < today and returned on = missing`, or
+`count(loans where ...)` for how many. A question is in one form or
+the other, not a mix; words are tried first, and the few texts both
+forms read (`loans`, `... is missing`) mean the same in each.
+
 A question is checked against the types before it is asked: a field
 the record does not have, `before` asked of a number, or a word that
 is not one of a field's words is refused with the reason.

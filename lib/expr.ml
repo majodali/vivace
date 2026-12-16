@@ -854,6 +854,24 @@ let same (ta, a) (tb, b) : int option =
       | _ -> Some (compare (lower (Data.norm_key x)) (lower (Data.norm_key y))))
   | _ -> None
 
+(** Whether an expression speaks of `today`. *)
+let rec mentions_today = function
+  | Today -> true
+  | Word _ | Text _ | Missing | Slot _ | Days _ -> false
+  | Dot (a, _) | Count a | Exists a | Sum a | Is_empty a | Is_missing a | Not a
+    ->
+      mentions_today a
+  | Key l -> List.exists mentions_today l
+  | Rows (_, c) -> Option.fold ~none:false ~some:mentions_today c
+  | Where (a, b)
+  | Plus (a, b)
+  | Minus (a, b)
+  | Cmp (_, a, b)
+  | Includes (a, b)
+  | And (a, b)
+  | Or (a, b) ->
+      mentions_today a || mentions_today b
+
 (** The record a list or a set holds, if it holds records. *)
 let held_records records t =
   match Data.bare t with

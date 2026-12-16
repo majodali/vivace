@@ -1097,3 +1097,22 @@ fact with words added, and the closest fact is the one named; the
 reference; a quoted value in `expect:`; three messages. Put to the
 maintainer: [domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
 
+### F57. With meanings, the two examples showed what they had never tested
+
+*Found.* Once facts could be asked by their words and coverage was
+reported, the library and repair examples, both "as expected"
+throughout, listed five points between them: endings no scenario
+reaches (`already in the workshop`, `nothing done`), and facts made
+true with no meaning to check them (`{repair job} is finished`).
+The library's `needs:` and `achieves:` were worked out on the
+records for the first time and held.
+*Evidence.* `vivace check examples/systems/repairs.system`;
+`test/system.t`.
+*Consequence for Vivace.* "As expected" said nothing about how much
+was expected. The open points are now the honest measure of a
+system's tests, and the examples are left showing theirs.
+*Consequence for Allegro.* The reasoning D31 paused (does the
+activity reach its goal) has a ground to restart from: facts with
+meanings, worked out on records at the start and end of a run.
+*Status.* Built (D51, 1 and 3). Not trialled.
+

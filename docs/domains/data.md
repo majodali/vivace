@@ -872,3 +872,13 @@ when they end otherwise), and the facts made true that have no
 meaning. The two examples show five such points between them, left
 as they are.
 
+**4. A question in either form.** A question of the data model, an
+expectation of an example set and `vivace ask` take the plain form
+as well as words; both read to the one tree. That the texts both
+forms read mean the same is true by inspection of the two readers
+and is not checked by the tool: a debt of the kind of H13.
+
+Left of D51: 5 (the answer of a step as the user it creates), to be
+put as its own proposal. This increment has had no trial of its own
+yet.
+

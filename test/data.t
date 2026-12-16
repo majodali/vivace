@@ -688,8 +688,9 @@ A question that does not fit the types is refused, with why.
   "name" is text, so there is nothing of its own to ask about (`name's length`).
   [2]
   $ vivace ask ../examples/systems/library.data "a quiet week" "loans where due is missing"
-  "due" is never missing: its type does not say `if any`.
-  [2]
+  loans where due is missing, in "a quiet week"
+  
+  None, of 1 loan.
   $ vivace ask ../examples/systems/library.data "a quiet week" "loans where borrower is M-7"
   A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to.
   [2]
@@ -1289,3 +1290,61 @@ that begins as another keeps its day unless it says its own.
     begins as "a Monday"
     today is 2026-03-10
   
+
+A question in either written form (D51, 4): in words, or in the plain
+form, each checked against the types before it is asked.
+
+  $ cat > q.data <<END
+  > data Loans
+  > about: Loans of a library.
+  > 
+  > a loan has:
+  >   number: text
+  >   due: date
+  >   back: date, if any
+  >   identified by: number
+  > 
+  > repositories:
+  >   register: keeps loans
+  > 
+  > questions:
+  >   overdue: loans where due is before today and back is missing
+  >   overdue plainly: loans where due < today and back = missing
+  >   how many out: count(loans where back is missing)
+  >   wrong field: loans where dew < today
+  >   wrong shape: count(loans) > 1
+  >   neither: loans whose due has passed
+  > 
+  > examples: a Monday
+  >   today: 2026-03-09
+  >   loans:
+  >     | number | due | back |
+  >     | L-1 | 2026-03-01 | |
+  >     | L-2 | 2026-03-09 | |
+  >     | L-3 | 2026-03-02 | 2026-03-03 |
+  >   expect:
+  >     overdue: L-1
+  >     overdue plainly: L-1
+  >     how many out: 2
+  >     loans where due >= today: L-2
+  > END
+  $ vivace check q.data | sed -n '/^Problems/,/^$/p'
+  Problems (3)
+    - In the question "wrong field": A loan has no field "dew". Did you mean "due"? Its fields: number, due, back. [line 17]
+    - In the question "wrong shape": A question in the plain form asks for records: `RECORDS where CONDITION`, or `count(RECORDS where CONDITION)`. [line 18]
+    - In the question "neither": A question asks for records of one type: `loans`, `loans where CONDITION`, `how many loans`. "loans whose due has passed" is not a record of this model. Its records: loans. [line 19]
+  
+  $ vivace ask q.data "a Monday" "overdue plainly"
+  overdue plainly (loans where due < today and back = missing), in "a Monday"
+  
+  L-1
+  
+  loans (1)
+    | number | due        |
+    | L-1    | 2026-03-01 |
+  
+  1 of 3 loans
+  $ vivace ask q.data "a Monday" "count(loans where due <= today)"
+  count(loans where due <= today), in "a Monday"
+  
+  3, of 3 loans

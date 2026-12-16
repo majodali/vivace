@@ -134,9 +134,17 @@ a list, `where` over a list, a sum) and 3 (an optional part of a
 sentence, D50). The sixth trial closed the increment (F56): clean on
 the third run, the new parts usable at once, and four faults fixed.
 
-**Waiting on the maintainer:** what comes next for the data model
-and scenarios,
-[domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
+D51: the proposals after the sixth trial, built in the order ruled:
+a fact wherever a condition stands (and `needs:`, `achieves:` worked
+out in a scenario); a list answer compared in order, and values in
+the trace; what the scenarios left untested; a question in either
+written form
+([domains/data.md §20](domains/data.md#20-increment-7-as-built-so-far-d51)).
+Not yet trialled.
+
+**Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
+as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
+the user it creates) as its own proposal; a trial of increment 7.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

@@ -98,7 +98,14 @@ type cond =
   | Or of cond * cond
   | Not of cond
 
-type query = { counting : bool; of_type : string; cond : cond option }
+type query = {
+  counting : bool;
+  of_type : string;
+  cond : cond option;  (** the condition, where the question is in words *)
+  plain : string option;
+      (** the condition as written, where the question is in the plain form *)
+}
+
 type repo = { pname : string; pline : int; keeps : string list }
 
 type meaning = {

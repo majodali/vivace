@@ -245,7 +245,7 @@ let rec cond_faults records (r : record) = function
                      to; ask about one of its fields (`FIELD\'s FIELD`)")))
 
 (** A question: `loans`, `loans where CONDITION`, `how many loans ...`. *)
-let parse_query records text : (query, string) result =
+let words_query records text : (query, string) result =
   let s = String.trim text in
   let counting = starts "how many " s in
   let s = if counting then after "how many" s else s in
@@ -269,14 +269,79 @@ let parse_query records text : (query, string) result =
            (String.concat ", " (List.map (fun r -> r.plural) records)))
   | Some r -> (
       match cond with
-      | None -> Ok { counting; of_type = r.rname; cond = None }
+      | None -> Ok { counting; of_type = r.rname; cond = None; plain = None }
       | Some c -> (
           match parse_cond c with
           | Error m -> Error m
           | Ok c -> (
               match cond_faults records r c with
               | m :: _ -> Error m
-              | [] -> Ok { counting; of_type = r.rname; cond = Some c })))
+              | [] ->
+                  Ok
+                    { counting; of_type = r.rname; cond = Some c; plain = None }
+              )))
+
+(** A question, in either written form (D51, 4): in words, or in the plain form
+    (`loans where returned on = missing`, `count(loans where ...)`). Words are
+    tried first; a text both forms read (`loans`, `... is missing`) means the
+    same in each. *)
+let parse_query records text : (query, string) result =
+  match words_query records text with
+  | Ok q -> Ok q
+  | Error in_words -> (
+      let d =
+        {
+          name = "";
+          domain = None;
+          summary = "";
+          records;
+          repos = [];
+          questions = [];
+          meanings = [];
+          examples = [];
+        }
+      in
+      let looks_plain =
+        List.exists (String.contains text) [ '='; '<'; '>'; '('; '.'; '!' ]
+      in
+      let rows counting = function
+        | Expr.Rows (p, c) -> (
+            match Expr.plural_record d p with
+            | None -> Error (Expr.no_records d p)
+            | Some r -> (
+                match snd (Expr.check d [] None (Expr.Rows (p, c))) with
+                | m :: _ -> Error m
+                | [] ->
+                    Ok
+                      {
+                        counting;
+                        of_type = r.rname;
+                        cond = None;
+                        plain = Option.map Expr.written c;
+                      }))
+        | _ ->
+            Error
+              "A question in the plain form asks for records: `RECORDS where \
+               CONDITION`, or `count(RECORDS where CONDITION)`."
+      in
+      match Expr.parse (String.trim text) with
+      | Ok (Expr.Count x) -> (
+          match rows true x with
+          | Ok q -> Ok q
+          | Error m -> Error (if looks_plain then m else in_words))
+      | Ok e -> (
+          match rows false e with
+          | Ok q -> Ok q
+          | Error m -> Error (if looks_plain then m else in_words))
+      | Error m -> Error (if looks_plain then m else in_words))
+
+(** Whether a question speaks of `today`. *)
+let asks_today (q : query) =
+  Option.fold ~none:false ~some:uses_today q.cond
+  ||
+  match Option.map Expr.parse q.plain with
+  | Some (Ok e) -> Expr.mentions_today e
+  | _ -> false
 
 (** A condition in words, as the tree every written form of a condition is read
     to (D47, D48). The left of a comparison is a field of the record, by the way
@@ -322,10 +387,14 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
     }
   in
   let all = Option.value ~default:[] (List.assoc_opt q.of_type rows) in
-  match q.cond with
+  match
+    match (q.cond, q.plain) with
+    | Some c, _ -> Some (to_expr c)
+    | None, Some t -> Result.to_option (Expr.parse t)
+    | None, None -> None
+  with
   | None -> all
-  | Some c ->
-      let e = to_expr c in
+  | Some e ->
       List.filter
         (fun (row : row) ->
           match
@@ -1935,10 +2004,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                                   ...` instead."
                                  (String.capitalize_ascii r.plural));
                             None)
-                          else if
-                            !today = None
-                            && Option.fold ~none:false ~some:uses_today q.cond
-                          then (
+                          else if !today = None && asks_today q then (
                             problem g.line
                               (Printf.sprintf
                                  "%s speaks of `today`, and this example set \
@@ -2331,9 +2397,7 @@ let ask (d : t) set text : (string, string) result =
       in
       match q with
       | Error m -> Error m
-      | Ok (q, _)
-        when e.today = None && Option.fold ~none:false ~some:uses_today q.cond
-        ->
+      | Ok (q, _) when e.today = None && asks_today q ->
           Error
             (Printf.sprintf
                "This speaks of `today`, and the example set %s does not say \

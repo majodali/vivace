@@ -1497,9 +1497,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                         d.questions
                     with
                     | Some (_, _, (q : Data.query))
-                      when today = None
-                           && Option.fold ~none:false ~some:Data.uses_today
-                                q.cond ->
+                      when today = None && Data.asks_today q ->
                         Error
                           (Printf.sprintf
                              "The question %s speaks of `today`, and the \
