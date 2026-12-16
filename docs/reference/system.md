@@ -522,14 +522,20 @@ A step in free words, or naming an operation with no body, is passed
 over and ends in its ordinary way. A `repeats until` block is run
 once. The activity ends `done` at its last step, or `stopped, WAY`
 where a block stops, WAY being the ending or the way chosen; `ends:
-stopped` alone is satisfied by any stop.
+stopped` alone is satisfied by any stop. A run in which a body is
+refused, or a choice is not said, ends `not run to its end`: that is
+the one problem reported, whatever was expected. Steps keep the
+numbers `show FILE ACTIVITY` gives them, so the steps of a `when`
+block that was not taken leave a gap.
 
 `vivace check` runs every scenario and counts those that went as
 expected; one that did not is a problem. `vivace show FILE SCENARIO`
 shows what happened, step by step.
 
 Not yet in the notation: a slot for a plain value such as a date or a
-number; a step given a list or a plain value; what a user answers in
+number, so a scenario cannot bring in someone new; a new key for a
+record that is added (a next number, text joined); adding to a list
+held inside a record; a step given a list or a plain value; what a user answers in
 a scenario; repeating more than once; what an operation makes true
 when it does not end in the ordinary way; the steps inside a
 component that carry an operation out.

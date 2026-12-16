@@ -104,6 +104,10 @@ D46: the model's engine stands apart from the reader, the new parts
 are in a plain form, and increment 4 is built: the answer of a step,
 operation bodies, scenarios.
 
+**Waiting on the maintainer:** the proposals after the trial of
+increment 4, in
+[domains/data.md §14](domains/data.md#14-after-the-trial-of-increment-4-proposed-next).
+
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
 notation (rules, "every");
@@ -140,3 +144,4 @@ notation (rules, "every");
 | 2026-12-16 | The third system trial (`usability/system-3`): a repair shop's system with operations, sound at the second check; overlapping sentences, two messages and `show` fixed after it (F41 to F44) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | D44 built: `makes true:` beneath an operation; a step naming the operation carries those facts; a component holds what its operations make true and every fact about the kinds it keeps | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | Data model increment 4 (D45, D46): the engine (`Data.add`, `change`, `remove`) apart from the reader; `gives: the NAME` beneath a step; operation bodies in a plain form (`WAY when:`, `does:`); `scenario NAME` run by `check` against an example set, shown step by step (`lib/run.ml`) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | The fourth system trial (`usability/system-4`): bodies and two scenarios written and passing; after it, values that cannot be worked out are refused, goals and `makes true:` may speak of a step's answer, a broken run is one problem (F45 to F48) | the branch `claude/dreamy-cerf-apf9g4` |

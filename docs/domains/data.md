@@ -582,3 +582,30 @@ itself: the member it sent to ask for a title already had a hold on
 it in the example set, so the activity stopped at its second step.
 That is what a functional test is for (F45).
 
+## 14. After the trial of increment 4: proposed next
+
+From F47 and F48. None is built.
+
+1. **One expression language** for the plain form, replacing the
+   three: a condition is the same after `where`, in `WAY when:` and
+   in a scenario; a field is reached one way. Then `already started
+   when: {repair job}.status != waiting` and `nothing done when:
+   {repair job}.work done is empty` are both sayable, and "is there
+   one" has a form of its own (`exists(customers where ...)`).
+   *Recommended first*: it is the model the words will map to, and
+   the rest builds on it.
+2. **A new key**: (a) a function in the body, `next(repair jobs)`
+   and text joined, `"J-" & next(...)`; (b) declared on the record in
+   the data model (`job number: text, numbered J-1, J-2, ...`), so
+   that `add` need not set it. *Recommended:* (b); how a key arises
+   is a fact about the record, not about one operation.
+3. **Adding to what is held inside**: `add piece of work to {repair
+   job}.work done: description = ..., minutes = ...`.
+   *Recommended:* as written here.
+4. **Plain values in slots** (D45.2), now needed: a scenario cannot
+   be about a new customer without them. *Recommended:* after 1,
+   with the scenario giving the values (`the name: "Mei Chen"`).
+5. **Static checks of bodies**: every value checked against its
+   field's type without running a scenario. Follows from 1.
+
+Order recommended: 1 and 5 together, then 2, 3, 4.

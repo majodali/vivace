@@ -832,3 +832,65 @@ needs; (6) supports the position that the verb should follow from
 the operation.
 *Status.* Open; (1), (2) and (3) are proposed for increment 4.
 
+### F45. The first scenario found a fault in its own example
+
+*Found.* The first run of the first library scenario stopped at step
+2: the member sent to ask for a title already had a hold on it in
+the example set. Nothing in `check` had shown it before.
+*Evidence.* D46; `examples/systems/library.system`, "Tom asks twice".
+*Consequence for Vivace.* Running an activity against example data
+tests the activity and the data together, as D33 expected.
+*Status.* Kept.
+
+### F46. Bodies and scenarios were written from the reference, with about 25 runs
+
+*Found.* A fresh agent gave five operations bodies, moved a record
+from `concerns:` to a step's answer and wrote two scenarios that
+pass. It took three runs on the file and some twenty on copies made
+to find out what could be said. `show SCENARIO` answered which
+records were added and changed at which steps.
+*Evidence.* `usability/system-4/`.
+*Consequence for Vivace.* The plain form is writable; the cost was
+in not knowing what is expressible and in the tool accepting what it
+did not understand.
+*Status.* Kept.
+
+### F47. The tool stored what it could not work out
+
+*Found.* `job number = "J-" + count(repair jobs) + 1` was stored as
+that text, and a list of records was set to a word. A goal could not
+speak of a record a step is given, so moving a record from
+`concerns:` to an answer cost the activity its `achieves:`; an
+operation could not make a fact true of the record it gives. One
+refused step produced a problem for every expectation after it.
+*Evidence.* `usability/system-4/results.md`, parts 2, 3 and 5.
+*Status.* Fixed: a value that cannot be worked out, or of the wrong
+shape for its field, is refused; `achieves:` and `makes true:` may
+speak of the record given; a run that does not reach its end is one
+problem; `show` says which fields a step changed. Not fixed: a body
+is checked against field types only when a scenario runs it; `needs:`
+is not checked against a scenario's records.
+
+### F48. What bodies cannot say, and the plain form as three small languages
+
+*Found.* Not sayable: (1) a new key for an added record; (2) adding
+to a list held inside a record (the heart of the trial's domain: a
+piece of work in a repair job); (3) values the caller supplies, so
+that no scenario can be about a new customer; (4) a condition on a
+slot directly (`{repair job}.work done is empty`), which must be
+wrapped as `count(... where key is {slot} and ...) > 0`. On the plain
+form: conditions are words inside `where` and signs outside it, with
+the signs the poorer of the two; a field is reached as `{job}.status`
+in a body and `owner's email` in a condition; a change is `status:
+done` in an example set and `status = done` in a body. "It is where I
+stopped reading the file aloud and started debugging it", acceptable
+for a part declared provisional.
+*Evidence.* `usability/system-4/results.md`, part 5.
+*Consequence for Vivace.* The plain form should be one expression
+language, not three: the same conditions and the same way to a field
+wherever a value or a condition stands. That is debt H12 stated as a
+requirement, and it is the model the words will later map to.
+*Consequence for Allegro.* Expressions, conditions and statements
+are one metamodel shared by questions, operation bodies, scenarios
+and (later) rules.
+*Status.* Open; put to the maintainer (domains/data.md §14).
