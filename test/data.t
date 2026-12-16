@@ -1185,3 +1185,91 @@ a name used twice. A line said once is a problem when it stands twice.
   Problems (1)
     - `about:` is written twice here (also on line 2). It is said once: neither line is taken over the other. [line 3]
   
+
+`today` in a question (D48, 1): bare, it is the day the example set
+says it is (`today: DATE`), and is asked of a date. An example set
+that begins as another keeps its day unless it says its own.
+
+  $ cat > due.data <<END
+  > data Loans
+  > about: Loans of a library.
+  > 
+  > a loan has:
+  >   number: text
+  >   due: date
+  >   note: text
+  >   when: one of today, later
+  >   identified by: number
+  > 
+  > repositories:
+  >   register: keeps loans
+  > 
+  > questions:
+  >   overdue: loans where due is before today
+  >   due now: loans where due is today
+  >   odd: loans where note is today
+  >   said: loans where note is "today"
+  >   clash: loans where when is today
+  > 
+  > examples: a Monday
+  >   today: 2026-03-09
+  >   loans:
+  >     | number | due | note | when |
+  >     | L-1 | 2026-03-01 | today | later |
+  >     | L-2 | 2026-03-09 | x | today |
+  >     | L-3 | 2026-03-20 | y | later |
+  >   expect:
+  >     overdue: L-1
+  >     due now: L-2
+  >     said: L-1
+  >     loans where due is on or after today: L-2, L-3
+  > 
+  > examples: the day after
+  >   from: a Monday
+  >   today: 2026-03-10
+  >   expect:
+  >     overdue: L-1, L-2
+  > 
+  > examples: no day
+  >   loans:
+  >     | number | due | note | when |
+  >     | L-1 | 2026-03-01 | a | later |
+  >   expect:
+  >     overdue: L-1
+  > 
+  > examples: a bad day
+  >   today: 2026-02-30
+  >   today: tomorrow
+  > END
+  $ vivace check due.data | sed -n '/^Problems/,/^$/p'
+  Problems (6)
+    - In the question "odd": `today` is the day it is, a date, and "note" is text. For the text, write "today". [line 17]
+    - In the question "clash": `today` can be read two ways here: it is the day, a word of the language, and one of the values of "when". Nothing is chosen between them. For the value write "today". [line 19]
+    - "overdue" speaks of `today`, and this example set does not say what day it is. Add `today: YYYY-MM-DD` beneath `examples: no day`. [line 45]
+    - `today:` is a date, written YYYY-MM-DD, and "2026-02-30" is not one. [line 48]
+    - `today:` is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 49]
+    - `today:` is written twice here (also on line 48). It is said once: neither line is taken over the other. [line 49]
+  
+  $ vivace ask due.data "a Monday" "how many loans where due is before today"
+  how many loans where due is before today, in "a Monday"
+  
+  1, of 3 loans
+  $ vivace ask due.data "the day after" overdue
+  overdue (loans where due is before today), in "the day after"
+  
+  L-1, L-2
+  
+  loans (2)
+    | number | due        | note  | when  |
+    | L-1    | 2026-03-01 | today | later |
+    | L-2    | 2026-03-09 | x     | today |
+  
+  2 of 3 loans
+  $ vivace ask due.data "no day" overdue
+  This speaks of `today`, and the example set "no day" does not say what day it is. Add `today: YYYY-MM-DD` beneath it.
+  [2]
+  $ vivace show due.data "the day after" | sed -n 1,4p
+  the day after (an example set of Loans)
+    begins as "a Monday"
+    today is 2026-03-10
+  

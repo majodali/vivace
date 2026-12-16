@@ -65,6 +65,7 @@ type example = {
   eline : int;
   rows : (string * row list) list;  (** by record type *)
   from : string option;  (** the example set it begins as *)
+  today : string option;  (** the day it is there, if it says *)
   changes : string list;  (** what was then done, in words *)
   expects : (string * string * bool) list;
       (** a question, its answer here, and whether that was the one expected *)

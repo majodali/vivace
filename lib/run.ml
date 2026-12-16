@@ -1074,7 +1074,17 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                         (fun (name, _, _) -> lower name = lower qtext)
                         d.questions
                     with
-                    | Some (_, _, q) -> Ok (Data.answer d.records !st q)
+                    | Some (_, _, (q : Data.query))
+                      when today = None
+                           && Option.fold ~none:false ~some:Data.uses_today
+                                q.cond ->
+                        Error
+                          (Printf.sprintf
+                             "The question %s speaks of `today`, and the \
+                              scenario does not say what day it is. Add \
+                              `today: YYYY-MM-DD` to the scenario."
+                             (quoted qtext))
+                    | Some (_, _, q) -> Ok (Data.answer ?today d.records !st q)
                     | None -> (
                         let slots =
                           List.map

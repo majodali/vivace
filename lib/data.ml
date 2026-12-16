@@ -1,5 +1,19 @@
 include Data_model
 
+(** How `today`, written bare as the value of a comparison, is kept in a
+    condition in words: the day the example set says it is. In quotes it is the
+    text. *)
+let today_mark = "\001today"
+
+let value v =
+  if unquote v = v && lower (String.trim v) = "today" then today_mark
+  else unquote v
+
+let rec uses_today = function
+  | And (a, b) | Or (a, b) -> uses_today a || uses_today b
+  | Not a -> uses_today a
+  | Atom (_, _, v, _) -> v = today_mark
+
 let rec parse_cond s : (cond, string) result =
   let s = String.trim s in
   let join mk parts =
@@ -63,7 +77,7 @@ let rec parse_cond s : (cond, string) result =
                       quotes (`includes \"a, b\"`); to ask for two values, ask \
                       twice (`X includes a and X includes b`)."
                      (quoted v))
-            | Some (`Has, v) -> Ok (Atom (path, Includes, unquote v, None))
+            | Some (`Has, v) -> Ok (Atom (path, Includes, value v, None))
             | Some (`Is, r) -> (
                 let pre =
                   [
@@ -84,9 +98,7 @@ let rec parse_cond s : (cond, string) result =
                         commas (after (if no then "not one of" else "one of") r)
                       in
                       match
-                        List.map
-                          (fun w -> Atom (path, Eq, unquote w, None))
-                          words
+                        List.map (fun w -> Atom (path, Eq, value w, None)) words
                       with
                       | [] -> Error "`is one of` needs its values, with commas."
                       | a :: rest ->
@@ -115,7 +127,7 @@ let rec parse_cond s : (cond, string) result =
                             (Atom
                                ( path,
                                  c,
-                                 unquote v,
+                                 value v,
                                  if unquote v = v then Some r else None ))
                       | None when unquote r = r && String.contains r ',' ->
                           Error
@@ -124,7 +136,7 @@ let rec parse_cond s : (cond, string) result =
                                 written in quotes; for any of several values \
                                 write `is one of A, B`."
                                (quoted r))
-                      | None -> Ok (Atom (path, Eq, unquote r, None))))))
+                      | None -> Ok (Atom (path, Eq, value r, None))))))
 
 let rec cond_faults records (r : record) = function
   | And (a, b) | Or (a, b) -> cond_faults records r a @ cond_faults records r b
@@ -153,6 +165,26 @@ let rec cond_faults records (r : record) = function
               (quoted (String.concat "\'s " path))
               word whole word v;
           ]
+      | Ok g when v = today_mark -> (
+          (* `today`, bare: the day, and so asked of a date only (D49). *)
+          let what = quoted (String.concat "\'s " path) in
+          match (Data_model.bare g.ty, cmp) with
+          | Simple Date, (Eq | Ne | Before | After | On_before | On_after) -> []
+          | Simple (One_of ws), _ when List.mem "today" (List.map lower ws) ->
+              [
+                Printf.sprintf
+                  "`today` can be read two ways here: it is the day, a word of \
+                   the language, and one of the values of %s. Nothing is \
+                   chosen between them. For the value write \"today\"."
+                  what;
+              ]
+          | t, _ ->
+              [
+                Printf.sprintf
+                  "`today` is the day it is, a date, and %s is %s. For the \
+                   text, write \"today\"."
+                  what (held records t);
+              ])
       | Ok g -> (
           let what = quoted (String.concat "\'s " path) in
           let t = Data_model.bare g.ty in
@@ -260,7 +292,7 @@ let rec to_expr : cond -> Expr.t = function
         | f :: rest ->
             List.fold_left (fun e g -> Expr.Dot (e, g)) (Expr.Word f) rest
       in
-      let v = Expr.Text lit in
+      let v = if lit = today_mark then Expr.Today else Expr.Text lit in
       match cmp with
       | Eq -> Expr.Cmp ("=", l, v)
       | Ne -> Expr.Cmp ("!=", l, v)
@@ -274,7 +306,8 @@ let rec to_expr : cond -> Expr.t = function
       | Includes -> Expr.Includes (l, v))
 
 (** The records a question finds: worked out on the one tree. *)
-let run records (rows : (string * row list) list) (q : query) : row list =
+let run ?today records (rows : (string * row list) list) (q : query) : row list
+    =
   let r = Option.get (find_record records q.of_type) in
   let d =
     {
@@ -296,13 +329,7 @@ let run records (rows : (string * row list) list) (q : query) : row list =
         (fun (row : row) ->
           match
             Expr.eval_truth
-              {
-                d;
-                st = rows;
-                slots = [];
-                today = None;
-                row = Some (r, row.values);
-              }
+              { d; st = rows; slots = []; today; row = Some (r, row.values) }
               e
           with
           | Ok b -> b
@@ -310,8 +337,8 @@ let run records (rows : (string * row list) list) (q : query) : row list =
         all
 
 (** The answer on one line: a count, or what identifies each record found. *)
-let answer records rows (q : query) =
-  let found = run records rows q in
+let answer ?today records rows (q : query) =
+  let found = run ?today records rows q in
   let r = Option.get (find_record records q.of_type) in
   if q.counting then string_of_int (List.length found)
   else if found = [] then "none"
@@ -1366,7 +1393,15 @@ let read ?kinds text : (checked, (int * string) list) result =
       let is_op (c : Source.node) =
         List.exists
           (fun w -> starts w c.text)
-          [ "from:"; "add "; "change "; "remove "; "expect:"; "refused:" ]
+          [
+            "from:";
+            "today:";
+            "add ";
+            "change ";
+            "remove ";
+            "expect:";
+            "refused:";
+          ]
       in
       let ops, headings = List.partition is_op n.children in
       let rows =
@@ -1414,19 +1449,28 @@ let read ?kinds text : (checked, (int * string) list) result =
       in
       (* It may begin as another example set, and be changed from there. *)
       let from = ref None and changes = ref [] in
+      let today = ref None and own_day = ref false in
+      once n.children [ "from:"; "today:" ];
       let inherited = ref [] in
       let state = ref [] in
       let rows_of rn = Option.value ~default:[] (List.assoc_opt rn !state) in
       let set rn rs = state := (rn, rs) :: List.remove_assoc rn !state in
       List.iter
         (fun (c : Source.node) ->
-          if starts "from:" c.text then
+          if starts "today:" c.text then (
+            let day = after "today:" c.text in
+            own_day := true;
+            match literal_fault "`today:`" (Simple Date) day with
+            | Some m -> problem c.line m
+            | None -> today := Some day)
+          else if starts "from:" c.text then
             let name = after "from:" c.text in
             match
               List.find_opt (fun e -> lower e.ename = lower name) !built
             with
             | Some e ->
                 from := Some e.ename;
+                if not !own_day then today := e.today;
                 inherited :=
                   List.concat_map
                     (fun (_, rs) -> List.map (fun (r : row) -> r.vline) rs)
@@ -1762,8 +1806,19 @@ let read ?kinds text : (checked, (int * string) list) result =
                                   ...` instead."
                                  (String.capitalize_ascii r.plural));
                             None)
+                          else if
+                            !today = None
+                            && Option.fold ~none:false ~some:uses_today q.cond
+                          then (
+                            problem g.line
+                              (Printf.sprintf
+                                 "%s speaks of `today`, and this example set \
+                                  does not say what day it is. Add `today: \
+                                  YYYY-MM-DD` beneath `examples: %s`."
+                                 (quoted qtext) ename);
+                            None)
                           else
-                            let got = answer records rows q in
+                            let got = answer ?today:!today records rows q in
                             let norm x =
                               List.sort compare
                                 (List.map norm_key (commas (lower x)))
@@ -1793,6 +1848,7 @@ let read ?kinds text : (checked, (int * string) list) result =
               eline = n.line;
               rows;
               from = !from;
+              today = !today;
               changes = !changes;
               expects;
               refusals = !refusals;
@@ -2082,6 +2138,9 @@ let show_one (d : t) name : (string, string) result =
       (match e.from with
       | Some f -> Printf.bprintf b "  begins as %s\n" (quoted f)
       | None -> ());
+      (match e.today with
+      | Some t -> Printf.bprintf b "  today is %s\n" t
+      | None -> ());
       if e.changes <> [] then
         Printf.bprintf b "  then: %s\n" (String.concat "; " e.changes);
       List.iter
@@ -2137,13 +2196,21 @@ let ask (d : t) set text : (string, string) result =
       in
       match q with
       | Error m -> Error m
+      | Ok (q, _)
+        when e.today = None && Option.fold ~none:false ~some:uses_today q.cond
+        ->
+          Error
+            (Printf.sprintf
+               "This speaks of `today`, and the example set %s does not say \
+                what day it is. Add `today: YYYY-MM-DD` beneath it."
+               (quoted e.ename))
       | Ok (q, said) ->
           let b = Buffer.create 256 in
           let r = Option.get (find_record d.records q.of_type) in
           let all =
             Option.value ~default:[] (List.assoc_opt q.of_type e.rows)
           in
-          let found = run d.records e.rows q in
+          let found = run ?today:e.today d.records e.rows q in
           Printf.bprintf b "%s, in %s\n\n" said (quoted e.ename);
           if q.counting then
             Printf.bprintf b "%d, of %s\n" (List.length found)

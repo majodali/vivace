@@ -301,6 +301,7 @@ copies where title's author is George Eliot and (condition is good or condition 
 | `FIELD is VALUE`, `FIELD is not VALUE` | A simple value (a date and a number included), or a record pointed to (give what identifies it) |
 | `FIELD is one of A, B`, `FIELD is not one of A, B` | The same, against several values |
 | `FIELD is before DATE`, `is after`, `is on or before`, `is on or after` | A date |
+| `FIELD is before today`, `FIELD is today` | A date. `today`, bare, is the day the example set says it is; in quotes it is the text |
 | `FIELD is more than NUMBER`, `is less than`, `is at least`, `is at most` | A number |
 | `FIELD is missing`, `FIELD is given` | A field written `if any` |
 | `FIELD includes VALUE` | A list or a set |
@@ -386,6 +387,7 @@ examples: after the return
 | Line | Meaning |
 |---|---|
 | `from: NAME` | Begin with every record of that example set |
+| `today: DATE` | What day it is there, for a question that speaks of `today`. An example set that begins as another keeps its day unless it says its own. A question that speaks of `today` where no day is said is a problem |
 | `add a RECORD:` | A new record, its fields beneath |
 | `change the RECORD KEY:` | The fields that change, beneath, as `FIELD: VALUE`. `FIELD: missing` takes away a field that is `if any` |
 | `remove the RECORD KEY` | Take the record away |
