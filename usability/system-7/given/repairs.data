@@ -1,0 +1,206 @@
+# What a bicycle repair shop keeps. A repair job is numbered by the
+# model: `numbered from J-1`.
+
+data Shop records
+domain: bicycle repair
+about: The records a bicycle repair shop keeps of customers, their bicycles, repair jobs and parts.
+
+a customer has:
+  record of: customer
+  about: Someone who brings bicycles in for repair.
+  name: text
+  phone: text
+  email: text, if any
+  identified by: phone
+
+a bicycle has:
+  record of: bicycle
+  about: One bicycle belonging to a customer.
+  owner: a customer
+  frame number: text
+  make: text
+  kind: one of road, mountain, city, cargo
+  identified by: frame number
+
+a part has:
+  record of: part
+  about: A part the shop stocks and fits. Its price changes over time.
+  part number: text
+  name: text
+  price: number
+  identified by: part number
+
+a piece of work (pieces of work) has:
+  about: One thing done to a bicycle during a repair job.
+  description: text
+  minutes: number
+  parts used: a list of immutable private copies of parts
+
+a repair job has:
+  record of: repair job
+  about: One visit of a bicycle to the workshop.
+  job number: text, numbered from J-1
+  bicycle: a bicycle
+  booked in: date, immutable
+  finished: date, if any
+  status: one of waiting, in progress, done, collected
+  work done: a list of pieces of work
+  identified by: job number
+
+repositories:
+  customer book: keeps customers, bicycles
+  job sheet: keeps repair jobs
+  stockroom: keeps parts
+
+# What facts of the domain mean in these records.
+facts:
+  {bicycle} belongs to {customer}
+    means: {bicycle}.owner = {customer}
+
+questions:
+  not yet finished: repair jobs where status is waiting or status is in progress
+  early and done: repair jobs where booked in is before 2026-03-05 and (status is done or status is collected)
+  cargo without email: bicycles where kind is cargo and owner's email is missing
+  dear parts: how many parts where price is more than 10
+  on a Trek: repair jobs where bicycle's make is Trek
+
+examples: a week in March
+  customers:
+    | name       | phone    | email            |
+    | Ana Lima   | 555 0101 | ana@example.org  |
+    | Tom Okafor | 555 0102 |                  |
+    | Mei Chen   | 555 0103 |                  |
+    | Sam Reid   | 555 0104 | sam@example.org  |
+  bicycles:
+    | frame number | owner    | make    | kind     |
+    | WTU123       | 555 0101 | Trek    | road     |
+    | GX99817      | 555 0101 | Gazelle | city     |
+    | RM55501      | 555 0102 | Urban Arrow | cargo |
+    | BF31007      | 555 0103 | Bakfiets | cargo    |
+    | TK44410      | 555 0103 | Trek    | mountain |
+    | BB70022      | 555 0101 | Babboe  | cargo    |
+  parts:
+    | part number | name        | price |
+    | P-001       | Brake pad   | 12.50 |
+    | P-002       | Chain       | 24    |
+    | P-003       | Inner tube  | 6     |
+    | P-004       | Bell        | 8     |
+    | P-005       | Tyre        | 31    |
+  repair jobs:
+    a repair job:
+      job number: J-1
+      bicycle: WTU123
+      booked in: 2026-03-02
+      finished: 2026-03-04
+      status: done
+      work done:
+        a piece of work:
+          description: Replace chain
+          minutes: 30
+          parts used:
+            a part:
+              part number: P-002
+              name: Chain
+              price: 22
+        a piece of work:
+          description: Fix front puncture
+          minutes: 15
+          parts used:
+            a part:
+              part number: P-003
+              name: Inner tube
+              price: 6
+    a repair job:
+      job number: J-2
+      bicycle: RM55501
+      booked in: 2026-03-05
+      status: in progress
+      work done:
+        a piece of work:
+          description: Replace rear brake pads
+          minutes: 20
+          parts used:
+            a part:
+              part number: P-001
+              name: Brake pad
+              price: 12.50
+            a part:
+              part number: P-001
+              name: Brake pad
+              price: 12.50
+        a piece of work:
+          description: True the rear wheel
+          minutes: 25
+          parts used:
+
+    a repair job:
+      job number: J-3
+      bicycle: TK44410
+      booked in: 2026-03-03
+      finished: 2026-03-06
+      status: collected
+      work done:
+        a piece of work:
+          description: Fit new rear tyre
+          minutes: 20
+          parts used:
+            | part number | name | price |
+            | P-005       | Tyre | 29    |
+    a repair job:
+      job number: J-4
+      bicycle: GX99817
+      booked in: 2026-03-06
+      status: waiting
+      work done:
+    a repair job:
+      job number: J-5
+      bicycle: WTU123
+      booked in: 2026-03-06
+      finished: 2026-03-07
+      status: done
+      work done:
+        a piece of work:
+          description: Adjust gears
+          minutes: 10
+          parts used:
+  expect:
+    not yet finished: J-2, J-4
+    early and done: J-1, J-3
+    cargo without email: RM55501, BF31007
+    dear parts: 3
+    on a Trek: J-1, J-3, J-5
+
+examples: the week after
+  from: a week in March
+  change the repair job J-2:
+    finished: 2026-03-09
+    status: done
+  change the part P-001:
+    price: 14
+  add a customer:
+    name: Ravi Patel
+    phone: 555 0105
+    email: ravi@example.org
+  add a bicycle:
+    frame number: SP20031
+    owner: 555 0105
+    make: Specialized
+    kind: road
+  add a repair job:
+    bicycle: SP20031
+    booked in: 2026-03-10
+    status: waiting
+    work done:
+  remove the customer 555 0104
+  expect:
+    not yet finished: J-4, J-6
+    dear parts: 3
+
+examples: things a repository refuses
+  from: a week in March
+  refused:
+    change the repair job J-1:
+      booked in: 2026-03-01
+    remove the customer 555 0102
+    change the part P-003:
+      part number: P-300
