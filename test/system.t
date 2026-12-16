@@ -1639,7 +1639,7 @@ numbered by the model, and a list held inside a record added to.
 
   $ vivace check ../examples/systems/repairs.system | tail -2
   Sound so far: 1 thing is still open.
-  Scenarios: 2 run, 2 as expected.
+  Scenarios: 4 run, 4 as expected.
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in"
   Kit brings a first bicycle in (a scenario of "Bring a first bicycle in", from "a week in March")
   
@@ -1679,7 +1679,7 @@ numbered by the model, and a list held inside a record added to.
         ends: not known, known
         reads: customers
         used: by counter staff in Bring a first bicycle in, step 2
-    - register {name: text} with {phone: text}
+    - register {name: text} with {phone: text} [and email {email: text}]
         gives: a customer
         adds: a customer
         used: by counter staff in Bring a first bicycle in, step 4
@@ -2003,5 +2003,61 @@ A field of each of a list, `where` over a list held inside, and a sum
     - `sum(...)` takes a list of numbers (`sum({job}.work done.minutes)`), and "{repair job}.work done.description" is not one. [line 114]
     - "{repair job}.status" is not a list of records, so `where` cannot choose among them. [line 115]
     - A piece of work has no field "hours". Its fields: description, minutes, parts used. [line 116]
+  
+  $ cd ..
+
+An optional part of a sentence (D50): `[and email {email: text}]`. A
+step is written with it or without; left out, its slot has no value.
+A scenario of the operation leaves the slot's line out.
+
+  $ grep -n "and email" ../examples/systems/repairs.system | sed -n 1p
+  23:      register {name: text} with {phone: text} [and email {email: text}]
+  $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "register"
+    4. counter staff sets in customer book: register the name with the phone
+  $ vivace show ../examples/systems/repairs.system "A customer with an email" | sed -n '/^What happened/,$p'
+  What happened
+    1. the scenario asks customer book: register the name with the phone and email the email
+         added the customer 555 0142
+  
+  Ended: done
+  
+  Afterwards
+    customers where name = "Bo Li": 555 0142
+    count(customers where email = "bo@example.org"): 1
+  $ vivace show ../examples/systems/repairs.system "A customer without one" | sed -n '/^Afterwards/,$p'
+  Afterwards
+    count(customers where email is missing and name = "Bo Li"): 1
+
+A slot that may be left out cannot be written to a field that is never
+missing; the part's words belong to it, so another sentence that is
+this one with the part is refused; brackets are closed, and one part
+to a sentence.
+
+  $ mkdir part && cd part && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
+  $ sed 's/email = {email}/email = {email}, name = {email}/' repairs.system > never.system
+  $ vivace check never.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - {email} may be left out of a step, and "name" of a customer is never missing: its type does not say `if any`. [line 26]
+  
+  $ sed 's/^      is {phone: text} known/      register {name: text} with {phone: text} and email {email: text}\n&/' repairs.system > both.system
+  $ vivace check both.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `register {name: text} with {phone: text} and email {email: text}` and `register {name: text} with {phone: text} [and email {email: text}]` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 24]
+  
+  $ sed 's/ \[and email {email: text}\]$/ [and email {email: text}/' repairs.system > open.system
+  $ vivace check open.system 2>&1 | sed -n 1,4p
+  The system could not be read (1 error).
+  
+    line 23: An optional part of a sentence is written in square brackets, opened and closed: `[with phone {phone: text}]`.
+  $ sed 's/ \[and email {email: text}\]$/ [and email {email: text}] [twice]/' repairs.system > two.system
+  $ vivace check two.system 2>&1 | sed -n '/^Problems/,/^$/p' | cut -c1-120
+  Problems (7)
+    - A sentence has one optional part in square brackets for now. [line 23]
+    - "register the name with the phone" is not something "customer book" can do. It can: `is {phone: text} known`; `regis
+    - `gives:` beneath a step names the answer of an operation, and this step names none: its receiver says nothing under 
+    - "the customer" is not something this activity concerns. Name each thing in `concerns:`, as `a customer`, and then wr
+    - "the name" is not something "Bring a first bicycle in" concerns at its start, nor a plain value one of its steps giv
+    - "the name" is not something "Bring a first bicycle in" concerns at its start, nor a plain value one of its steps giv
+    - In the scenario "A customer without one", step 1: the scenario does not say what "the email" is. Add `the email: VAL
   
   $ cd ..

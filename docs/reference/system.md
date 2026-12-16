@@ -532,6 +532,15 @@ type alone (`{date}`) when there is one of it.
           add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
 ```
 
+**An optional part.** Words and slots in square brackets may be left
+out of a step: `register {name: text} with {phone: text} [and email
+{email: text}]` is written `register the name with the phone` or
+`register the name with the phone and email the email`. Left out,
+the part's slots have no value, so a body may write them only to a
+field that is `if any`. Where the part's words stand in a step they
+are that part; a value with those words in it is written in quotes.
+A sentence has one such part.
+
 A step fills such a slot with the value itself (`log 30 minutes of
 "a new chain" on the repair job`; text in quotes), or with a name
 beginning `the` (`register the name with the phone`), which a

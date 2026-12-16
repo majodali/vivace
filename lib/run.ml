@@ -196,7 +196,7 @@ let statement (d : Data.t) (n : Source.node) : (statement, string) Stdlib.result
 
 (** What is wrong with a line of a body, with nothing run, and the record it
     touches. *)
-let statement_faults (d : Data.t) slots (stmt : statement) :
+let statement_faults ?(maybe = []) (d : Data.t) slots (stmt : statement) :
     (string * Data.record) option * string list =
   let faults = ref [] in
   let fault m = if not (List.mem m !faults) then faults := !faults @ [ m ] in
@@ -223,6 +223,17 @@ let statement_faults (d : Data.t) slots (stmt : statement) :
             let s = check None e in
             match Expr.find_field r f with
             | None -> fault (Expr.no_field r f)
+            | Some x
+              when (not x.optional)
+                   &&
+                   match e with
+                   | Expr.Slot sl -> List.mem (lower sl) maybe
+                   | _ -> false ->
+                fault
+                  (Printf.sprintf
+                     "%s may be left out of a step, and %s of %s is never \
+                      missing: its type does not say `if any`."
+                     (Expr.written e) (quoted x.fname) (Data.article r.rname))
             | Some x -> (
                 (if not adding then
                    match Data.change_fault r x with
@@ -575,7 +586,11 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
               match statement d n with
               | Error m -> problem n.line m
               | Ok stmt -> (
-                  let touched, faults = statement_faults d slots stmt in
+                  let touched, faults =
+                    statement_faults
+                      ~maybe:(List.map lower o.optional)
+                      d slots stmt
+                  in
                   List.iter (problem n.line) faults;
                   match touched with
                   | Some (verb, r) ->
@@ -1029,9 +1044,23 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             let bounds =
               List.map2
                 (fun slot fill ->
+                  let left_out () =
+                    match List.assoc_opt slot o.plains with
+                    | Some w -> (simple_of w, None)
+                    | None -> (
+                        match Data.find_record d.records slot with
+                        | Some r -> (Data.Record r.rname, None)
+                        | None -> (Data.Bad, None))
+                  in
                   match
                     (List.assoc_opt fill !things, List.assoc_opt slot o.plains)
                   with
+                  | _ when fill = "" -> left_out ()
+                  | None, _
+                    when single <> None && List.mem slot o.optional
+                         && Data.unquote fill = fill ->
+                      (* Of one operation, an optional slot with no line. *)
+                      left_out ()
                   | Some b, _ -> b
                   | None, Some w ->
                       (* A plain value may be written in the step itself. *)

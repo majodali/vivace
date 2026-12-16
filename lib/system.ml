@@ -17,6 +17,11 @@ type operation = {
   oabout : string;
   words : string list;  (** the words around the slots, one more than slots *)
   slots : string list;  (** the record each slot takes *)
+  short : (string list * int list) option;
+      (** where the sentence has an optional part
+          (`[with phone {phone: text}]`): its words without that part, and which
+          slots are left *)
+  optional : string list;  (** the slots of the optional part *)
   plains : (string * string) list;
       (** the slots that take a plain value, and its type in words *)
   gives : string;  (** the type of what it gives back; empty when nothing *)
@@ -431,6 +436,33 @@ let all_cuts (words : string list) (text : string) : string list list =
       let first = if String.trim first = "" then "" else lower first in
       if at 0 first then go (String.length first) rest else []
 
+(** The word lists a sentence can be written as: whole, and without its optional
+    part. *)
+let forms (o : operation) =
+  o.words :: (match o.short with Some (ws, _) -> [ ws ] | None -> [])
+
+(** Every way these words are that operation's sentence. Where the words of its
+    optional part are there, they are that part; a slot left out is "". *)
+let cuts_of (o : operation) text : string list list =
+  match all_cuts o.words text with
+  | _ :: _ as whole -> whole
+  | [] -> (
+      match o.short with
+      | None -> []
+      | Some (ws, kept) ->
+          List.map
+            (fun fs ->
+              List.mapi
+                (fun i _ ->
+                  let rec at j = function
+                    | [] -> ""
+                    | k :: _ when k = i -> List.nth fs j
+                    | _ :: rest -> at (j + 1) rest
+                  in
+                  at 0 kept)
+                o.slots)
+            (all_cuts ws text))
+
 (** What stands in each slot, if these words are that sentence: the first way to
     cut them. *)
 let fit words text =
@@ -664,6 +696,69 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       if n > 0 && t.[n - 1] = ':' then String.trim (String.sub t 0 (n - 1))
       else t
     in
+    (* An optional part, in square brackets: the step is written with it or
+       without (D50). *)
+    let written = sentence in
+    let part =
+      match (String.index_opt written '[', String.rindex_opt written ']') with
+      | Some i, Some j when i < j ->
+          let inner = String.sub written (i + 1) (j - i - 1) in
+          if String.contains inner '[' || String.contains inner ']' then (
+            problem k.line
+              "A sentence has one optional part in square brackets for now.";
+            None)
+          else
+            Some
+              ( String.sub written 0 i,
+                inner,
+                String.sub written (j + 1) (String.length written - j - 1) )
+      | None, None -> None
+      | _ ->
+          err k.line
+            "An optional part of a sentence is written in square brackets, \
+             opened and closed: `[with phone {phone: text}]`.";
+          None
+    in
+    let squeeze t =
+      String.concat " "
+        (List.filter (fun w -> w <> "") (String.split_on_char ' ' t))
+    in
+    let sentence =
+      match part with
+      | Some (a, inner, b) -> squeeze (a ^ inner ^ b)
+      | None ->
+          String.concat ""
+            (String.split_on_char '['
+               (String.concat "" (String.split_on_char ']' written)))
+    in
+    let short, optional =
+      match part with
+      | None -> (None, [])
+      | Some (a, inner, b) -> (
+          let count t =
+            match template t with Ok (_, sl) -> List.length sl | Error _ -> 0
+          in
+          let before = count a and inside = count inner in
+          match (template (squeeze (a ^ b)), template inner) with
+          | Ok (ws, sl), Ok (_, opt) ->
+              if
+                squeeze (a ^ b) = ""
+                || List.for_all (fun w -> String.trim w = "") ws
+              then (
+                problem k.line
+                  "Without its optional part this sentence has no words of its \
+                   own left.";
+                (None, []))
+              else
+                ( Some
+                    ( ws,
+                      List.filter
+                        (fun i -> i < before || i >= before + inside)
+                        (List.init (List.length sl + inside) Fun.id) ),
+                  opt )
+          | _ -> (None, []))
+    in
+    let sentence_shown = written in
     match template sentence with
     | Error m ->
         err k.line m;
@@ -719,6 +814,22 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   sl
               | None, None, None -> sl)
             slots
+        in
+        let optional =
+          List.map
+            (fun sl ->
+              match List.assoc_opt sl plains with
+              | Some (name, _) -> name
+              | None -> sl)
+            optional
+        in
+        let optional =
+          List.map
+            (fun sl ->
+              match List.assoc_opt sl plains with
+              | Some (name, _) -> name
+              | None -> sl)
+            optional
         in
         let plains = List.map snd plains in
         (* Two slots of one name could not be told apart in a body (D49). *)
@@ -939,11 +1050,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         in
         Some
           {
-            oname = sentence;
+            oname = sentence_shown;
             oline = k.line;
             oabout = !about;
             words;
             slots;
+            short;
+            optional;
             plains;
             gives = !gives;
             oends = !oends;
@@ -1274,24 +1387,30 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       (* One sentence with a mark in each slot: if the other
                          sentence fits it, every step that is the one can be
                          read as the other (D49). *)
-                      let marked (o : operation) =
+                      let marked words =
                         let b = Buffer.create 64 in
                         List.iteri
                           (fun k w ->
                             if k > 0 then Buffer.add_string b "\001";
                             Buffer.add_string b w)
-                          o.words;
+                          words;
                         Buffer.contents b
+                      in
+                      let clash =
+                        List.exists
+                          (fun a ->
+                            List.exists
+                              (fun b ->
+                                all_cuts a (marked b) <> []
+                                || all_cuts b (marked a) <> [])
+                              (forms o))
+                          (forms x)
                       in
                       if j < i && lower x.oname = lower o.oname then
                         problem o.oline
                           (Printf.sprintf "%s is said twice of %s."
                              (quoted o.oname) (quoted pname))
-                      else if
-                        j < i
-                        && (all_cuts x.words (marked o) <> []
-                           || all_cuts o.words (marked x) <> [])
-                      then (
+                      else if j < i && clash then (
                         overlapping := (x.oname, o.oname) :: !overlapping;
                         problem o.oline
                           (Printf.sprintf
@@ -1456,9 +1575,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               let fits =
                 List.concat_map
                   (fun o ->
-                    List.map
-                      (fun fills -> (o, fills))
-                      (all_cuts o.words content))
+                    List.map (fun fills -> (o, fills)) (cuts_of o content))
                   p.can
               in
               (* The sentence with the most words of its own comes first,
@@ -1496,7 +1613,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               let stands ((o : operation), fills) =
                 List.for_all2
                   (fun slot fill ->
-                    List.mem_assoc slot o.plains
+                    fill = ""
+                    || List.mem_assoc slot o.plains
                     || List.exists
                          (fun (x : Domain.thing) -> lower x.name = fill)
                          !things_now)
@@ -1572,7 +1690,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               | Some (o, fills) ->
                   List.iter2
                     (fun slot fill ->
-                      if List.mem_assoc slot o.plains then
+                      if fill = "" then ()
+                      else if List.mem_assoc slot o.plains then
                         match
                           List.find_opt
                             (fun (x : Domain.thing) -> lower x.name = fill)
@@ -1685,7 +1804,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         in
         let fills =
           match the_op with
-          | Some o -> Option.value (fit o.words content) ~default:[]
+          | Some o -> ( match cuts_of o content with f :: _ -> f | [] -> [])
           | None -> []
         in
         (* The answer, named: a thing of the activity from here on. *)
@@ -1754,9 +1873,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               match List.find_opt (fun o -> o.oname = name) p.can with
               | None -> []
               | Some o -> (
-                  match fit o.words content with
-                  | None -> []
-                  | Some fills ->
+                  match cuts_of o content with
+                  | [] -> []
+                  | fills :: _ ->
                       List.concat_map
                         (fun (_, text) ->
                           match

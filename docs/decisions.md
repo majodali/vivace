@@ -1227,3 +1227,30 @@ a list, `sum(...)`. The details chosen in building are listed in
 and are open to correction. 3 waits on a question of notation
 ([§18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked)).
 
+## D50. An optional part of a sentence, in square brackets (2026-12-16)
+
+**Asked:** [domains/data.md §18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked):
+what a step writes when a slot may be left unfilled. A: the sentence
+always whole. B: the words around the slot optional with it.
+
+**Ruled.** "Optional words B".
+
+**Built.** `register {name: text} with {phone: text} [and email
+{email: text}]`. A step is written with the part or without it;
+without, the part's slots have no value. Chosen in building, and
+open to correction:
+
+- The brackets say the slot may be left out; its type is not also
+  written `if any`.
+- Where the part's words stand in a step, they are that part. A
+  value that holds those words is written in quotes, as for any
+  word of the sentence (D49, 3). This is the meaning of the
+  brackets, stated in the reference; it is not a choice made between
+  two declared things.
+- Against every other sentence of the participant, both ways of
+  writing the sentence are checked where declared, as D49 does.
+- A slot that may be left out cannot be written to a field that is
+  never missing: found with nothing run.
+- A scenario of the operation leaves the slot's line out.
+- One optional part to a sentence for now.
+

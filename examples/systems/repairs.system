@@ -20,10 +20,10 @@ components:
         ends: not known, known
         known when: exists(customers where phone = {phone})
         reads: customers
-      register {name: text} with {phone: text}
+      register {name: text} with {phone: text} [and email {email: text}]
         gives: a customer
         does:
-          add customer: name = {name}, phone = {phone}
+          add customer: name = {name}, phone = {phone}, email = {email}
         adds: a customer
       enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}
         gives: a bicycle
@@ -128,3 +128,22 @@ scenario Ana is known already
   expect:
     ends: stopped, known
     count(customers): 4
+
+scenario A customer with an email
+  of operation: register {name: text} with {phone: text} [and email {email: text}]
+  from: a week in March
+  the name: Bo Li
+  the phone: 555 0142
+  the email: bo@example.org
+  expect:
+    customers where name = "Bo Li": 555 0142
+    count(customers where email = "bo@example.org"): 1
+
+scenario A customer without one
+  of operation: register {name: text} with {phone: text} [and email {email: text}]
+  from: a week in March
+  the name: Bo Li
+  the phone: 555 0142
+  expect:
+    count(customers where email is missing and name = "Bo Li"): 1
+

@@ -767,10 +767,13 @@ run.
 - `sum(...)` is the one total; an average, a least and a greatest
   are not built.
 
-Still to build of D48: 3 (a slot that may be left unfilled), which
-has a question of notation put to the maintainer first (§18).
+**3. A slot that may be left unfilled** is built as an optional part
+of a sentence in square brackets (§18, D50). With it every part of
+D48 that was to be built is built.
 
 ## 18. A slot that may be left unfilled: what the step writes (asked)
+
+*Ruled B, and built: [decisions.md](../decisions.md) D50.*
 
 D48 approved `{phone: text, if any}`. D49 then refused two sentences
 where one is the other with words added, which is the pair this slot
