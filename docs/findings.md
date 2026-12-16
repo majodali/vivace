@@ -742,3 +742,22 @@ in a field. A question for the maintainer (domains/data.md §9).
 a record notation must give the other way back.
 *Status.* Ruled and built (D39).
 
+### F40. A removal phrase on a field was a business rule in a type's clothes
+
+*Found.* `owner: a customer, removed with the customer` (D40) read
+well and was accepted at first sight by the second trial's notation,
+yet it put on one type a rule that is the system's: the same end can
+be reached by moving a record between repositories.
+*Evidence.* D41, the maintainer's review.
+*Consequence for Vivace.* A type states only what follows from what
+the record is; `belongs to` is the one such lifecycle statement.
+Business rules wait for increment 3 (operations and steps) and until
+then are spelled out in examples. Two gaps remain: reading the owner
+does not show what is removed with it unless it declares the way
+back (`every bicycle whose owner is this customer`), and `immutable`
+has two positions (after a field's type; before an element inside a
+list).
+*Consequence for Allegro.* Relationship kinds (composition,
+association) belong in the data metamodel as edge types with their
+own rules, not as options on a field.
+*Status.* Built (D42); the two gaps are open.

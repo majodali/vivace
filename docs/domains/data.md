@@ -314,9 +314,10 @@ their own.
 
 Ruled by D40: 2 and 3 held off; 4 built.
 
-## 10. Relationships, proposed
+## 10. Relationships
 
-After D41. Nothing here is built.
+Proposed after D41; every recommendation of §10.4 was approved and
+built (D42).
 
 ### 10.1 The principle
 
@@ -351,7 +352,7 @@ an activity that name a repository's operations), an example set
 states the removals one after another, in order, and integrity
 refuses any that come too early.
 
-### 10.4 Questions
+### 10.4 Questions, as they were put
 
 1. **Withdraw the two phrases of D40** (`removed with`, `cleared
    when`) from fields. *Recommended:* yes. Cost: the example of a

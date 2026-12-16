@@ -27,8 +27,6 @@ type ty =
   | Open of string  (** not decided, with a note *)
   | Bad
 
-type gone = Refuse | With of string | Clear of string
-
 type field = {
   fname : string;
   fline : int;
@@ -36,9 +34,8 @@ type field = {
   optional : bool;
   immutable : bool;
   unique : bool;
-  gone : gone;
-      (** what becomes of this record when the one the field points to is
-          removed *)
+  belongs : bool;
+      (** defined in terms of the record it points to, and removed with it *)
 }
 
 type record = {
@@ -789,8 +786,9 @@ let read ?kinds text : (checked, (int * string) list) result =
                        "%s is not a type. A type is text, number, date, yes or \
                         no, one of WORDS, a record written in this document \
                         (%s), a private copy of one of those records, or a \
-                        list of, a set of or a map from any of these. Before a \
-                        type may stand `immutable`, and after it `, if any`.%s"
+                        list of, a set of or a map from any of these. After a \
+                        type may stand `, if any`, `, unique` and `, \
+                        immutable`.%s"
                        (quoted s)
                        (match named with
                        | [] -> "there are none yet"
@@ -821,47 +819,53 @@ let read ?kinds text : (checked, (int * string) list) result =
                 (String.sub rest 0 (String.length rest - String.length w)) )
           else (false, rest)
         in
-        (* What becomes of this record when the one pointed to is removed. *)
-        let gone, rest =
+        let rest =
           let l = lower rest in
           let find w =
             let n = String.length w in
             let rec go i =
-              if i < 0 then None
-              else if i + n <= String.length l && String.sub l i n = w then
-                Some i
-              else go (i - 1)
+              if i + n > String.length l then None
+              else if String.sub l i n = w then Some i
+              else go (i + 1)
             in
-            go (String.length l - n)
+            go 0
           in
           match (find ", removed with ", find ", cleared when ") with
-          | Some i, _ ->
-              ( With
-                  (strip_article
-                     (String.sub rest (i + 15) (String.length rest - i - 15))),
-                String.sub rest 0 i )
-          | None, Some i ->
-              let tail =
-                String.sub rest (i + 15) (String.length rest - i - 15)
-              in
-              let tail =
-                if ends_with " is removed" tail then
-                  String.sub tail 0 (String.length tail - 11)
-                else (
-                  problem c.line "Write `, cleared when the RECORD is removed`.";
-                  tail)
-              in
-              (Clear (strip_article (String.trim tail)), String.sub rest 0 i)
-          | None, None -> (Refuse, rest)
+          | None, None -> rest
+          | Some i, _ | None, Some i ->
+              problem c.line
+                "What happens to other records when one is removed is no \
+                 longer said on a field. A record that exists only while \
+                 another does `belongs to` it (`owner: belongs to a customer`) \
+                 and is removed with it; anything else is a rule of the \
+                 business, and an example states the removals one after \
+                 another.";
+              String.sub rest 0 i
         in
-        let optional, rest = cut ", if any" rest in
-        let unique, rest = cut ", unique" rest in
-        let optional, rest =
-          if optional then (true, rest) else cut ", if any" rest
+        let rec tails (o, u, i) rest =
+          let o', rest = cut ", if any" rest in
+          let u', rest = cut ", unique" rest in
+          let i', rest = cut ", immutable" rest in
+          if o' || u' || i' then tails (o || o', u || u', i || i') rest
+          else ((o, u, i), rest)
+        in
+        let (optional, unique, immutable), rest =
+          tails (false, false, false) rest
+        in
+        let belongs, rest =
+          if starts "belongs to " rest then (true, after "belongs to" rest)
+          else (false, rest)
         in
         let rest = strip_article rest in
-        let immutable = starts "immutable " rest in
-        let rest = if immutable then after "immutable" rest else rest in
+        let immutable, rest =
+          if starts "immutable " rest then (
+            problem c.line
+              (Printf.sprintf
+                 "`immutable` is written after the type: `%s: %s, immutable`." f
+                 (article (after "immutable" rest)));
+            (true, after "immutable" rest))
+          else (immutable, rest)
+        in
         if rest = "" then (
           still c.line
             (Printf.sprintf "The field %s has no type yet." (quoted f));
@@ -873,7 +877,7 @@ let read ?kinds text : (checked, (int * string) list) result =
               optional;
               immutable;
               unique;
-              gone;
+              belongs;
             })
         else
           Some
@@ -884,7 +888,7 @@ let read ?kinds text : (checked, (int * string) list) result =
               optional;
               immutable;
               unique;
-              gone;
+              belongs;
             }
   in
   let records = ref [] in
@@ -1037,39 +1041,16 @@ let read ?kinds text : (checked, (int * string) list) result =
     (fun r ->
       List.iter
         (fun f ->
-          (match f.gone with
-          | Refuse -> ()
-          | With w | Clear w -> (
-              let target =
-                match bare f.ty with
-                | Record n when key_of n -> Some n
-                | (List (Record n) | Set (Record n)) when key_of n -> Some n
-                | _ -> None
-              in
-              match target with
-              | None ->
-                  problem f.fline
-                    (Printf.sprintf
-                       "%s does not point to a record, so there is nothing \
-                        whose removal it could follow."
-                       (quoted f.fname))
-              | Some n ->
-                  if lower w <> lower n then
-                    problem f.fline
-                      (Printf.sprintf
-                         "%s points to %s, so write `the %s` here, not %s."
-                         (quoted f.fname) (article n) n (quoted w))
-                  else if
-                    (match f.gone with Clear _ -> true | _ -> false)
-                    && (not f.optional)
-                    && match bare f.ty with Record _ -> true | _ -> false
-                  then
-                    problem f.fline
-                      (Printf.sprintf
-                         "%s cannot be cleared: it is never missing. Add `, if \
-                          any` before `, cleared when ...`, or have the %s \
-                          `removed with the %s`."
-                         (quoted f.fname) r.rname n)));
+          (if f.belongs then
+             match f.ty with
+             | Record n when key_of n -> ()
+             | _ ->
+                 problem f.fline
+                   (Printf.sprintf
+                      "%s cannot belong to that: a record belongs to one \
+                       record that is identified, as `owner: belongs to a \
+                       customer`."
+                      (quoted f.fname)));
           (match bare f.ty with
           | Back (n, bf, this) -> (
               let o = Option.get (find_record records n) in
@@ -1842,46 +1823,9 @@ let read ?kinds text : (checked, (int * string) list) result =
                                       (fun g -> g.fname = f)
                                       o.fields
                                   with
-                                  | Some { gone = With _; _ } ->
+                                  | Some { belongs = true; _ } ->
                                       also := !also @ [ "removed " ^ who ];
                                       take (row :: seen) o u
-                                  | Some ({ gone = Clear _; _ } as g) ->
-                                      also :=
-                                        !also
-                                        @ [
-                                            Printf.sprintf "%s %s of %s"
-                                              (match
-                                                 List.assoc_opt g.fname u.values
-                                               with
-                                              | Some (Many _) ->
-                                                  "took it out of"
-                                              | _ -> "cleared")
-                                              (quoted f) who;
-                                          ];
-                                      let values =
-                                        match
-                                          List.assoc_opt g.fname u.values
-                                        with
-                                        | Some (Many vs) ->
-                                            List.map
-                                              (fun (n, v) ->
-                                                if n = g.fname then
-                                                  ( n,
-                                                    Many
-                                                      (List.filter
-                                                         (fun v -> v <> One k)
-                                                         vs) )
-                                                else (n, v))
-                                              u.values
-                                        | _ ->
-                                            List.remove_assoc g.fname u.values
-                                      in
-                                      set rn
-                                        (List.map
-                                           (fun (x : row) ->
-                                             if x == u then { u with values }
-                                             else x)
-                                           (rows_of rn))
                                   | _ ->
                                       blockers :=
                                         !blockers
@@ -1896,10 +1840,8 @@ let read ?kinds text : (checked, (int * string) list) result =
                     problem c.line
                       (Printf.sprintf
                          "The %s %s cannot be removed: it is pointed to by %s. \
-                          Remove or change those first, or say on the field \
-                          what happens (`, removed with the %s` or `, cleared \
-                          when the %s is removed`)."
-                         r.rname (quoted k) (and_list !blockers) r.rname r.rname)
+                          Remove or change those first."
+                         r.rname (quoted k) (and_list !blockers))
                   else
                     set r.rname
                       (List.filter
@@ -2171,21 +2113,24 @@ let report (c : checked) : string =
   Buffer.contents b
 
 let field_line records (f : field) =
-  Printf.sprintf "%s: %s%s%s" f.fname (held records f.ty)
+  let how = held records f.ty in
+  let how =
+    if f.belongs && String.length how > 10 && String.sub how 0 10 = "points to "
+    then "belongs to " ^ String.sub how 10 (String.length how - 10)
+    else how
+  in
+  Printf.sprintf "%s: %s%s%s%s" f.fname how
     ((if f.unique then ", unique" else "")
     ^ if f.optional then ", if any" else "")
+    (if f.belongs then "; removed when that record is" else "")
     (if not f.immutable then ""
      else
        match bare f.ty with
        | List _ | Set _ | Map _ ->
            "; the whole is never changed once written: nothing added, removed \
             or altered"
+       | _ when f.belongs -> "; never transferred to another"
        | _ -> "; never changed once written")
-  ^
-  match f.gone with
-  | Refuse -> ""
-  | With n -> Printf.sprintf "; removed with the %s" n
-  | Clear n -> Printf.sprintf "; cleared when the %s is removed" n
 
 let show_record (d : t) b (r : record) =
   Printf.bprintf b "%s (%s)%s\n"

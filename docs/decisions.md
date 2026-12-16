@@ -854,7 +854,35 @@ relationship types that indicate composition, association, etc."
 **Consequence.** `, removed with the RECORD` and `, cleared when the
 RECORD is removed` (D40) put a business rule on a type. They stand in
 the code until what replaces them is ruled; the proposal is in
-[domains/data.md §10](domains/data.md#10-relationships-proposed).
+[domains/data.md §10](domains/data.md#10-relationships).
 
 **Built.** Nothing.
 
+## D42. Belongs to; nothing of removal on a plain field
+
+2026-12-16. On the five questions of
+[domains/data.md §10.4](domains/data.md#10-relationships): "All
+recommendations approved".
+
+1. `, removed with the RECORD` and `, cleared when the RECORD is
+   removed` are withdrawn (this amends D40). A field that uses one
+   gets a message saying what to write.
+2. Composition is written `owner: belongs to a customer`.
+3. Removing a record removes what belongs to it, and what belongs to
+   that. Any other removal of a record that is pointed to is refused.
+4. No new modifier words. `, if any`: there may be none. `immutable`:
+   never transferred. `immutable` is now written after the type, for
+   every field (`lent on: date, immutable`), with `, if any` and
+   `, unique`, in any order; before the type it is refused with the
+   corrected line.
+5. No further kinds of relationship until an example needs one.
+
+**Built.** All five, in `lib/data.ml`, the examples, the reference
+and `test/data.t`. A copy of the library now `belongs to` its title.
+
+**Chosen in building, open to correction.** Inside a list `immutable`
+still stands before the element (`a list of immutable private copies
+of parts`), since after the type it speaks of the whole list. `show`
+says "removed when that record is" on the field that belongs; the
+owner's own description does not yet list what goes with it (F40).
+No usability trial was run for this change.

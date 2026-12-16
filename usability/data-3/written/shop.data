@@ -33,7 +33,7 @@ a repair job has:
   about: One visit of a bicycle to the workshop.
   job number: text
   bicycle: a bicycle
-  booked in: an immutable date
+  booked in: date, immutable
   finished: date, if any
   status: one of waiting, in progress, done, collected
   work done: a list of pieces of work

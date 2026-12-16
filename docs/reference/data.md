@@ -63,7 +63,7 @@ fields marked `unique`, say what else must differ between records:
 a notice has:
   number: text
   member: a member
-  sent on: an immutable date
+  sent on: date, immutable
   identified by: number
   identified by: member, sent on
 
@@ -84,14 +84,16 @@ a member has:
 | `a list of dates`, `a set of text`, `a list of copies`, `a list of private copies of parts` | Many of a type. A set has no value twice |
 | `a map from text to number` | Values found by a key |
 | `TYPE, if any` | The field may be missing |
-| `an immutable TYPE` | The value is never changed once the record is written |
+| `TYPE, immutable` | The value is never changed once the record is written |
+| `belongs to a title` | Another record, which this one cannot exist without. See "Belongs to" |
 | `unknown`, `to be decided (NOTE)` | Not decided yet; listed under "Still open" |
 
-`if any` goes after any field's type: `returned on: date, if any`.
-`immutable` goes before any type, a type inside a list included. On
-a list it means the whole list, with nothing added, removed or
-altered; inside it means each one: `an immutable list of dates`, `a
-list of immutable private copies of parts`. A type may be written
+`if any`, `unique` and `immutable` go after a field's type, in any
+order: `returned on: date, if any`, `lent on: date, immutable`. On a
+list `immutable` means the whole list, with nothing added, removed or
+altered: `nights: a list of dates, immutable`. To say it of each one
+in a list, and not of the list, write it inside: `a list of immutable
+private copies of parts`. A type may be written
 with or without `a`: `number`, `a number`. A word of `one of` may
 have spaces: `in progress`.
 
@@ -125,8 +127,8 @@ examples you write it out beneath the field:
 identified. `as booked: a private copy of a place` copies the place's
 values into the stay; they then belong to the stay, and a later
 change to the place does not reach them. Add `immutable` when the
-copy must never change either: `an immutable private copy of a
-place`. Use it where a record must keep something as agreed: a price
+copy must never change either: `a private copy of a place,
+immutable`. Use it where a record must keep something as agreed: a price
 as sold, an address as sent to.
 
 A private copy holds every field of what it copies, and nothing
@@ -161,25 +163,49 @@ Whatever keeps these records must keep the two ends in step: no
 pointer to a record that is not there, and no removing a record that
 is pointed to. The tool checks both in every example set.
 
-## When a record that is pointed to is removed
+## Belongs to
 
-Unless you say otherwise, a record cannot be removed while another
-points to it. Say otherwise on the field that points:
+Some records exist only as part of another: a copy of a title, a
+line of an order that others point to, a bicycle the shop knows only
+as its customer's. Say so on the field that names the other:
 
 ```
 a bicycle has:
-  owner: a customer, removed with the customer
-  lent to: a customer, if any, cleared when the customer is removed
+  frame: text
+  owner: belongs to a customer
+  identified by: frame
 ```
 
-| On the field | When the record pointed to is removed |
-|---|---|
-| nothing | The removal is refused |
-| `, removed with the RECORD` | This record is removed too, and so on along what points to it in the same way |
-| `, cleared when the RECORD is removed` | The field becomes missing; it must be `if any`. In a list or a set of pointers, that one is taken out |
+The bicycle is still kept and pointed to by its own frame number. It
+differs from a plain pointer in one way: **removing the customer
+removes the bicycles that belong to it**, and whatever belongs to
+those. Data modellers call this composition, and such a record a weak
+entity.
 
-`RECORD` is the record the field points to. These go last on the
-line, after `if any` and `unique`.
+| Written | Meaning |
+|---|---|
+| `owner: belongs to a customer` | There is always an owner, and the bicycle may pass to another |
+| `owner: belongs to a customer, if any` | It may have no owner for a time |
+| `owner: belongs to a customer, immutable` | It never passes to another owner |
+
+A record belongs to one identified record, not to a list of them.
+
+## When a record that is pointed to is removed
+
+A record cannot be removed while another points to it, unless that
+other belongs to it. Nothing else can be said on a field. "When a
+customer leaves, their loans are closed and their bookings cancelled"
+is a rule of the business, not part of what a booking is. In an
+example, state such a rule as the changes and removals it makes, one
+after another:
+
+```
+examples: Tom leaves
+  from: start
+  change the bicycle F-1:
+    lent to: missing
+  remove the customer 2
+```
 
 ## Examples
 
@@ -357,7 +383,7 @@ examples: after the return
 | `remove the RECORD KEY` | Take the record away |
 
 They are done in the order written. `check` refuses what a repository
-would refuse: changing an `immutable` field; changing what identifies
+would refuse: changing an `immutable` field (moving a record that `belongs to` another, `immutable`, included); changing what identifies
 a record (remove it and add it again); removing a record that another
 points to; adding a record identified like one already there; a
 pointer to a record that is not there.

@@ -24,7 +24,7 @@ records checked against them (D35, D36).
     kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
-    title: points to a title, by its name
+    title: belongs to a title, by its name; removed when that record is
     condition: one of good, worn, withdrawn
   
   A member (members), identified by card number; also by email
@@ -137,7 +137,7 @@ records checked against them (D35, D36).
     kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
-    title: points to a title, by its name
+    title: belongs to a title, by its name; removed when that record is
     condition: one of good, worn, withdrawn
   
   Where it is used
@@ -322,7 +322,7 @@ Faults in the types themselves.
   Shop records (a data model): 5 record types, 0 example sets
   
   Problems (9)
-    - "product" is not a type. A type is text, number, date, yes or no, one of WORDS, a record written in this document (sale, line, bundle, loose end, nothing), a private copy of one of those records, or a list of, a set of or a map from any of these. Before a type may stand `immutable`, and after it `, if any`. [line 5]
+    - "product" is not a type. A type is text, number, date, yes or no, one of WORDS, a record written in this document (sale, line, bundle, loose end, nothing), a private copy of one of those records, or a list of, a set of or a map from any of these. After a type may stand `, if any`, `, unique` and `, immutable`. [line 5]
     - A private copy is of a record, and there is no record "prodct" here. [line 6]
     - A sale is identified by "note", which may be missing (`if any`). What identifies a record must always be there. [line 9]
     - A sale is identified by "till", which is not one of its fields. [line 9]
@@ -671,7 +671,7 @@ there. An expectation that is not met is a problem.
   > a member has:
   >   card: text
   >   name: text
-  >   joined: an immutable date
+  >   joined: date, immutable
   >   email: text, if any
   >   identified by: card
   > 
@@ -744,7 +744,7 @@ there. An expectation that is not met is a problem.
     - "name" is never missing: its type does not say `if any`. [line 46]
     - A member has no field "shoe size". [line 47]
     - There is no member "M-7" here. There are: M-1, M-2. Did you mean "M-1"? [line 48]
-    - The member "M-1" cannot be removed: it is pointed to by "member" of the loan L-1. Remove or change those first, or say on the field what happens (`, removed with the member` or `, cleared when the member is removed`). [line 50]
+    - The member "M-1" cannot be removed: it is pointed to by "member" of the loan L-1. Remove or change those first. [line 50]
     - A note is not identified by anything, so one cannot be named; change the record that holds it. [line 52]
     - "member" points to the member "M-2", and "later" has no such member. It has: M-1. Did you mean "M-1"? [line 55]
     - To add a record write `add a RECORD:` with its fields beneath, as `add a loan:`. [line 57]
@@ -793,7 +793,7 @@ What the second trial wrote is kept, with its refusals put that way.
     change the repair job J-1
       "booked in" of a repair job is immutable: it is never changed once written.
     remove the customer 555 0102
-      The customer "555 0102" cannot be removed: it is pointed to by "owner" of the bicycle RM55501. Remove or change those first, or say on the field what happens (`, removed with the customer` or `, cleared when the customer is removed`).
+      The customer "555 0102" cannot be removed: it is pointed to by "owner" of the bicycle RM55501. Remove or change those first.
     change the part P-003
       "part number" is what identifies a part, and other records may point to it by that. Remove the part and add it again under its new part number.
   $ vivace show ../examples/data/library.data "after the return" | sed -n '/^Refused/,$p'
@@ -801,7 +801,7 @@ What the second trial wrote is kept, with its refusals put that way.
     change the loan B-104 / 2026-12-01
       "lent on" of a loan is immutable: it is never changed once written.
     remove the member M-7
-      The member "M-7" cannot be removed: it is pointed to by "member" of the loan B-104 / 2026-12-01 and "member" of the notice N-31. Remove or change those first, or say on the field what happens (`, removed with the member` or `, cleared when the member is removed`).
+      The member "M-7" cannot be removed: it is pointed to by "member" of the loan B-104 / 2026-12-01 and "member" of the notice N-31. Remove or change those first.
   
   Expected
     still out: B-104 / 2026-12-18
@@ -919,9 +919,11 @@ says so. It is not written in examples; it follows (D39).
   Not sound: 5 problems to fix.
   [1]
 
-What becomes of a record when one it points to is removed is said on
-the field: the removal is refused (when nothing is said), or this
-record is removed with it, or the field lets go (D40).
+A record that exists only while another does `belongs to` it, and is
+removed with it. Any other removal of a record that is pointed to is
+refused: what else should happen is a rule of the business, stated
+step by step (D41, D42). `immutable` after `belongs to` says it is
+never transferred.
 
   $ cat > gone.data <<END
   > data Shop records
@@ -933,23 +935,23 @@ record is removed with it, or the field lets go (D40).
   > 
   > a bicycle has:
   >   frame: text
-  >   owner: a customer, removed with the customer
-  >   lent to: a customer, if any, cleared when the customer is removed
+  >   owner: belongs to a customer, immutable
+  >   lent to: a customer, if any
   >   identified by: frame
   > 
   > a job has:
   >   number: text
-  >   bicycle: a bicycle, removed with the bicycle
-  >   helpers: a set of customers, cleared when the customer is removed
+  >   bicycle: belongs to a bicycle
+  >   helpers: a set of customers
   >   booked by: a customer
   >   identified by: number
   > 
   > a note has:
   >   number: text
-  >   about: text
-  >   job: a job, cleared when the job is removed
-  >   size: number, removed with the customer
-  >   who: a customer, removed with the bicycle
+  >   job: a job, if any, cleared when the job is removed
+  >   size: belongs to number
+  >   readers: belongs to a set of customers
+  >   written: an immutable date
   >   identified by: number
   > 
   > examples: start
@@ -968,12 +970,15 @@ record is removed with it, or the field lets go (D40).
   > 
   > examples: Tom goes
   >   from: start
+  >   change the bicycle F-1:
+  >     lent to: missing
+  >   change the job J-1:
+  >     helpers: 3
   >   remove the customer 2
   >   expect:
   >     how many bicycles: 1
   >     bicycles where lent to is missing: F-1
   >     jobs where helpers includes 3: J-1
-  >     how many jobs where helpers includes 2: 0
   > 
   > examples: Ana goes
   >   from: start
@@ -986,37 +991,45 @@ record is removed with it, or the field lets go (D40).
   >   from: start
   >   refused:
   >     remove the customer 3
+  >     remove the customer 2
+  >     change the bicycle F-2:
+  >       owner: 3
   > END
   $ vivace check gone.data
   Shop records (a data model): 4 record types, 4 example sets
   
-  Problems (3)
-    - "job" cannot be cleared: it is never missing. Add `, if any` before `, cleared when ...`, or have the note `removed with the job`. [line 24]
-    - "size" does not point to a record, so there is nothing whose removal it could follow. [line 25]
-    - "who" points to a customer, so write `the customer` here, not "bicycle". [line 26]
+  Problems (4)
+    - What happens to other records when one is removed is no longer said on a field. A record that exists only while another does `belongs to` it (`owner: belongs to a customer`) and is removed with it; anything else is a rule of the business, and an example states the removals one after another. [line 23]
+    - "size" cannot belong to that: a record belongs to one record that is identified, as `owner: belongs to a customer`. [line 24]
+    - "readers" cannot belong to that: a record belongs to one record that is identified, as `owner: belongs to a customer`. [line 25]
+    - `immutable` is written after the type: `written: a date, immutable`. [line 26]
   
-  Not sound: 3 problems to fix.
+  Not sound: 4 problems to fix.
   [1]
-  $ grep -v "  job: a job, cleared\|  size: number, removed\|  who: a customer, removed" gone.data > gone2.data
+  $ grep -v "  job: a job, if any, cleared\|  size: belongs\|  readers: belongs\|  written: an immutable" gone.data > gone2.data
   $ vivace check gone2.data
   Shop records (a data model): 4 record types, 4 example sets
   
-  Sound: every type can be read, and every example fits its type. 7 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  Sound: every type can be read, and every example fits its type. 8 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace show gone2.data bicycle | sed -n 1,5p
   A bicycle (bicycles), identified by frame
     frame: text
-    owner: points to a customer, by its phone; removed with the customer
-    lent to: points to a customer, by its phone, if any; cleared when the customer is removed
+    owner: belongs to a customer, by its phone; removed when that record is; never transferred to another
+    lent to: points to a customer, by its phone, if any
   
   $ vivace show gone2.data "Tom goes" | sed -n 1,3p
   Tom goes (an example set of Shop records)
     begins as "start"
-    then: removed the customer 2 (and so cleared "lent to" of the bicycle F-1, removed the bicycle F-2 and took it out of "helpers" of the job J-1)
+    then: changed the bicycle F-1; changed the job J-1; removed the customer 2 (and so removed the bicycle F-2)
   $ vivace show gone2.data "Ana goes" | sed -n 1,3p
   Ana goes (an example set of Shop records)
     begins as "start"
     then: removed the customer 1 (and so removed the bicycle F-1 and removed the job J-1)
-  $ vivace show gone2.data "Mei stays" | tail -3
+  $ vivace show gone2.data "Mei stays" | sed -n '/^Refused/,$p'
   Refused, as expected
     remove the customer 3
-      The customer "3" cannot be removed: it is pointed to by "booked by" of the job J-1. Remove or change those first, or say on the field what happens (`, removed with the customer` or `, cleared when the customer is removed`).
+      The customer "3" cannot be removed: it is pointed to by "helpers" of the job J-1 and "booked by" of the job J-1. Remove or change those first.
+    remove the customer 2
+      The customer "2" cannot be removed: it is pointed to by "lent to" of the bicycle F-1 and "helpers" of the job J-1. Remove or change those first.
+    change the bicycle F-2
+      "owner" of a bicycle is immutable: it is never changed once written.

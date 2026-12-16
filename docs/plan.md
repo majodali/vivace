@@ -90,9 +90,9 @@ D38: data model increment 2 is built and tried.
 D39, D40: two-way relationships and declared removal are built; no
 synonyms or shorthand for now. D41: lifecycle rules are not a type's to state.
 
-**Waiting on the maintainer:** the five questions on relationships in
-[domains/data.md §10](domains/data.md#10-relationships-proposed). Next is
-increment 3: a system's component keeps repositories and declares
+D42: `belongs to` is built, the removal phrases are withdrawn and
+`immutable` goes after the type. Nothing waits on the maintainer.
+Next is increment 3: a system's component keeps repositories and declares
 typed operations, and steps are checked against them.
 
 **Next (D32):** the data model domain (types, collections, what a component

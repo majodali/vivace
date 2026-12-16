@@ -18,7 +18,7 @@ a copy (copies) has:
   about: One physical book.
   record of: copy
   barcode: text
-  title: a title
+  title: belongs to a title
   condition: one of good, worn, withdrawn
   identified by: barcode
 
@@ -41,7 +41,7 @@ a loan has:
   about: One lending of one copy to one member.
   copy: a copy
   member: a member
-  lent on: an immutable date
+  lent on: date, immutable
   due: date
   returned on: date, if any
   sent to: an address
@@ -51,7 +51,7 @@ a notice has:
   about: A letter sent to a member, with the lines it carried.
   number: text
   member: a member
-  sent on: an immutable date
+  sent on: date, immutable
   lines: a list of notice lines
   identified by: number
   identified by: member, sent on

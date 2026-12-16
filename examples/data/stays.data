@@ -23,10 +23,10 @@ a traveller has:
 
 a stay has:
   record of: stay
-  reference: an immutable text
+  reference: text, immutable
   traveller: a traveller
   place: a place
-  as booked: an immutable private copy of a place
+  as booked: a private copy of a place, immutable
   nights: a list of dates
   paid: yes or no
   how: one of card, on arrival
