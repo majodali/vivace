@@ -221,6 +221,64 @@ module Tools (D : S) = struct
               ^ Printf.sprintf
                   " Run `vivace domain %s` to see every fact it has." D.name))
 
+  (** Words that are not a fact, yet one word away from one: the form they are
+      close to. The names of things are set aside before the words are compared.
+  *)
+  let near (things : thing list) text : string option =
+    let ws = Phrase.words (Phrase.of_string text) in
+    let names =
+      List.map (fun t -> Phrase.words (Phrase.of_string t.name)) things
+      |> List.filter (fun n -> n <> [])
+      |> List.sort (fun a b -> compare (List.length b) (List.length a))
+    in
+    let rec starts n l =
+      match (n, l) with
+      | [], rest -> Some rest
+      | x :: n, y :: l when x = y -> starts n l
+      | _ -> None
+    in
+    let rec strip l =
+      match l with
+      | [] -> []
+      | w :: rest -> (
+          match List.find_map (fun n -> starts n l) names with
+          | Some rest -> strip rest
+          | None -> w :: strip rest)
+    in
+    let skeleton = Array.of_list (strip ws) in
+    let distance (b : string array) =
+      let a = skeleton in
+      let n = Array.length a and m = Array.length b in
+      let d = Array.make_matrix (n + 1) (m + 1) 0 in
+      for i = 0 to n do
+        d.(i).(0) <- i
+      done;
+      for j = 0 to m do
+        d.(0).(j) <- j
+      done;
+      for i = 1 to n do
+        for j = 1 to m do
+          d.(i).(j) <-
+            min
+              (min (d.(i - 1).(j) + 1) (d.(i).(j - 1) + 1))
+              (d.(i - 1).(j - 1) + if a.(i - 1) = b.(j - 1) then 0 else 1)
+        done
+      done;
+      d.(n).(m)
+    in
+    List.concat_map
+      (fun ((form : D.fact form), yes, no) ->
+        if form.shown then [ yes; no ] else [])
+      compiled
+    |> List.find_map (fun t ->
+        let fixed = Array.of_list (Phrase.words t) in
+        if
+          Array.length fixed >= 2
+          && Array.length skeleton >= 2
+          && distance fixed <= 1
+        then Some (Phrase.to_string t)
+        else None)
+
   let describe () =
     let b = Buffer.create 256 in
     Printf.bprintf b

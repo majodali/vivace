@@ -1231,7 +1231,8 @@ kept.
   $ cp ../usability/system-3/given/* .
   $ sed 's/enter {bicycle} as belonging to {customer}/register {bicycle} of {customer}/; s/enter the bicycle as belonging to the customer/register the bicycle of the part/' ../usability/system-3/written/shop.system > overlap.system
   $ vivace check overlap.system | sed -n '/^Problems/,/^$/p'
-  Problems (1)
+  Problems (2)
+    - `register {customer}` and `register {bicycle} of {customer}` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 23]
     - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 82]
   
 
@@ -1705,7 +1706,7 @@ run while a condition or a body has a problem.
 
   $ mkdir five && cp ../usability/system-5/written/* five/
   $ vivace check five/clinic.system | tail -2
-  Sound so far: 1 thing is still open.
+  Not sound: 1 problem to fix.
   Scenarios: 2 run, 2 as expected.
   $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
   $ grep -n "^      register" five/swapped.system
@@ -1715,22 +1716,21 @@ run while a condition or a body has a problem.
   Scenarios: 2 run, 2 as expected.
   $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
-  Problems (1)
+  Problems (2)
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 19]
     - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: (written on = 2026-05-12; words = Sore throat, rest and fluids). [line 95]
   
   $ sed 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.system > five/static.system
   $ vivace check five/static.system | sed -n '/^Problems/,$p'
-  Problems (2)
+  Problems (3)
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 19]
     - "{appointment}.day" is a date, written YYYY-MM-DD, and "soon" is not one. [line 42]
     - "{appointment}.notes" holds notes inside, with nothing to identify them, so `includes` can find none. What can be asked of it: `is empty`, `count(...)`. [line 42]
   
   Still open (1)
     - The component "staff list" takes part in no activity. [line 24]
   
-  Suggestions (1)
-    - "register the name born the date of birth with phone the phone" fits more than one thing "patient list" can do. The step was read as `register {name: text} born {born: date} with phone {phone: text}`; its words also fit `register {name: text} born {born: date}`. The one with more words of its own was taken. Reword one sentence so that no step can be read as both. [line 59]
-  
-  Not sound: 2 problems to fix.
+  Not sound: 3 problems to fix.
   Scenarios: 2, not run while a condition or a body has a problem.
   $ vivace show five/static.system "Sam Reyes becomes a patient and is seen"
   Sam Reyes becomes a patient and is seen (a scenario of "See a clinician", from "an ordinary Monday")
@@ -1768,11 +1768,9 @@ taken; two records, or two files, cannot share a name.
   >   member asks register: lend the copy to the member to read
   > END
   $ vivace check two.system | sed -n '/^Problems/,/^$/p;/^Suggestions/,/^$/p'
-  Problems (1)
+  Problems (2)
+    - `lend {copy} to {member}` and `lend {copy} to {member} to read` are two things "register" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 16]
     - `tag {copy} as {member: text}` takes text for {member}, a plain value, where this step gives it "the member", which is a member. Name the value otherwise, or write it in the step. [line 23]
-  
-  Suggestions (1)
-    - "lend the copy to the member to read" fits more than one thing "register" can do. The step was read as `lend {copy} to {member} to read`; its words also fit `lend {copy} to {member}`. The one with more words of its own was taken. Reword one sentence so that no step can be read as both. [line 24]
   
   $ mkdir twice && cp ../examples/systems/library.domain twice/ && cp ../examples/systems/library.data twice/a.data && cp ../examples/systems/library.data twice/b.data && cp two.system twice/
   $ vivace check twice/two.system
@@ -1780,3 +1778,114 @@ taken; two records, or two files, cannot share a name.
   
     line 3: 2 files beside this system call themselves the data model "Library records": a.data, b.data. A name is one model's; rename one.
   [2]
+
+Nothing is chosen between two readings (D49). A sentence with two slots
+of one name; words one word away from a fact; a value that is also a
+word of the language. Words in quotes are only words, and `this.FIELD`
+is the field of the record at hand.
+
+  $ mkdir desk && cd desk
+  $ cat > workshop.domain <<END
+  > domain: workshop
+  > about: jobs done in a workshop
+  > 
+  > kinds: job
+  > 
+  > facts:
+  >   {job} is closed
+  >     about: The work is done.
+  >     not so: {job} is not closed
+  > END
+  $ cat > jobs.data <<END
+  > data Jobs
+  > domain: workshop
+  > about: Jobs in a workshop.
+  > 
+  > a job has:
+  >   record of: job
+  >   number: text
+  >   state: one of open, done, not done, today
+  >   note: text
+  >   raised: date
+  >   identified by: number
+  > 
+  > repositories:
+  >   book: keeps jobs
+  > END
+  $ cat > desk.system <<END
+  > system Desk
+  > domain: workshop
+  > data: Jobs
+  > about: A desk.
+  > 
+  > users:
+  >   clerk: keeps the book
+  > 
+  > components:
+  >   board: shows the jobs
+  >   ledger: holds the jobs
+  >     keeps: book
+  >     can:
+  >       close {job}
+  >         does:
+  >           change {job}: state = done
+  >       park {job}
+  >         does:
+  >           change {job}: state = not done
+  >       mark {job} with {note: text}
+  >         does:
+  >           change {job}: note = note
+  >       move {job} past {job}
+  >         does:
+  >           change every jobs where this.state = open: state = today
+  > 
+  > activity Close a job
+  >   started by: clerk
+  >   goal: the job is closed
+  >   concerns: a job
+  >   clerk asks ledger: close the job
+  >   clerk asks ledger: park the job
+  >   clerk asks ledger: mark the job with late
+  >   clerk tells board: the job are closed
+  >   clerk tells board: "the job are closed"
+  > END
+  $ vivace check desk.system | sed -n '/^Problems/,/^$/p'
+  Problems (4)
+    - `move {job} past {job}` has two slots {job}: what it does could not say which it means. Two records of one type in one sentence are not in the notation yet. [line 23]
+    - `the job are closed` can be read two ways: as free words, or as the fact `{job} is closed` with a word wrong. Neither is chosen. Write the fact as it is declared; or put the words in quotes to say they are only words. [line 34]
+    - "not done" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "not done". [line 19]
+    - "today" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "today". [line 25]
+  
+  $ cd ..
+
+A line that is said once is a problem when it stands twice, and so is
+a fact beside its denial (D49). Neither is taken over the other.
+
+  $ mkdir once && cd once && cp ../../examples/systems/lodging.domain ../../examples/systems/stays.data .
+  $ S=../../examples/systems/stays.system
+  $ sed 's/^about: /about: Something else.\nabout: /' $S > about.system
+  $ vivace check about.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `about:` is written twice here (also on line 3). It is said once: neither line is taken over the other. [line 4]
+  
+  $ sed 's/^  started by: traveller/  started by: traveller\n  started by: host/' $S > started.system
+  $ vivace check started.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `started by:` is written twice here (also on line 18). It is said once: neither line is taken over the other. [line 19]
+  
+  $ sed 's/^        ends: paid, declined, no answer/&\n        ends: paid, declined, no answer, late/' $S > ends.system
+  $ vivace check ends.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `ends:` is written twice here (also on line 32). It is said once: neither line is taken over the other. [line 33]
+  
+  $ sed 's/^  needs: the place is listed/&\n  needs: the place is not listed/' $S > needs.system
+  $ vivace check needs.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - "Reserve a stay" has both `the place is listed` and `the place is not listed` under `needs:`. Both cannot hold: neither is taken over the other. Remove one. [line 17]
+  
+  $ sed 's/^  traveller tells site: the place I want/  traveller tells site: the place is listed, and its price/' $S > mixed.system
+  $ vivace check mixed.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `the place is listed` is a fact and `and its price` is not, on one line: the line can be read as facts with one wrong, or as free words. Neither is chosen. Give them a line each; or put the whole in quotes to say it is only words. [line 26]
+  
+  $ cd ..

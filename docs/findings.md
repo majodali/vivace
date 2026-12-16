@@ -60,6 +60,16 @@ another (the modeling system's business) would replace it. Messages
 about a fault in the system's own facts give the system's line 2, not
 the line of the fact.
 
+### H13. Each reader cuts its own text
+
+What a value is, what quotes do and where a list is cut are written
+separately in `lib/system.ml`, `lib/data.ml`, `lib/expr.ml` and the
+plan and fact readers; D49 made them agree case by case, by hand.
+What "one word away from a fact" means (`Domain.Tools.near`) is a
+measure in host code. Both stand in for a declared grammar, with one
+tokenizer under it, that can be checked for two rules matching one
+text.
+
 ## Entries
 
 ### F1. A plan needs supporting outcomes that are not goals
@@ -993,5 +1003,30 @@ ruling, and each one listed and pinned.
 *Consequence for Allegro.* The grammar-to-model mapping needs an
 ambiguity check on the mapping, not on each text; and one tokenizer
 (what a value is, what quotes do) under every notation.
-*Status.* Four faults fixed; the policy is put to the maintainer.
+*Status.* Four faults fixed; ruled as D49 (see F54).
+
+### F54. Refusing every second reading cost the examples nothing
+
+*Found.* D49 turned the silent choices of the system, data and
+expression readers into problems: at the declaration where two
+declared things clash, and at the text where a declared reading
+meets free words. None of the six example systems and none of the
+example data models needed a change. Three files written in earlier
+trials now show a problem, each for a pair of sentences where one is
+the other with words added (`register {name} born {born}` beside
+`register {name} born {born} with phone {phone}`), which is the case
+the withdrawn tie-break had been added for.
+*Evidence.* `test/system.t` and `test/data.t`, the sections naming
+D49; [ambiguity.md §6](ambiguity.md#6-after-the-ruling-d49).
+*Consequence for Vivace.* Strictness is cheap when the text is
+written with the notation in mind; what it costs a new author is not
+known until a trial. The pair "a sentence, and the same with an
+optional part" is wanted by authors and is now refused: the optional
+slot of D48 (3) is the answer to it and should come before the next
+trial. The measure of "nearly a fact" is a guess (H13).
+*Consequence for Allegro.* The comparison the maintainer asked for
+(refuse, against take the declared reading and say so) needs the
+grammar declared, so that both policies are one switch on one check
+and not two sets of hand-written cases.
+*Status.* Built for three readers; the plan and fact readers next.
 

@@ -118,8 +118,15 @@ Of 1, questions are worked out on the one tree; their checks and
 `today` are next. The audit of texts with more than one reading is
 [ambiguity.md](ambiguity.md).
 
-**Waiting on the maintainer:** the policy for a text with more than
-one reading, [ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer).
+D49: a text with more than one reading is refused, not resolved.
+Built for the system, data and expression readers
+([ambiguity.md §6](ambiguity.md#6-after-the-ruling-d49)); the plan
+and fact readers follow in the next P/Ex iteration, with F23. Held
+for later: the comparison with "take the declared reading and say
+so", once the metamodel is formally defined.
+
+**In hand:** the rest of D48, in the order 1 (`today` in a
+question), 5, 3 and 4, 2; then a trial.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

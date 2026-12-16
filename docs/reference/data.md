@@ -310,7 +310,10 @@ Join conditions with `and`, `or` and `not`, with brackets where the
 grouping matters; without brackets `and` binds before `or`. Reach
 through a pointer, or into a record held inside, with `'s`:
 `member's address's town is Ely`. Put a value in double quotes if it
-contains `and`, `or` or `is`. Text is compared without regard to
+contains `and`, `or`, `is`, `not` or a comma: a comma outside quotes
+is refused, and `state is not done` where `not done` is one of the
+states is a problem until written `is "not done"` or `is not
+"done"`. Nothing is chosen between two readings. Text is compared without regard to
 capitals. A record's name may be singular or plural (`loan where`,
 `loans where`). A comparison with a value that is missing is false,
 except `is not`, which is true.
@@ -328,7 +331,11 @@ questions:
 
 `repositories:`, `questions:`, records and example sets may stand in
 any order, except that an example set must come after one it begins
-as.
+as. `about:`, `domain:` and `record of:` are said once where they
+stand; a second is a problem. Two identified records may not have
+names where one begins with the other (`a note`, `a note line`): `the
+note line 3` could name either. A question's name is not itself
+written as a question is, and is used once.
 
 Ask from the command line, of one example set, by name or in full:
 

@@ -208,13 +208,27 @@ let statement_faults (d : Data.t) slots (stmt : statement) :
   let set_faults what (r : Data.record) ~adding (sets : sets) =
     List.iter
       (fun (f, e) ->
-        let s = check None e in
-        match Expr.find_field r f with
-        | None -> fault (Expr.no_field r f)
-        | Some x -> (
-            (if not adding then
-               match Data.change_fault r x with Some m -> fault m | None -> ());
-            match Expr.fits d r x e s with Some m -> fault m | None -> ()))
+        (* A value that is also words of the language: said once, alone. *)
+        let both =
+          match Expr.find_field r f with
+          | Some x -> (
+              match Expr.fits d r x e Expr.Unknown with
+              | Some m when Expr.reads_two_ways m -> Some m
+              | _ -> None)
+          | None -> None
+        in
+        match both with
+        | Some m -> fault m
+        | None -> (
+            let s = check None e in
+            match Expr.find_field r f with
+            | None -> fault (Expr.no_field r f)
+            | Some x -> (
+                (if not adding then
+                   match Data.change_fault r x with
+                   | Some m -> fault m
+                   | None -> ());
+                match Expr.fits d r x e s with Some m -> fault m | None -> ())))
       sets;
     if adding then
       List.iter

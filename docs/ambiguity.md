@@ -6,8 +6,10 @@ request after the rule "of two sentences a step's words fit, the one
 with more words of its own is taken" was added without being put
 first. Each case below was reproduced by running the tool, except
 those marked *(from the code)*, which were read and not run; what
-the tool said is quoted or summarised. The ruling asked for is in §5 and in
-[decisions.md](decisions.md), D48.
+the tool said is quoted or summarised. The tables in §1 to §4 are the
+state found; the ruling asked for in §5 was given as
+[decisions.md](decisions.md) D49, and §6 says where each case stands
+after it.
 
 A case is one of three kinds.
 
@@ -207,3 +209,42 @@ reworded and a pinned output changed.
 **And as practice:** a tie-break is a decision of notation. None is
 added without being put first; each reader's choices are listed in
 this file and pinned in a test.
+
+## 6. After the ruling (D49)
+
+Ruled: (a) refuse at the declaration; (b) refuse whenever both
+readings are possible, to be compared later with "take the declared
+reading and say so"; (c), (d), (e) as recommended. Built for the
+system, data and expression readers; pinned in `test/system.t`
+("More than one reading", "Nothing is chosen between two readings",
+"A line that is said once") and `test/data.t`.
+
+| Case | Now |
+|---|---|
+| S1 | A problem where the two sentences are declared; the longer-sentence rule is withdrawn |
+| S2 | Quotes are respected; a slot that can still be cut in more than one place is a problem listing the readings |
+| S3 | A problem when the words are one word from a fact, or part fact and part not. In quotes: only words |
+| S4, S7, S10 | As before |
+| S5 | A problem |
+| S6 | A problem where the sentence is declared. Named record slots would lift it; not built |
+| S8 | Stated, on a second look: `concerns: the ROLE` is how the reference says a user is also a thing |
+| S9 | Stated: the first written. Not changed; it is a rule of order the reference gives |
+| E1 | A problem when the word is both a field and one of the compared field's values. `this.FIELD` or quotes say which |
+| E2, E4, E5 | As before |
+| E3 | A problem when the word is one of the field's own values. Into an open text field the word keeps its stated meaning, and quotes give the text |
+| E6 | A question may not be named as a question is written, so the clash cannot be declared |
+| E7 | Cannot arise since S5: a thing cannot fill a plain slot |
+| E8, D6 | A problem where the two records are declared |
+| D1 | A problem: write `is "not done"` or `is not "done"` |
+| D2 | In a question a comma outside quotes is refused. A cell is still cut at commas outside quotes, as the reference says |
+| D3, D7 | As before |
+| D4, D5 | Problems |
+| Said twice | `about:`, `data:`, `domain:`, `started by:`, `record of:`, `does:`, `ends:`, `gives:` twice in one place: a problem. A fact beside its denial under `needs:` or `achieves:`: a problem |
+| P1 to P44 | Not yet: the next P/Ex iteration |
+
+Still to do in these readers: one tokenizer shared by all of them.
+What a near fact is, is a measure chosen in building (the words left
+when the names of things are set aside differ from a fact's own
+words by one word, and there are at least two); it is pinned and can
+be moved.
+

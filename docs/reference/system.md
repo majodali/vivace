@@ -540,8 +540,25 @@ any`. In a scenario's `the NAME: VALUE` line the value runs to the
 end of the line and needs no quotes; in a step, a body or `expect:`,
 text with a comma or one of the words of the language in it does.
 
-Where a step's words fit two sentences of a participant, the one with
-more words of its own is taken, in whatever order they were written.
+**Nothing is chosen between two readings.** Two sentences of one
+participant where a step that is one could be read as the other
+(`lend {copy} to {member}` beside `lend {copy} to {member} to read`)
+are a problem where they are declared: reword one so that its own
+words differ. So is a sentence with two slots of one name. A step
+whose slots could be cut in more than one place is a problem that
+lists the readings; quotes around a value settle it. To a
+participant with no `can:`, words that are one word away from a fact
+of the domain, or part fact and part not, are a problem: write the
+fact as declared, or put the whole in quotes (`site tells host: "the
+place are listed"`) to say they are only words. A value that is also
+a word of the language or a field (`state = today` where `today` is
+one of the states) is a problem until it is in quotes; `this.FIELD`
+says the field of the record at hand outright.
+
+**Said once.** `about:`, `data:`, `domain:`, `started by:`, `goal:`,
+and under a sentence or a step `does:`, `ends:`, `gives:`, stand
+once where they stand; a second is a problem, and neither is taken.
+A fact and its denial under one `needs:` or `achieves:` is a problem.
 
 **A scenario** is one run of an activity against an example set of
 the data model, with what is expected afterwards:

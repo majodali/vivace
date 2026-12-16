@@ -1147,3 +1147,73 @@ working practice does not allow. The audit asked for is
 [ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer),
 in five groups with a recommendation for each.
 
+## D49. A text with more than one reading is refused, not resolved (2026-12-16)
+
+**Asked:** the five groups of
+[ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer).
+
+**Ruled.** "1. A - agreed. 2. Let's go with C for now while we get
+the metamodel formally defined and then compare the aesthetic and
+ergonomic outcomes for B and C later. 3. Agreed. 4. A - agreed.
+5. Agreed."
+
+1. *Two things the author declared, that some text could mean
+   both:* refused where they are declared, naming both.
+2. *Something declared against free text:* refused whenever both
+   readings are possible; quotes or a marker say which. Option B
+   (take the declared reading and say so) is to be compared with
+   this once the metamodel is formally defined.
+3. *Where a value ends:* one rule. A value with a separator or a
+   word of the language in it is in quotes, and nothing inside
+   quotes is read. A slot that can be cut in more than one place
+   without quotes is refused.
+4. *Said twice:* a line that may stand once is a problem when it
+   stands twice; a fact beside its denial is a problem. No "last
+   wins".
+5. *Kinds of value:* one rule per kind, shared by every reader.
+   Names ignore capitals and spacing; a number is its value; a date
+   must exist; whole days only.
+
+**How "both are possible" (2) was read in building.** The other
+reading has to be supported by something declared: the word is one
+of the field's own `one of` values, or a field of the record; the
+words are one word away from a fact of the domain, or part of a
+line is a fact and part is not. An open text field declares no
+values, so there a word of the language (`today`, `missing`) keeps
+its stated meaning and quotes give the text. This reading is mine
+and is open to correction.
+
+**Built, in the system and data readers.**
+
+- (1) Two sentences of one participant where a step that is one can
+  be read as the other; two slots of one name in a sentence; two
+  identified records where one name begins with the other; a
+  question named twice, or named as a question is written. The rule
+  "the sentence with more words of its own is taken" is withdrawn.
+- (1, 3) A step that still reads as more than one sentence, or whose
+  slots can be cut in more than one place, is a problem listing
+  every reading.
+- (2) A step to a participant with no `can:` whose words are one
+  word from a fact, or part fact and part not: a problem. Step words
+  wholly in quotes are only words. `is not X` where `not X` is one
+  of the field's values; `= today`, `= not done` and the like where
+  that is one of the field's values; a word after `where` that is
+  both a field and a value of the field compared: problems. New
+  with it: `this.FIELD` says the field of the record at hand
+  outright.
+- (3) In words, a value with a comma outside quotes is refused
+  (`includes a, b`); a list of values is cut only at commas outside
+  quotes.
+- (4) `about:`, `data:`, `domain:`, `started by:`, `record of:`, and
+  under a sentence or a step `does:`, `ends:`, `gives:`, are
+  problems when written twice in one place. A fact and its denial
+  under one `needs:` or `achieves:` is a problem. Lines that add to
+  a list (`users:`, `needs:`, `carries:`, `holds:`, a second
+  `identified by:`) may repeat as before.
+
+**Not built yet.** The plan and fact readers (P1 to P44), with (5)
+where it changes them, in the next P/Ex iteration with F23. One
+tokenizer under every reader (a host-code debt). Named record slots
+(`{NAME: RECORD}`), which would lift the refusal of two slots of one
+record.
+

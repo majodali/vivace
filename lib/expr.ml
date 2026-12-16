@@ -391,6 +391,17 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                     String.concat ", "
                       (List.map (fun (n, _) -> "{" ^ n ^ "}") slots)));
             Unknown)
+    | Dot (Word w, f)
+      when lower w = "this"
+           && row <> None
+           && Option.bind row (fun r -> find_field r w) = None -> (
+        (* `this.FIELD`: the field of the record at hand, said outright. *)
+        let r = Option.get row in
+        match find_field r f with
+        | Some x -> Ty x.ty
+        | None ->
+            fault (no_field r f);
+            Unknown)
     | Dot (b, f) -> (
         match go row b with
         | Ty t -> (
@@ -490,6 +501,42 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                    (Data.held d.records t) (written what) v (written what))
           | _ -> ()
         in
+        (* A word that is a field of the record and also one of the values
+           the other side can take, or a word of the language that is: both
+           readings are possible here, and neither is taken (D49). *)
+        let two_ways a sb =
+          match sb with
+          | Ty t -> (
+              match Data.bare t with
+              | Data.Simple (Data.One_of ws) -> (
+                  let has w = List.mem (lower w) (List.map lower ws) in
+                  match a with
+                  | Word p
+                    when has p
+                         && Option.bind row (fun r -> find_field r p) <> None ->
+                      fault
+                        (Printf.sprintf
+                           "%s can be read two ways here: it is a field of %s, \
+                            and one of the values of %s. Nothing is chosen \
+                            between them. For the value write \"%s\"; for the \
+                            field write `this.%s`."
+                           (quoted p)
+                           (Data.article (Option.get row).rname)
+                           (Data.held d.records t) p p)
+                  | (Today | Missing | Days _) when has (written a) ->
+                      fault
+                        (Printf.sprintf
+                           "%s can be read two ways here: it is a word of the \
+                            language, and one of the values of %s. Nothing is \
+                            chosen between them. For the value write \"%s\"."
+                           (quoted (written a))
+                           (Data.held d.records t) (written a))
+                  | _ -> ())
+              | _ -> ())
+          | _ -> ()
+        in
+        two_ways l sr;
+        two_ways r sl;
         (match (sl, sr) with
         | (Truth | Recs _ | Span), _ | _, (Truth | Recs _ | Span) ->
             fault
@@ -611,6 +658,13 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
   let s = go row e in
   (s, !faults)
 
+(** Whether a message of [fits] says that a value has two readings. *)
+let reads_two_ways m =
+  let key = "can be read two ways" in
+  let n = String.length m and k = String.length key in
+  let rec go i = i + k <= n && (String.sub m i k = key || go (i + 1)) in
+  go 0
+
 (** What is wrong with writing a value of this sort to a field. *)
 let fits (d : Data.t) (r : Data.record) (f : Data.field) (e : t) (s : sort) :
     string option =
@@ -622,6 +676,16 @@ let fits (d : Data.t) (r : Data.record) (f : Data.field) (e : t) (s : sort) :
          (quoted (written e)))
   in
   match (s, Data.bare f.ty) with
+  | _, Data.Simple (Data.One_of ws)
+    when (match e with Word _ | Text _ -> false | _ -> true)
+         && List.mem (lower (written e)) (List.map lower ws) ->
+      Some
+        (Printf.sprintf
+           "%s can be read two ways here: it has a word of the language in it, \
+            and it is one of the values of %s. Nothing is chosen between them. \
+            For the value write \"%s\"."
+           (quoted (written e))
+           what (written e))
   | Unknown, _ -> None
   | Truth, Data.Simple Data.Yes_no -> None
   | Truth, _ ->
@@ -772,6 +836,16 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
                 else
                   String.concat ", "
                     (List.map (fun (n, _) -> "{" ^ n ^ "}") env.slots))))
+  | Dot (Word w, f)
+    when lower w = "this"
+         &&
+         match env.row with
+         | Some (r, _) -> find_field r w = None
+         | None -> false -> (
+      let r, values = Option.get env.row in
+      match find_field r f with
+      | Some x -> Ok (V (x.ty, Data.fetch records lookup r values [ x.fname ]))
+      | None -> Error (no_field r f))
   | Dot (b, f) -> (
       let* t, v = value b in
       match Data.bare t with

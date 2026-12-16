@@ -310,6 +310,19 @@ let reader (module D : Domain.S) =
         | Ok l -> Ok { said = String.trim text; form = key l }
         | Error _ -> Error m)
 
+(** A fact's denial, or a denial's fact, as the domain writes it. *)
+let opposer (module D : Domain.S) =
+  let module T = Domain.Tools (D) in
+  fun things text ->
+    match T.parse things text with
+    | Ok (f, positive) -> Some (T.show (f, not positive))
+    | Error _ -> None
+
+(** The fact form some words are one word away from, if any. *)
+let nearer (module D : Domain.S) =
+  let module T = Domain.Tools (D) in
+  fun things text -> T.near things text
+
 (** An operation's sentence, cut into the words around its slots and the slots.
 *)
 let template s : (string list * string list, string) result =
@@ -327,8 +340,9 @@ let template s : (string list * string list, string) result =
   in
   go 0 [] []
 
-(** What stands in each slot, if these words are that sentence. *)
-let fit (words : string list) (text : string) : string list option =
+(** Every way these words are that sentence: what stands in each slot, for each
+    place the words between slots can be found. *)
+let all_cuts (words : string list) (text : string) : string list list =
   let raw = String.trim text in
   let text = lower raw in
   let words = List.map lower words in
@@ -357,30 +371,37 @@ let fit (words : string list) (text : string) : string list option =
     else Some f
   in
   let rec go pos = function
-    | [] -> if pos = n then Some [] else None
+    | [] -> if pos = n then [ [] ] else []
     | [ last ] ->
         let last = String.trim last in
         let k = String.length last in
         if n - k >= pos && at (n - k) last then
-          Option.map (fun f -> [ f ]) (filled pos (n - k))
-        else None
+          match filled pos (n - k) with Some f -> [ [ f ] ] | None -> []
+        else []
     | w :: more ->
         let rec seek i =
-          if i + String.length w > n then None
+          if i + String.length w > n then []
           else if at i w then
-            match (filled pos i, lazy (go (i + String.length w) more)) with
-            | Some f, (lazy (Some fs)) -> Some (f :: fs)
-            | _ -> seek (i + 1)
+            (match filled pos i with
+              | Some f ->
+                  List.map (fun fs -> f :: fs) (go (i + String.length w) more)
+              | None -> [])
+            @ seek (i + 1)
           else seek (i + 1)
         in
         seek (pos + 1)
   in
   match words with
-  | [] -> None
-  | [ only ] -> if String.trim only = text then Some [] else None
+  | [] -> []
+  | [ only ] -> if String.trim only = text then [ [] ] else []
   | first :: rest ->
       let first = if String.trim first = "" then "" else lower first in
-      if at 0 first then go (String.length first) rest else None
+      if at 0 first then go (String.length first) rest else []
+
+(** What stands in each slot, if these words are that sentence: the first way to
+    cut them. *)
+let fit words text =
+  match all_cuts words text with f :: _ -> Some f | [] -> None
 
 let read ?domain ?data text : (checked, (int * string) list) result =
   let errors = ref [] in
@@ -389,6 +410,28 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let flags = ref [] in
   let at line m = Printf.sprintf "%s [line %d]" m line in
   let problem line m = problems := (line, at line m) :: !problems in
+  (* A line that may stand once is a problem when it stands twice: the last
+     is not taken over the first. *)
+  let once (nodes : Source.node list) keys =
+    List.iter
+      (fun key ->
+        match
+          List.filter
+            (fun (n : Source.node) ->
+              let t = lower (String.trim n.text) in
+              let k = String.length key in
+              String.length t >= k && String.sub t 0 k = key)
+            nodes
+        with
+        | first :: second :: _ ->
+            problem second.line
+              (Printf.sprintf
+                 "`%s` is written twice here (also on line %d). It is said \
+                  once: neither line is taken over the other."
+                 key first.line)
+        | _ -> ())
+      keys
+  in
   let waits = ref [] in
   let still line m =
     (* A place that waits on a named question is counted under it. *)
@@ -420,8 +463,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           n.children)
     nodes;
   let name = ref None and summary = ref "" in
+  once nodes [ "about:"; "data:" ];
   (* The domain is found first: every other line may speak in its terms. *)
   let domain_name = ref None and kinds = ref [] and read_fact = ref None in
+  let near_fact = ref (fun _ _ -> None) in
+  let opposite = ref (fun _ _ -> None) in
   let own = ref [] in
   let extra =
     let b = Buffer.create 64 in
@@ -467,6 +513,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     Some (fun ~undeclared:_ _ t -> Ok { said = t; form = "" })
               | Ok ((module D : Domain.S) as m) ->
                   kinds := D.kinds;
+                  near_fact := nearer m;
+                  opposite := opposer m;
                   read_fact := Some (reader m))))
     nodes;
   (* The data model is found next: components keep its repositories. *)
@@ -502,6 +550,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     (if w <> "" && String.contains "aeiou" (lower w).[0] then "an " else "a ")
     ^ w
   in
+  let overlapping : (string * string) list ref = ref [] in
   let record_named n =
     match !store with
     | None -> None
@@ -639,9 +688,29 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             slots
         in
         let plains = List.map snd plains in
+        (* Two slots of one name could not be told apart in a body (D49). *)
+        List.iteri
+          (fun i sl ->
+            if
+              List.exists
+                (fun x -> lower x = lower sl)
+                (List.filteri (fun j _ -> j < i) slots)
+            then
+              problem k.line
+                (Printf.sprintf
+                   "`%s` has two slots {%s}: what it does could not say which \
+                    it means. %s"
+                   sentence sl
+                   (if List.mem_assoc sl plains then
+                      "Name each: `{NAME: TYPE}`."
+                    else
+                      "Two records of one type in one sentence are not in the \
+                       notation yet.")))
+          slots;
         let about = ref "" and gives = ref "" and oends = ref [] in
         let effects = ref [] and makes = ref [] in
         let guards = ref [] and body = ref [] in
+        once k.children [ "about:"; "does:"; "ends:"; "gives:" ];
         List.iter
           (fun (g : Source.node) ->
             (match g.children with
@@ -1089,10 +1158,36 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 (fun i o ->
                   List.iteri
                     (fun j x ->
+                      (* One sentence with a mark in each slot: if the other
+                         sentence fits it, every step that is the one can be
+                         read as the other (D49). *)
+                      let marked (o : operation) =
+                        let b = Buffer.create 64 in
+                        List.iteri
+                          (fun k w ->
+                            if k > 0 then Buffer.add_string b "\001";
+                            Buffer.add_string b w)
+                          o.words;
+                        Buffer.contents b
+                      in
                       if j < i && lower x.oname = lower o.oname then
                         problem o.oline
                           (Printf.sprintf "%s is said twice of %s."
-                             (quoted o.oname) (quoted pname)))
+                             (quoted o.oname) (quoted pname))
+                      else if
+                        j < i
+                        && (all_cuts x.words (marked o) <> []
+                           || all_cuts o.words (marked x) <> [])
+                      then (
+                        overlapping := (x.oname, o.oname) :: !overlapping;
+                        problem o.oline
+                          (Printf.sprintf
+                             "`%s` and `%s` are two things %s can do, and a \
+                              step that is one can be read as the other: a \
+                              slot of the shorter takes the rest of the \
+                              longer. Reword one so that its own words differ, \
+                              or make them one sentence."
+                             x.oname o.oname (quoted pname))))
                     ops)
                 ops;
               let made = ref [] in
@@ -1246,9 +1341,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               (* Of the sentences these words could be, the one whose slots
                  all hold things the activity concerns. *)
               let fits =
-                List.filter_map
+                List.concat_map
                   (fun o ->
-                    Option.map (fun fills -> (o, fills)) (fit o.words content))
+                    List.map
+                      (fun fills -> (o, fills))
+                      (all_cuts o.words content))
                   p.can
               in
               (* The sentence with the most words of its own comes first,
@@ -1271,6 +1368,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       if x.oname = o.oname then None
                       else Some ("`" ^ x.oname ^ "`"))
                     fits
+                  |> List.sort_uniq compare
                 with
                 | [] -> ""
                 | others ->
@@ -1279,19 +1377,72 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       o.oname
                       (String.concat ", " others)
               in
+              (* A reading stands if each record slot holds a thing of the
+                 activity. With more than one that stands, nothing is chosen
+                 in silence (D49): it is a problem. *)
+              let stands ((o : operation), fills) =
+                List.for_all2
+                  (fun slot fill ->
+                    List.mem_assoc slot o.plains
+                    || List.exists
+                         (fun (x : Domain.thing) -> lower x.name = fill)
+                         !things_now)
+                  o.slots fills
+              in
+              let reading ((o : operation), fills) =
+                Printf.sprintf "`%s`%s" o.oname
+                  (if fills = [] then ""
+                   else
+                     " with "
+                     ^ String.concat ", "
+                         (List.map2
+                            (fun sl f -> Printf.sprintf "{%s} = %s" sl f)
+                            o.slots fills))
+              in
+              let said_where_declared several =
+                let names =
+                  List.sort_uniq compare
+                    (List.map (fun ((o : operation), _) -> o.oname) several)
+                in
+                List.length names > 1
+                && List.for_all
+                     (fun a ->
+                       List.for_all
+                         (fun b ->
+                           a = b
+                           || List.mem (a, b) !overlapping
+                           || List.mem (b, a) !overlapping)
+                         names)
+                     names
+              in
+              (match
+                 List.sort_uniq compare
+                   (List.map
+                      (fun ((o : operation), fills) -> (o.oname, fills))
+                      (List.filter stands fits))
+               with
+              | _ :: _ :: _ as several
+                when not (said_where_declared (List.filter stands fits)) ->
+                  let several =
+                    List.filter_map
+                      (fun (n, f) ->
+                        List.find_opt
+                          (fun ((o : operation), g) -> o.oname = n && g = f)
+                          fits)
+                      several
+                  in
+                  problem c.line
+                    (Printf.sprintf
+                       "%s can be read in %d ways: as %s. Nothing is chosen \
+                        between them. Reword a sentence of %s so that only one \
+                        fits, or put a value that holds the sentence's own \
+                        words in quotes."
+                       (quoted content) (List.length several)
+                       (String.concat "; or as " (List.map reading several))
+                       (quoted p.pname))
+              | _ -> ());
               match
-                match
-                  List.find_opt
-                    (fun ((o : operation), fills) ->
-                      List.for_all2
-                        (fun slot fill ->
-                          List.mem_assoc slot o.plains
-                          || List.exists
-                               (fun (x : Domain.thing) -> lower x.name = fill)
-                               !things_now)
-                        o.slots fills)
-                    fits
-                with
+                match List.find_opt stands fits with
                 | Some f -> Some f
                 | None -> ( match fits with f :: _ -> Some f | [] -> None)
               with
@@ -1306,14 +1457,6 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                           (List.map (fun o -> "`" ^ o.oname ^ "`") p.can)));
                   None
               | Some (o, fills) ->
-                  (* More than one reading is never taken in silence. *)
-                  if read_as o <> "" then
-                    suggest c.line
-                      (Printf.sprintf
-                         "%s fits more than one thing %s can do.%s The one \
-                          with more words of its own was taken. Reword one \
-                          sentence so that no step can be read as both."
-                         (quoted content) (quoted p.pname) (read_as o));
                   List.iter2
                     (fun slot fill ->
                       if List.mem_assoc slot o.plains then
@@ -1519,6 +1662,48 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                         o.makes))
           | _ -> []
         in
+        (* Words only, said so: in quotes nothing is read. *)
+        let said_words =
+          let t = String.trim content in
+          String.length t >= 2 && t.[0] = '"' && t.[String.length t - 1] = '"'
+        in
+        let as_facts things text =
+          if said_words then None else as_facts things text
+        in
+        (* Neither a fact nor clearly free words: both readings are possible,
+           and none is chosen. *)
+        (if op = None && (not said_words) && !read_fact <> None && !kinds <> []
+         then
+           let parts =
+             List.filter
+               (fun t -> t <> "")
+               (List.map String.trim (String.split_on_char ',' content))
+           in
+           let reads t = as_facts !things_now t <> None in
+           let facts, others = List.partition reads parts in
+           match
+             List.find_map
+               (fun t ->
+                 Option.map (fun f -> (t, f)) (!near_fact !things_now t))
+               others
+           with
+           | Some (t, form) ->
+               problem c.line
+                 (Printf.sprintf
+                    "`%s` can be read two ways: as free words, or as the fact \
+                     `%s` with a word wrong. Neither is chosen. Write the fact \
+                     as it is declared; or put the words in quotes to say they \
+                     are only words."
+                    t form)
+           | None ->
+               if facts <> [] && others <> [] then
+                 problem c.line
+                   (Printf.sprintf
+                      "`%s` is a fact and `%s` is not, on one line: the line \
+                       can be read as facts with one wrong, or as free words. \
+                       Neither is chosen. Give them a line each; or put the \
+                       whole in quotes to say it is only words."
+                      (List.hd facts) (List.hd others)));
         Some
           {
             st with
@@ -1569,6 +1754,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   (* What is said beneath a step: how it can end, and what happens then. *)
   and endings (c : Source.node) (st : step) : string list * branch list =
     let said = ref None and whens = ref [] in
+    once c.children [ "gives:"; "ends:"; "does:" ];
     let about =
       Printf.sprintf "%s %s %s" (quoted st.from) (verb_word st.verb)
         (quoted st.towards)
@@ -1859,6 +2045,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             (String.split_on_char ',' (after "concerns:" c.text)))
       n.children;
     let needs = ref [] and achieves = ref [] and late = ref [] in
+    once n.children [ "started by:"; "about:" ];
     List.iter
       (fun (c : Source.node) ->
         if starts "concerns:" c.text then ()
@@ -1886,6 +2073,24 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         achieves :=
           !achieves @ facts line ~undeclared:not_concerned !things_now text)
       !late;
+    (* A fact with its denial on one list: neither is taken over the other. *)
+    List.iter
+      (fun (key, (fs : fact list)) ->
+        List.iter
+          (fun (f : fact) ->
+            match !opposite !things_now f.said with
+            | Some no
+              when f.form <> ""
+                   && (not (String.ends_with ~suffix:" (denied)" f.form))
+                   && List.exists (fun (g : fact) -> g.said = no) fs ->
+                problem n.line
+                  (Printf.sprintf
+                     "%s has both `%s` and `%s` under `%s`. Both cannot hold: \
+                      neither is taken over the other. Remove one."
+                     (quoted aname) f.said no key)
+            | _ -> ())
+          fs)
+      [ ("needs:", !needs); ("achieves:", !achieves) ];
     Hashtbl.replace said_of n.line
       ( List.filter
           (fun (x : Domain.thing) -> not (List.mem x.name !given_now))

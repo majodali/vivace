@@ -89,7 +89,10 @@ type cmp =
   | Includes
 
 type cond =
-  | Atom of string list * cmp * string  (** a path of fields, and a value *)
+  | Atom of string list * cmp * string * string option
+      (** a path of fields, and a value; and, where a word of the language was
+          taken from before a value written without quotes (`is not done`), the
+          whole as it was written (`not done`) *)
   | And of cond * cond
   | Or of cond * cond
   | Not of cond
@@ -129,8 +132,21 @@ let undecided s =
         else None)
     [ "unknown"; "to be decided"; "to-be-decided"; "tbd" ]
 
+(** Cut at each comma that stands outside quotes (D49). *)
 let commas s =
-  String.split_on_char ',' s |> List.map String.trim
+  let parts = ref [] and b = Buffer.create 32 and quote = ref false in
+  String.iter
+    (fun c ->
+      if c = '"' then (
+        quote := not !quote;
+        Buffer.add_char b c)
+      else if c = ',' && not !quote then (
+        parts := Buffer.contents b :: !parts;
+        Buffer.clear b)
+      else Buffer.add_char b c)
+    s;
+  List.rev (Buffer.contents b :: !parts)
+  |> List.map String.trim
   |> List.filter (fun x -> x <> "")
 
 let ends_with w s =

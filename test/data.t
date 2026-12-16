@@ -1143,3 +1143,45 @@ Two records cannot share a name or a plural (D48).
     - A bu (bus) and a bus (buss) share a name, so a text that says it could mean either. Give one another plural in brackets: `a NAME (PLURAL) has:`. [line 8]
   
 
+
+Nothing is chosen between two readings (D49): two identified records
+where one name begins with the other; `is not X` where `not X` is a
+value; a comma in a value; a question's name that is itself a question;
+a name used twice. A line said once is a problem when it stands twice.
+
+  $ cat > jobs.data <<END
+  > data Jobs
+  > about: Jobs in a workshop.
+  > 
+  > a job has:
+  >   number: text
+  >   state: one of open, done, not done
+  >   note: text
+  >   identified by: number
+  > 
+  > a job card has:
+  >   number: text
+  >   identified by: number
+  > 
+  > repositories:
+  >   book: keeps jobs, job cards
+  > 
+  > questions:
+  >   unfinished: jobs where state is not done
+  >   noted: jobs where note is a, b
+  >   jobs where state is open: jobs where state is done
+  >   unfinished: jobs where state is open
+  > END
+  $ vivace check jobs.data | sed -n '/^Problems/,/^$/p'
+  Problems (5)
+    - A job and a job card are both identified, and the name of one begins with the name of the other: `the job card ...` could name either. Rename one. [line 10]
+    - In the question "unfinished": `is not done` can be read two ways: "not done" is one of the values of "state", and `not` is also a word of the language. Nothing is chosen between them. For the value write `is "not done"`; for the other write `is not "done"`. [line 18]
+    - In the question "noted": "a, b" has a comma in it. A value with a comma is written in quotes; for any of several values write `is one of A, B`. [line 19]
+    - The name "jobs where state is open" is itself a question (records, `RECORDS where ...`, `how many RECORDS`), so where it is asked it could mean either. Give it another name. [line 20]
+    - The question "unfinished" is named twice. [line 21]
+  
+  $ sed 's/^about: /about: Other.\nabout: /' good.data > twice.data
+  $ vivace check twice.data | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `about:` is written twice here (also on line 2). It is said once: neither line is taken over the other. [line 3]
+  

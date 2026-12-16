@@ -56,7 +56,14 @@ let rec parse_cond s : (cond, string) result =
                       `FIELD is missing`, `FIELD includes VALUE`; join with \
                       `and`, `or`, `not`, and brackets."
                      (quoted s))
-            | Some (`Has, v) -> Ok (Atom (path, Includes, unquote v))
+            | Some (`Has, v) when unquote v = v && String.contains v ',' ->
+                Error
+                  (Printf.sprintf
+                     "%s has a comma in it. A value with a comma is written in \
+                      quotes (`includes \"a, b\"`); to ask for two values, ask \
+                      twice (`X includes a and X includes b`)."
+                     (quoted v))
+            | Some (`Has, v) -> Ok (Atom (path, Includes, unquote v, None))
             | Some (`Is, r) -> (
                 let pre =
                   [
@@ -67,17 +74,19 @@ let rec parse_cond s : (cond, string) result =
                   ]
                 in
                 match List.assoc_opt (lower r) pre with
-                | Some c -> Ok (Atom (path, c, ""))
+                | Some c -> Ok (Atom (path, c, "", None))
                 | None -> (
                     if lower r = "not empty" then
-                      Ok (Not (Atom (path, Empty, "")))
+                      Ok (Not (Atom (path, Empty, "", None)))
                     else if starts "one of " r || starts "not one of " r then
                       let no = starts "not " r in
                       let words =
                         commas (after (if no then "not one of" else "one of") r)
                       in
                       match
-                        List.map (fun w -> Atom (path, Eq, unquote w)) words
+                        List.map
+                          (fun w -> Atom (path, Eq, unquote w, None))
+                          words
                       with
                       | [] -> Error "`is one of` needs its values, with commas."
                       | a :: rest ->
@@ -101,18 +110,52 @@ let rec parse_cond s : (cond, string) result =
                       in
                       match List.find_opt (fun (w, _) -> starts w r) forms with
                       | Some (w, c) ->
-                          Ok (Atom (path, c, unquote (after (String.trim w) r)))
-                      | None -> Ok (Atom (path, Eq, unquote r))))))
+                          let v = after (String.trim w) r in
+                          Ok
+                            (Atom
+                               ( path,
+                                 c,
+                                 unquote v,
+                                 if unquote v = v then Some r else None ))
+                      | None when unquote r = r && String.contains r ',' ->
+                          Error
+                            (Printf.sprintf
+                               "%s has a comma in it. A value with a comma is \
+                                written in quotes; for any of several values \
+                                write `is one of A, B`."
+                               (quoted r))
+                      | None -> Ok (Atom (path, Eq, unquote r, None))))))
 
 let rec cond_faults records (r : record) = function
   | And (a, b) | Or (a, b) -> cond_faults records r a @ cond_faults records r b
   | Not a -> cond_faults records r a
-  | Atom (path, cmp, v) -> (
+  | Atom (path, cmp, v, bare) -> (
       match resolve records r path with
       | Error m -> [ m ]
+      | Ok g
+        when match (bare, Data_model.bare g.ty) with
+             | Some whole, Simple (One_of ws) ->
+                 List.mem (lower whole) (List.map lower ws)
+             | _ -> false ->
+          (* Both a word of the language and a value of this field (D49). *)
+          let whole = Option.get bare in
+          let word =
+            String.trim
+              (String.sub whole 0 (String.length whole - String.length v))
+          in
+          [
+            Printf.sprintf
+              "`is %s` can be read two ways: %s is one of the values of %s, \
+               and `%s` is also a word of the language. Nothing is chosen \
+               between them. For the value write `is \"%s\"`; for the other \
+               write `is %s \"%s\"`."
+              whole (quoted whole)
+              (quoted (String.concat "\'s " path))
+              word whole word v;
+          ]
       | Ok g -> (
           let what = quoted (String.concat "\'s " path) in
-          let t = bare g.ty in
+          let t = Data_model.bare g.ty in
           let wrong need =
             let h = held records t in
             [
@@ -210,7 +253,7 @@ let rec to_expr : cond -> Expr.t = function
   | And (a, b) -> Expr.And (to_expr a, to_expr b)
   | Or (a, b) -> Expr.Or (to_expr a, to_expr b)
   | Not a -> Expr.Not (to_expr a)
-  | Atom (path, cmp, lit) -> (
+  | Atom (path, cmp, lit, _) -> (
       let l =
         match path with
         | [] -> Expr.Missing
@@ -282,6 +325,28 @@ let read ?kinds text : (checked, (int * string) list) result =
   let problems = ref [] and opens = ref [] and suggestions = ref [] in
   let at line m = Printf.sprintf "%s [line %d]" m line in
   let problem line m = problems := (line, at line m) :: !problems in
+  (* A line that may stand once is a problem when it stands twice: the last
+     is not taken over the first. *)
+  let once (nodes : Source.node list) keys =
+    List.iter
+      (fun key ->
+        match
+          List.filter
+            (fun (n : Source.node) ->
+              let t = String.lowercase_ascii (String.trim n.text) in
+              let k = String.length key in
+              String.length t >= k && String.sub t 0 k = key)
+            nodes
+        with
+        | first :: second :: _ ->
+            problem second.line
+              (Printf.sprintf
+                 "`%s` is written twice here (also on line %d). It is said \
+                  once: neither line is taken over the other."
+                 key first.line)
+        | _ -> ())
+      keys
+  in
   let still line m = opens := (line, at line m) :: !opens in
   let suggest line m = suggestions := (line, at line m) :: !suggestions in
   let nodes =
@@ -568,6 +633,7 @@ let read ?kinds text : (checked, (int * string) list) result =
   let record (n : Source.node) (base : record) =
     let about = ref "" and of_kind = ref None and key = ref [] in
     let fields = ref [] and also = ref [] in
+    once n.children [ "about:"; "record of:" ];
     List.iter
       (fun (c : Source.node) ->
         if starts "about:" c.text then about := after "about:" c.text
@@ -701,6 +767,7 @@ let read ?kinds text : (checked, (int * string) list) result =
   in
   let example_nodes = ref [] in
   let repo_nodes = ref [] and question_nodes = ref [] in
+  once nodes [ "domain:"; "about:" ];
   List.iter
     (fun (n : Source.node) ->
       let t = n.text in
@@ -913,11 +980,49 @@ let read ?kinds text : (checked, (int * string) list) result =
                    (String.capitalize_ascii r.plural)
                    (and_list (List.map (fun p -> quoted p.pname) ps))))
       records;
+  (* A record named as another and a word more, both identified: `the note
+     line 3` could be the note "line 3" or the note line "3" (D49). *)
+  List.iter
+    (fun (a : record) ->
+      List.iter
+        (fun (b : record) ->
+          if
+            a.key <> [] && b.key <> []
+            && List.exists
+                 (fun x ->
+                   List.exists
+                     (fun y -> starts (lower x ^ " ") (lower y))
+                     [ b.rname; b.plural ])
+                 [ a.rname; a.plural ]
+          then
+            problem b.rline
+              (Printf.sprintf
+                 "%s and %s are both identified, and the name of one begins \
+                  with the name of the other: `the %s ...` could name either. \
+                  Rename one."
+                 (String.capitalize_ascii (article a.rname))
+                 (article b.rname) b.rname))
+        records)
+    records;
+  let seen_questions = ref [] in
   let questions =
     List.filter_map
       (fun (c : Source.node) ->
         match colon c.text with
         | qname, Some text when text <> "" -> (
+            if List.mem (lower qname) !seen_questions then
+              problem c.line
+                (Printf.sprintf "The question %s is named twice." (quoted qname));
+            seen_questions := lower qname :: !seen_questions;
+            (match parse_query records qname with
+            | Ok _ ->
+                problem c.line
+                  (Printf.sprintf
+                     "The name %s is itself a question (records, `RECORDS \
+                      where ...`, `how many RECORDS`), so where it is asked it \
+                      could mean either. Give it another name."
+                     (quoted qname))
+            | Error _ -> ());
             match parse_query records text with
             | Ok q -> Some (qname, text, q)
             | Error m ->
