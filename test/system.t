@@ -630,7 +630,7 @@ another activity.
   The system could not be read (3 errors).
   
     line 7: "stops" says how a block finishes, so it is the block's last line.
-    line 9: Under a step belong `carries:` with what it carries as facts, `ends: WAY, WAY` naming the ways it can end, and `when WAY:` with what happens then.
+    line 9: Under a step belong `gives: the NAME` naming what an operation answers with, `carries:` with what it carries as facts, `ends: WAY, WAY` naming the ways it can end, and `when WAY:` with what happens then.
     line 10: `stops`, `continues` and `goes to:` end a `when` block or a way of a choice, not this kind of block.
   [2]
 
@@ -760,12 +760,13 @@ user is told things and holds nothing (D29).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 88. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 111]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
   
   Sound so far: 3 things are still open.
+  Scenarios: 3 run, 3 as expected.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
@@ -812,6 +813,9 @@ user is told things and holds nothing (D29).
         in any order, or together:
           16. desk staff sets in loans register: lend the copy to the member  [operation]
              carries: the copy is lent to the member
+             ends: lent, already out
+             when already out:
+               stops
           17. desk staff updates catalogue: close the hold of the member on the title  [operation]
              carries: the member has no hold on the title
       to let it lapse:
@@ -827,6 +831,7 @@ user is told things and holds nothing (D29).
     - stopped when step 2 ends "already held"
     - in "the renewal rule", when step 3 ends "renewed"
     - stopped when step 6 ends "it is not"
+    - stopped when step 16 ends "already out"
     - stopped when member chooses "to let it lapse"
   $ cat > told.system <<END
   > system Stays
@@ -1046,12 +1051,13 @@ sentences (data model increment 3).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 88. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 111]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
   
   Sound so far: 3 things are still open.
+  Scenarios: 3 run, 3 as expected.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
     catalogue: shows which copies are in, and keeps the holds
@@ -1070,6 +1076,7 @@ sentences (data model increment 3).
   Can
     - lend {copy} to {member}
         gives: a loan
+        ends: lent, already out
         makes true: {copy} is lent to {member}
         adds: a loan
         used: by desk staff in Get a title that is out, step 16
@@ -1234,8 +1241,7 @@ the component holds them; to keep a repository is to hold every fact
 about the kinds its records are of (D44).
 
   $ grep -c "carries:\|holds:" ../examples/systems/library.system
-  0
-  [1]
+  3
   $ vivace show ../examples/systems/library.system "loans register" | sed -n '/^Holds/,/^$/p'
   Holds
     - a copy is lent to a member
@@ -1244,6 +1250,9 @@ about the kinds its records are of (D44).
   $ vivace show ../examples/systems/library.system "Get a title that is out" | sed -n '/16\./,/17\./p'
           16. desk staff sets in loans register: lend the copy to the member  [operation]
              carries: the copy is lent to the member
+             ends: lent, already out
+             when already out:
+               stops
           17. desk staff updates catalogue: close the hold of the member on the title  [operation]
   $ cat > makes.system <<END
   > system Desk
@@ -1281,5 +1290,275 @@ about the kinds its records are of (D44).
     - "Borrow" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 17]
   
   Not sound: 2 problems to fix.
+  [1]
+
+A scenario runs an activity against an example set of the data model
+(data model increment 4). An operation says on what condition it ends
+in each way and what it does to the records, in a plain form; a step
+may name what it is given.
+
+  $ vivace check ../examples/systems/library.system | tail -1
+  Scenarios: 3 run, 3 as expected.
+  $ vivace show ../examples/systems/library.system | sed -n '/^Scenarios/,$p'
+  Scenarios
+    Tom gets the copy Ana brings back: of Get a title that is out, from before Tom asks; ended done
+    Tom lets it lapse: of Get a title that is out, from before Tom asks; ended stopped, to let it lapse
+    Tom asks twice: of Get a title that is out, from a quiet week; ended stopped, already held
+  $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back"
+  Tom gets the copy Ana brings back (a scenario of "Get a title that is out", from "before Tom asks")
+  
+  What happened
+    member repeats until the title is found (run once)
+    1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
+    2. member tells catalogue: place a hold for the member on the title  -> placed
+         added the hold Middlemarch / M-9
+    3. borrower asks loans register: renew the loan of the copy  -> refused  (no body: nothing is run)
+    4. borrower tells desk staff: I am returning this copy  (words: nothing is run)
+    5. desk staff updates loans register: take the copy back from the borrower
+         changed the loan B-104 / 2026-12-01
+    6. desk staff asks catalogue: is the title held  -> it is held
+    7. desk staff updates catalogue: set the copy aside for the member
+         changed the hold Middlemarch / M-9
+    9. catalogue calls email service: tell the member a copy is waiting  (words: nothing is run)
+    10. email service tells member: a copy of your title is waiting at the desk  (words: nothing is run)
+    hold clock repeats until the copy is collected or seven days have passed (run once)
+    11. hold clock tells catalogue: another morning has come  (no body: nothing is run)
+    12. catalogue calls email service: remind the member  (words: nothing is run)
+    13. email service tells member: your copy is still waiting  (words: nothing is run)
+    14. email service tells catalogue: note that the member has been reminded that the copy is waiting  (no body: nothing is run)
+    member chooses: to collect it
+    15. member tells desk staff: I have come for my held copy  (words: nothing is run)
+    16. desk staff sets in loans register: lend the copy to the member  -> lent
+         added the loan B-104 / 2026-12-10
+    17. desk staff updates catalogue: close the hold of the member on the title
+         removed the hold Middlemarch / M-9
+  
+  Ended: done
+  
+  Expected
+    ends: done
+    still out: B-104 / 2026-12-10
+    loans where member is M-9: B-104 / 2026-12-10
+    how many holds: 0
+  $ vivace show ../examples/systems/library.system "Tom asks twice"
+  Tom asks twice (a scenario of "Get a title that is out", from "a quiet week")
+  
+  What happened
+    member repeats until the title is found (run once)
+    1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
+    2. member tells catalogue: place a hold for the member on the title  -> already held
+  
+  Ended: stopped, already held
+  
+  Expected
+    ends: stopped, already held
+    how many holds: 1
+  $ cat > lend.system <<END
+  > system Desk
+  > domain: library
+  > data: Library records
+  > about: A desk that lends.
+  > 
+  > users:
+  >   member: borrows
+  > 
+  > components:
+  >   register: knows the loans
+  >     keeps: loans register
+  >     can:
+  >       lend {copy} to {member}
+  >         gives: a loan
+  >         ends: lent, already out
+  >         already out when: count(loans where copy is {copy} and returned on is missing) > 0
+  >         does:
+  >           add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+  >         makes true: {copy} is lent to {member}
+  >       extend {loan} by a week
+  >         does:
+  >           change loan {loan}: due = {loan}.due + 7 days
+  >       who has {copy}
+  >         gives: a member, if any
+  > 
+  > activity Borrow
+  >   started by: member
+  >   goal: the member has the copy for four weeks
+  >   concerns: a copy, the member
+  >   achieves: the copy is lent to the member
+  >   member asks register: lend the copy to the member
+  >     gives: the loan
+  >     ends: lent, already out
+  >     when already out:
+  >       stops
+  >   member asks register: extend the loan by a week
+  > 
+  > scenario Tom borrows Walden
+  >   of: Borrow
+  >   from: a quiet week
+  >   today: 2026-12-10
+  >   the copy: B-220
+  >   the member: M-9
+  >   expect:
+  >     ends: done
+  >     loans where member is M-9: B-220 / 2026-12-10
+  >     loans where due is 2027-01-07: B-220 / 2026-12-10
+  > 
+  > scenario Tom wants what Ana has
+  >   of: Borrow
+  >   from: a quiet week
+  >   today: 2026-12-10
+  >   the copy: B-104
+  >   the member: M-9
+  >   expect:
+  >     ends: stopped, already out
+  >     how many loans: 1
+  > END
+  $ vivace check lend.system
+  Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
+  
+  Still open (3)
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+  
+  Sound so far: 3 things are still open.
+  Scenarios: 2 run, 2 as expected.
+  $ vivace show lend.system "Tom borrows Walden"
+  Tom borrows Walden (a scenario of "Borrow", from "a quiet week")
+  
+  What happened
+    1. member asks register: lend the copy to the member  -> lent
+         added the loan B-220 / 2026-12-10
+    2. member asks register: extend the loan by a week
+         changed the loan B-220 / 2026-12-10
+  
+  Ended: done
+  
+  Expected
+    ends: done
+    loans where member is M-9: B-220 / 2026-12-10
+    loans where due is 2027-01-07: B-220 / 2026-12-10
+  $ vivace show lend.system Borrow | sed -n '/^Steps/,$p'
+  Steps, in order
+    1. member asks register: lend the copy to the member  [operation]
+       carries: the copy is lent to the member
+       gives: the loan
+       ends: lent, already out
+       when already out:
+         stops
+    2. member asks register: extend the loan by a week  [operation]
+  
+  Where it can finish
+    - at its last step
+    - stopped when step 1 ends "already out"
+
+What cannot be so, in a body, a step's answer or a scenario.
+
+  $ cat > bad.system <<END
+  > system Desk
+  > domain: library
+  > data: Library records
+  > about: A desk that lends.
+  > 
+  > users:
+  >   member: borrows
+  > 
+  > components:
+  >   register: knows the loans
+  >     keeps: loans register
+  >     can:
+  >       lend {copy} to {member}
+  >         gives: a loan
+  >         ends: lent, already out
+  >         lost when: count(loans where copy is {copy}) > 0
+  >         already out when: {copy} is out
+  >         does:
+  >           add loan: copy = {copy}, member = {member}, lent on = today, colour = blue
+  >           add hold: title = {copy}.title, member = {member}, placed on = today
+  >           tidy up
+  >       scrap {copy}
+  >         does:
+  >           add loan: copy = {copy}, member = M-9, lent on = today, due = yesterday
+  >       who has {copy}
+  >         gives: a member, if any
+  > 
+  > activity Borrow
+  >   started by: member
+  >   goal: the member has the copy
+  >   concerns: a copy, the member, a loan
+  >   member asks register: lend the copy to the member
+  >     gives: the loan
+  >   member asks register: who has the copy
+  >     gives: the holders
+  >   member tells register: scrap the copy
+  >     gives: the scrap
+  > 
+  > activity Scrap
+  >   started by: member
+  >   goal: the copy is gone
+  >   concerns: a copy
+  >   member chooses:
+  >     now:
+  >       member tells register: scrap the copy
+  >     later:
+  >       stops
+  > 
+  > scenario No such copy
+  >   of: Borrow
+  >   from: a quiet week
+  >   the copy: B-999
+  >   the member: M-9
+  >   the shelf: 3
+  >   colour: blue
+  > 
+  > scenario Nothing chosen
+  >   of: Scrap
+  >   from: a quiet week
+  >   the copy: B-220
+  > 
+  > scenario Refused
+  >   of: Scrap
+  >   from: a quiet week
+  >   today: 2026-12-10
+  >   the copy: B-220
+  >   member chooses: now
+  >   expect:
+  >     ends: done
+  > 
+  > scenario Nowhere
+  >   of: Borow
+  >   from: a quiet weak
+  > END
+  $ vivace check bad.system
+  Desk (a system): 1 user, 1 component, 0 external systems, 2 activities
+  
+  Problems (16)
+    - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 31]
+    - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
+    - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
+    - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 16]
+    - "{copy} is out" is not a condition. Write two values with one of =, !=, <, <=, >, >= between them, as `count(loans where copy is {copy}) > 0`. [line 17]
+    - A loan has no field "colour". [line 19]
+    - `lend {copy} to {member}` adds holds, and "register" does not keep the repository they are in ("catalogue"). [line 20]
+    - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `change RECORD KEY: FIELD = VALUE`, `change every RECORDS where CONDITION: FIELD = VALUE`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 21]
+    - Step 1: `scrap {copy}` was refused. "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 45]
+    - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
+    - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member). [line 54]
+    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `WHO chooses: WAY`, and `expect:`. [line 55]
+    - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
+    - In the scenario "Refused", the activity was expected to end "done", and it ended: not run to its end. [line 69]
+    - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
+    - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
+  
+  Still open (3)
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+  
+  Suggestions (2)
+    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 32]
+    - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 45]
+  
+  Not sound: 16 problems to fix.
+  Scenarios: 4 run, 0 as expected.
   [1]
 

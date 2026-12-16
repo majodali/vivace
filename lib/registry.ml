@@ -384,6 +384,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
           in
           (* The data model a system names is a file beside it that calls
              itself that. *)
+          let found_data : Data.t option ref = ref None in
           let data name : (System.store, string) result =
             let want = String.lowercase_ascii (String.trim name) in
             let files =
@@ -446,6 +447,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                           keeps it cannot be read. Run `vivace check %s`."
                          c.data.name where)
                 | Ok c ->
+                    found_data := Some c.data;
                     Ok
                       System.
                         {
@@ -462,14 +464,83 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                           typed = Data.type_words c.data;
                         })
           in
-          match (q, System.read ~domain ~data text) with
+          (* Scenarios are run once the system and its data are read. *)
+          let read =
+            match System.read ~domain ~data text with
+            | Error e -> Error e
+            | Ok c -> (
+                match !found_data with
+                | None ->
+                    Ok
+                      ( (if c.system.scenarios = [] then c
+                         else
+                           {
+                             c with
+                             problems =
+                               c.problems
+                               @ [
+                                   "A scenario runs against the records of a \
+                                    data model, and the system names none. Add \
+                                    `data: NAME` near the top.";
+                                 ];
+                           }),
+                        [] )
+                | Some d ->
+                    let problems, results = Run.all c.system d in
+                    Ok
+                      ( {
+                          c with
+                          problems =
+                            c.problems
+                            @ List.map
+                                (fun (line, m) ->
+                                  Printf.sprintf "%s [line %d]" m line)
+                                (List.sort compare problems);
+                        },
+                        results ))
+          in
+          match (q, read) with
           | (Check | Show _), Error errors -> unreadable "system" errors
-          | Check, Ok c -> ((if c.problems = [] then 0 else 1), System.report c)
-          | Show None, Ok c -> (0, System.show c.system)
-          | Show (Some name), Ok c -> (
-              match System.show_one c.system name with
-              | Ok text -> (0, text)
-              | Error m -> (2, m ^ "\n"))
+          | Check, Ok (c, results) ->
+              ( (if c.problems = [] then 0 else 1),
+                System.report c
+                ^
+                if results = [] then ""
+                else
+                  Printf.sprintf "Scenarios: %d run, %d as expected.\n"
+                    (List.length results)
+                    (List.length
+                       (List.filter
+                          (fun (r : Run.result) -> r.problems = [])
+                          results)) )
+          | Show None, Ok (c, results) ->
+              ( 0,
+                System.show c.system
+                ^
+                if results = [] then ""
+                else
+                  "\nScenarios\n"
+                  ^ String.concat ""
+                      (List.map
+                         (fun (r : Run.result) ->
+                           Printf.sprintf "  %s: of %s, from %s; ended %s%s\n"
+                             r.sname r.activity r.from r.ended
+                             (if r.problems = [] then ""
+                              else ", not as expected"))
+                         results) )
+          | Show (Some name), Ok (c, results) -> (
+              match
+                List.find_opt
+                  (fun (r : Run.result) ->
+                    String.lowercase_ascii r.sname
+                    = String.lowercase_ascii (String.trim name))
+                  results
+              with
+              | Some r -> (0, Run.show r)
+              | None -> (
+                  match System.show_one c.system name with
+                  | Ok text -> (0, text)
+                  | Error m -> (2, m ^ "\n")))
           | _ ->
               ( 2,
                 "This file is a system. `vivace check` checks it, and `vivace \

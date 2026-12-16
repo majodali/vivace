@@ -689,6 +689,225 @@ let rec pointers records (r : record) values : (string * string * string) list =
       | None -> [])
     values
 
+(** {1 The engine}
+
+    Records kept and changed by the model's rules. Nothing here reads text: an
+    example set and a scenario are both run on it. *)
+
+type state = (string * row list) list
+(** The records kept, by record type. *)
+
+let rows_in (st : state) rn : row list =
+  Option.value ~default:[] (List.assoc_opt rn st)
+
+let put (st : state) rn rs : state = (rn, rs) :: List.remove_assoc rn st
+
+let name_of (r : record) (row : row) =
+  if r.key = [] then article r.rname
+  else "the " ^ r.rname ^ " " ^ key_text r row.values
+
+(** Remove a record. What belongs to it goes too; anything else that points to
+    it refuses the removal. Gives the state after, and what else was removed. *)
+let remove records (st : state) (r : record) (row : row) :
+    (state * string list, string) result =
+  let also = ref [] in
+  let rec take st seen (r : record) (row : row) : (state, string) result =
+    if List.memq row seen then Ok st
+    else
+      let k = key_text r row.values in
+      let blockers = ref [] and dependents = ref [] in
+      List.iter
+        (fun (rn, rows) ->
+          let o = Option.get (find_record records rn) in
+          List.iter
+            (fun (u : row) ->
+              if u != row then
+                List.iter
+                  (fun (f, n, key) ->
+                    if n = r.rname && key = k then
+                      match List.find_opt (fun g -> g.fname = f) o.fields with
+                      | Some { belongs = true; _ } ->
+                          dependents := !dependents @ [ (o, u) ]
+                      | _ ->
+                          blockers :=
+                            !blockers
+                            @ [
+                                Printf.sprintf "%s of %s" (quoted f)
+                                  (name_of o u);
+                              ])
+                  (pointers records o u.values))
+            rows)
+        st;
+      if !blockers <> [] then
+        Error
+          (Printf.sprintf
+             "The %s %s cannot be removed: it is pointed to by %s. Remove or \
+              change those first."
+             r.rname (quoted k) (and_list !blockers))
+      else
+        let rec each st = function
+          | [] -> Ok st
+          | (o, u) :: rest -> (
+              if List.memq u (rows_in st o.rname) then
+                also := !also @ [ "removed " ^ name_of o u ];
+              match take st (row :: seen) o u with
+              | Ok st -> each st rest
+              | Error m -> Error m)
+        in
+        match each st !dependents with
+        | Error m -> Error m
+        | Ok st ->
+            Ok
+              (put st r.rname
+                 (List.filter (fun (o : row) -> o != row) (rows_in st r.rname)))
+  in
+  match take st [] r row with Ok st -> Ok (st, !also) | Error m -> Error m
+
+(** Why a field of a record that exists may not be given a new value. *)
+let change_fault (r : record) (x : field) : string option =
+  if x.immutable || match x.ty with Frozen _ -> true | _ -> false then
+    Some
+      (Printf.sprintf "%s of %s is immutable: it is never changed once written."
+         (quoted x.fname) (article r.rname))
+  else if List.mem x.fname r.key then
+    Some
+      (Printf.sprintf
+         "%s is what identifies %s, and other records may point to it by that. \
+          Remove the %s and add it again under its new %s."
+         (quoted x.fname) (article r.rname) r.rname x.fname)
+  else None
+
+(** What is wrong with one record as it stands among the others: a field it
+    lacks or should not have, a value of the wrong type, a pointer to nothing,
+    another record identified the same way. *)
+let row_faults records (st : state) (r : record) (row : row) : string list =
+  let faults = ref [] in
+  let fault m = faults := !faults @ [ m ] in
+  List.iter
+    (fun (f, v) ->
+      match List.find_opt (fun x -> x.fname = f) r.fields with
+      | None ->
+          fault
+            (Printf.sprintf "%s has no field %s.%s"
+               (String.capitalize_ascii (article r.rname))
+               (quoted f)
+               (closest f (List.map (fun x -> x.fname) r.fields)))
+      | Some x -> (
+          match (bare x.ty, v) with
+          | (Simple _ as t), One s -> (
+              match literal_fault (quoted f) t s with
+              | Some m -> fault m
+              | None -> ())
+          | _ -> ()))
+    row.values;
+  List.iter
+    (fun x ->
+      match bare x.ty with
+      | Back _ | Open _ | Bad | List _ | Set _ | Map _ -> ()
+      | _ ->
+          if (not x.optional) && not (List.mem_assoc x.fname row.values) then
+            fault
+              (Printf.sprintf "%s has no %s, which is never missing."
+                 (String.capitalize_ascii (name_of r row))
+                 (quoted x.fname)))
+    r.fields;
+  List.iter
+    (fun (f, n, k) ->
+      let o = Option.get (find_record records n) in
+      if
+        not
+          (List.exists
+             (fun (u : row) -> key_text o u.values = k)
+             (rows_in st n))
+      then
+        fault
+          (Printf.sprintf "%s points to the %s %s, and there is no such %s."
+             (quoted f) n (quoted k) n))
+    (pointers records r row.values);
+  List.iter
+    (fun key ->
+      if key <> [] && List.for_all (fun k -> List.mem_assoc k row.values) key
+      then
+        let mine = key_text { r with key } row.values in
+        if
+          List.exists
+            (fun (u : row) ->
+              u != row
+              && List.for_all (fun k -> List.mem_assoc k u.values) key
+              && key_text { r with key } u.values = mine)
+            (rows_in st r.rname)
+        then
+          fault
+            (Printf.sprintf
+               "There is already %s whose %s is %s. What a record is \
+                identified by must differ."
+               (article r.rname) (and_list key) (quoted mine)))
+    (r.key :: r.also);
+  !faults
+
+(** Add a record, if it is sound among those already kept. *)
+let add records (st : state) (r : record) values : (state * row, string) result
+    =
+  let ordered =
+    List.filter_map
+      (fun x ->
+        Option.map (fun v -> (x.fname, v)) (List.assoc_opt x.fname values))
+      r.fields
+    @ List.filter
+        (fun (f, _) -> not (List.exists (fun x -> x.fname = f) r.fields))
+        values
+  in
+  let row = { vline = 0; values = ordered } in
+  let st' = put st r.rname (rows_in st r.rname @ [ row ]) in
+  match row_faults records st' r row with
+  | m :: _ -> Error m
+  | [] -> Ok (st', row)
+
+(** Change fields of a record that is kept; [None] takes a field away. *)
+let change records (st : state) (r : record) (row : row)
+    (updates : (string * value option) list) : (state * row, string) result =
+  let rec go values = function
+    | [] -> Ok values
+    | (f, v) :: rest -> (
+        match List.find_opt (fun x -> lower x.fname = lower f) r.fields with
+        | None ->
+            Error
+              (Printf.sprintf "%s has no field %s.%s"
+                 (String.capitalize_ascii (article r.rname))
+                 (quoted f)
+                 (closest f (List.map (fun x -> x.fname) r.fields)))
+        | Some x -> (
+            match (change_fault r x, v) with
+            | Some m, _ -> Error m
+            | None, None when not x.optional ->
+                Error
+                  (Printf.sprintf
+                     "%s is never missing: its type does not say `if any`."
+                     (quoted x.fname))
+            | None, None -> go (List.remove_assoc x.fname values) rest
+            | None, Some v ->
+                go (List.remove_assoc x.fname values @ [ (x.fname, v) ]) rest))
+  in
+  match go row.values updates with
+  | Error m -> Error m
+  | Ok values -> (
+      let ordered =
+        List.filter_map
+          (fun x ->
+            Option.map (fun v -> (x.fname, v)) (List.assoc_opt x.fname values))
+          r.fields
+      in
+      let row' = { row with values = ordered } in
+      let st' =
+        put st r.rname
+          (List.map
+             (fun (o : row) -> if o == row then row' else o)
+             (rows_in st r.rname))
+      in
+      match row_faults records st' r row' with
+      | m :: _ -> Error m
+      | [] -> Ok (st', row'))
+
 let read ?kinds text : (checked, (int * string) list) result =
   let errors = ref [] in
   let err line m = errors := (line, m) :: !errors in
@@ -1838,66 +2057,21 @@ let read ?kinds text : (checked, (int * string) list) result =
           match named c.line (after "remove" c.text) with
           | None -> ()
           | Some (r, k, row) ->
-              (* What points to a record decides what its removal does: it is
-                 refused, or the pointing record goes too, or lets go. *)
-              let also = ref [] in
-              let rec take seen (r : record) (row : row) =
-                let k = key_text r row.values in
-                if List.memq row seen then ()
-                else
-                  let blockers = ref [] in
-                  List.iter
-                    (fun (rn, _) ->
-                      let o = Option.get (find_record records rn) in
-                      List.iter
-                        (fun (u : row) ->
-                          if u != row then
-                            List.iter
-                              (fun (f, n, key) ->
-                                if n = r.rname && key = k then
-                                  let who =
-                                    if o.key = [] then article o.rname
-                                    else
-                                      "the " ^ o.rname ^ " "
-                                      ^ key_text o u.values
-                                  in
-                                  match
-                                    List.find_opt
-                                      (fun g -> g.fname = f)
-                                      o.fields
-                                  with
-                                  | Some { belongs = true; _ } ->
-                                      also := !also @ [ "removed " ^ who ];
-                                      take (row :: seen) o u
-                                  | _ ->
-                                      blockers :=
-                                        !blockers
-                                        @ [
-                                            Printf.sprintf "%s of %s" (quoted f)
-                                              who;
-                                          ])
-                              (pointers records o u.values))
-                        (rows_of rn))
-                    !state;
-                  if !blockers <> [] then
-                    problem c.line
-                      (Printf.sprintf
-                         "The %s %s cannot be removed: it is pointed to by %s. \
-                          Remove or change those first."
-                         r.rname (quoted k) (and_list !blockers))
-                  else
-                    set r.rname
-                      (List.filter
-                         (fun (o : row) -> o != row)
-                         (rows_of r.rname))
+              let also =
+                match remove records !state r row with
+                | Ok (st, also) ->
+                    state := st;
+                    also
+                | Error m ->
+                    problem c.line m;
+                    []
               in
-              take [] r row;
               changes :=
                 !changes
                 @ [
                     Printf.sprintf "removed the %s %s%s" r.rname k
-                      (if !also = [] then ""
-                       else " (and so " ^ and_list !also ^ ")");
+                      (if also = [] then ""
+                       else " (and so " ^ and_list also ^ ")");
                   ]
       in
       (* A change is made whole or not at all; one that must be refused is

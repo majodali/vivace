@@ -24,6 +24,9 @@ type operation = {
   makes : (int * string) list;
       (** the facts of the domain true once it has ended in the ordinary way,
           each written with the operation's slots *)
+  guards : (string * int * string) list;
+      (** an ending, and the condition on which it ends that way, as written *)
+  body : Source.node list;  (** what it does to the records, as written *)
 }
 (** Something a participant can be asked to do: a sentence with slots, each a
     record of the system's data model. *)
@@ -57,6 +60,8 @@ type step = {
   content : string;  (** empty while it is not said *)
   formal : bool;  (** its words were read as facts of the domain *)
   op : string option;  (** the operation of the receiver its words name *)
+  fills : string list;  (** what stands in each slot of that operation *)
+  given : string option;  (** the name it gives the operation's answer *)
   carries : fact list;  (** what it carries, in the domain's terms *)
   ends : string list;  (** the ways it can end, where they are said *)
   whens : branch list;  (** what happens for an ending *)
@@ -105,6 +110,7 @@ type t = {
   name : string;
   domain : string option;  (** the metamodel of its domain, by name *)
   data : string option;  (** the data model its components keep, by name *)
+  scenarios : Source.node list;  (** runs of an activity, as written *)
   own : string list;  (** the facts the system defines for itself *)
   summary : string;
   participants : participant list;
@@ -577,12 +583,37 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         in
         let about = ref "" and gives = ref "" and oends = ref [] in
         let effects = ref [] and makes = ref [] in
+        let guards = ref [] and body = ref [] in
         List.iter
           (fun (g : Source.node) ->
             (match g.children with
-            | x :: _ -> err x.line "Nothing belongs under this line."
-            | [] -> ());
+            | x :: _ when lower (String.trim g.text) <> "does:" ->
+                err x.line "Nothing belongs under this line."
+            | _ -> ());
+            let when_at =
+              let l = lower g.text in
+              let n = String.length l in
+              let rec go i =
+                if i + 6 > n then None
+                else if String.sub l i 6 = " when:" then Some i
+                else go (i + 1)
+              in
+              go 0
+            in
             if starts "about:" g.text then about := after "about:" g.text
+            else if lower (String.trim g.text) = "does:" then
+              body := !body @ g.children
+            else if when_at <> None then
+              let i = Option.get when_at in
+              guards :=
+                !guards
+                @ [
+                    ( String.trim (String.sub g.text 0 i),
+                      g.line,
+                      String.trim
+                        (String.sub g.text (i + 6)
+                           (String.length g.text - i - 6)) );
+                  ]
             else if starts "ends:" g.text then
               oends := list_of (after "ends:" g.text)
             else if starts "makes true:" g.text then
@@ -663,8 +694,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               | None ->
                   err g.line
                     "Under an operation belong `about:`, `gives: TYPE`, `ends: \
-                     WAY, WAY`, `makes true: FACT`, and what it does to the \
-                     records kept: `adds:`, `changes:`, `removes:`, `reads:`.")
+                     WAY, WAY`, `WAY when: CONDITION`, `does:`, `makes true: \
+                     FACT`, and what it does to the records kept: `adds:`, \
+                     `changes:`, `removes:`, `reads:`.")
           k.children;
         Some
           {
@@ -677,6 +709,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             oends = !oends;
             effects = !effects;
             makes = !makes;
+            guards = !guards;
+            body = !body;
           }
   in
   (* Words that are all facts of the domain, or nothing. *)
@@ -735,6 +769,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       !kinds
   in
   let carried : (int, fact list) Hashtbl.t = Hashtbl.create 16 in
+  let given_of : (int, int * string) Hashtbl.t = Hashtbl.create 16 in
+  let given_now = ref [] in
   let said_of : (int, Domain.thing list * fact list * fact list) Hashtbl.t =
     Hashtbl.create 8
   in
@@ -1136,6 +1172,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             content;
             formal = false;
             op = None;
+            fills = [];
+            given = None;
             carries = [];
             ends = [];
             whens = [];
@@ -1286,6 +1324,75 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   Some o.oname)
           | _ -> None
         in
+        let the_op =
+          match (op, Option.bind towards find) with
+          | Some name, Some p -> List.find_opt (fun o -> o.oname = name) p.can
+          | _ -> None
+        in
+        let fills =
+          match the_op with
+          | Some o -> Option.value (fit o.words content) ~default:[]
+          | None -> []
+        in
+        (* The answer, named: a thing of the activity from here on. *)
+        let given =
+          match Hashtbl.find_opt given_of c.line with
+          | None -> None
+          | Some (line, name) -> (
+              let name = lower (String.trim name) in
+              match the_op with
+              | None ->
+                  problem line
+                    "`gives:` beneath a step names the answer of an operation, \
+                     and this step names none: its receiver says nothing under \
+                     `can:`, or these words are not one of its sentences.";
+                  None
+              | Some o when o.gives = "" ->
+                  problem line
+                    (Printf.sprintf
+                       "`%s` gives nothing back. Say what under the operation: \
+                        `gives: TYPE`."
+                       o.oname);
+                  None
+              | Some o -> (
+                  match record_named (bare o.gives) with
+                  | None ->
+                      problem line
+                        (Printf.sprintf
+                           "`%s` gives %s; only a single record can be named \
+                            and used in later steps so far."
+                           o.oname o.gives);
+                      None
+                  | Some (one, _, k) ->
+                      if not (starts "the " name) then (
+                        problem line
+                          (Printf.sprintf
+                             "Name the answer as later steps will write it: \
+                              `gives: the %s`."
+                             one);
+                        None)
+                      else if
+                        List.exists
+                          (fun (x : Domain.thing) -> lower x.name = name)
+                          !things_now
+                      then (
+                        problem line
+                          (Printf.sprintf
+                             "%s is already a thing of this activity. What a \
+                              step gives is new from that step on: take it out \
+                              of `concerns:`, or give it another name."
+                             (quoted name));
+                        None)
+                      else (
+                        things_now :=
+                          !things_now
+                          @ [
+                              Domain.
+                                { kind = Option.value k ~default:one; name };
+                            ];
+                        given_now := !given_now @ [ name ];
+                        Some name)))
+        in
         (* What the operation makes true, of the things this step names. *)
         let made =
           match (op, Option.bind towards find) with
@@ -1311,6 +1418,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             ends;
             whens;
             op;
+            fills;
+            given;
             formal = as_facts !things_now content <> None;
             carries =
               Option.value (as_facts !things_now content) ~default:[]
@@ -1360,7 +1469,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     List.iter
       (fun (k : Source.node) ->
         let n = String.length k.text in
-        if starts "carries:" k.text then
+        if starts "gives:" k.text then
+          Hashtbl.replace given_of c.line (k.line, after "gives:" k.text)
+        else if starts "carries:" k.text then
           Hashtbl.replace carried c.line
             (Option.value (Hashtbl.find_opt carried c.line) ~default:[]
             @ facts k.line ~undeclared:not_concerned !things_now
@@ -1386,9 +1497,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           whens := !whens @ [ { bname; bline = k.line; body; finish } ])
         else
           err k.line
-            "Under a step belong `carries:` with what it carries as facts, \
-             `ends: WAY, WAY` naming the ways it can end, and `when WAY:` with \
-             what happens then.")
+            "Under a step belong `gives: the NAME` naming what an operation \
+             answers with, `carries:` with what it carries as facts, `ends: \
+             WAY, WAY` naming the ways it can end, and `when WAY:` with what \
+             happens then.")
       c.children;
     let listed = Option.value !said ~default:[] in
     if !said <> None then
@@ -1529,6 +1641,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     let body = ref [] in
     (* What the activity concerns is read first: the other lines name it. *)
     things_now := [];
+    given_now := [];
     bound_now := [];
     List.iter
       (fun (c : Source.node) ->
@@ -1663,13 +1776,18 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         else if starts "about:" c.text then note := after "about:" c.text
         else match item c with Some s -> body := !body @ [ s ] | None -> ())
       n.children;
-    Hashtbl.replace said_of n.line (!things_now, !needs, !achieves);
+    Hashtbl.replace said_of n.line
+      ( List.filter
+          (fun (x : Domain.thing) -> not (List.mem x.name !given_now))
+          !things_now,
+        !needs,
+        !achieves );
     Hashtbl.replace bound_of n.line !bound_now;
     pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
      activities are read once every top line has been seen. *)
-  let later = ref [] in
+  let later = ref [] and scenarios = ref [] in
   List.iter
     (fun (n : Source.node) ->
       let t = n.text in
@@ -1684,6 +1802,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         else name := Some (after "system " t))
       else if starts "domain:" t then childless ()
       else if starts "data:" t then childless ()
+      else if starts "scenario " t then scenarios := !scenarios @ [ n ]
       else if lower t = "facts:" then ()
       else if lower t = "to be decided:" then ()
       else if starts "about:" t then (
@@ -1820,6 +1939,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         name = Option.get !name;
         domain = !domain_name;
         data = !data_name;
+        scenarios = !scenarios;
         own = !own;
         summary = !summary;
         participants = !participants;
@@ -2502,6 +2622,9 @@ let show_one (s : t) name : (string, string) result =
                   Printf.bprintf b "%scarries: %s\n" pad
                     (String.concat ", "
                        (List.map (fun (f : fact) -> f.said) more));
+                (match st.given with
+                | Some g -> Printf.bprintf b "%sgives: %s\n" pad g
+                | None -> ());
                 if st.ends <> [] then
                   Printf.bprintf b "%sends: %s\n" pad
                     (String.concat ", " st.ends);

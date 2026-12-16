@@ -158,3 +158,12 @@ examples: after the return
     how many holds: 0
     members with nothing out: none
     loans to Ely: B-104 / 2026-12-01, B-104 / 2026-12-18
+
+# The week before Tom asked for Middlemarch: the scenarios of the
+# library system begin here.
+examples: before Tom asks
+  from: a quiet week
+  remove the hold Middlemarch / M-9
+  expect:
+    how many holds: 0
+

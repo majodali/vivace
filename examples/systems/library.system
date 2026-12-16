@@ -31,19 +31,27 @@ components:
         reads: copies
       place a hold for {member} on {title}
         ends: placed, already held
+        already held when: count(holds where title is {title} and member is {member}) > 0
+        does:
+          add hold: title = {title}, member = {member}, placed on = today
         makes true: {member} has a hold on {title}
         adds: a hold
       is {title} held
         gives: a hold, if any
         ends: it is held, it is not
+        it is not when: count(holds where title is {title}) = 0
         reads: holds
       set {copy} aside for {member}
+        does:
+          change every holds where member is {member} and set aside is missing: set aside = {copy}
         makes true: {copy} is set aside for {member}
         changes: a hold, a copy
       put {copy} back on the shelf
         makes true: {copy} is on the shelf
         changes: a copy
       close the hold of {member} on {title}
+        does:
+          remove hold {title} / {member}
         makes true: {member} has no hold on {title}
         removes: a hold
       which held copies have waited seven days
@@ -57,9 +65,15 @@ components:
     can:
       lend {copy} to {member}
         gives: a loan
+        ends: lent, already out
+        already out when: count(loans where copy is {copy} and returned on is missing) > 0
+        does:
+          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
         makes true: {copy} is lent to {member}
         adds: a loan
       take {copy} back from {member}
+        does:
+          change every loans where copy is {copy} and returned on is missing: returned on = today
         makes true: {copy} is not lent to {member}
         changes: a loan
       renew the loan of {copy}
@@ -106,9 +120,57 @@ activity Get a title that is out
       member tells desk staff: I have come for my held copy
       in any order:
         desk staff sets in loans register: lend the copy to the member
+          ends: lent, already out
+          when already out:
+            stops
         desk staff updates catalogue: close the hold of the member on the title
     to let it lapse:
       desk staff asks catalogue: which held copies have waited seven days
       desk staff updates catalogue: put the copy back on the shelf
       desk staff updates catalogue: close the hold of the member on the title
       stops
+
+# A scenario runs the activity against an example set of the data model.
+# Tom (M-9) waits for Middlemarch; Ana (M-7) brings copy B-104 back.
+
+scenario Tom gets the copy Ana brings back
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  member chooses: to collect it
+  expect:
+    ends: done
+    still out: B-104 / 2026-12-10
+    loans where member is M-9: B-104 / 2026-12-10
+    how many holds: 0
+
+scenario Tom lets it lapse
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  member chooses: to let it lapse
+  expect:
+    ends: stopped
+    still out: none
+    how many holds: 0
+
+scenario Tom asks twice
+  of: Get a title that is out
+  from: a quiet week
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  expect:
+    ends: stopped, already held
+    how many holds: 1
+

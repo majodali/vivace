@@ -2,11 +2,11 @@ A data model is a document: record types with fields, and example
 records checked against them (D35, D36).
 
   $ vivace check ../examples/systems/library.data
-  Library records (a data model): 8 record types, 2 example sets
+  Library records (a data model): 8 record types, 3 example sets
   
-  Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  Sound: every type can be read, and every example fits its type. 14 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace show ../examples/systems/library.data
-  Library records (a data model): 8 record types, 2 example sets
+  Library records (a data model): 8 record types, 3 example sets
     The records a library keeps to lend copies of titles to members.
     domain: library
   
@@ -88,6 +88,7 @@ records checked against them (D35, D36).
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
+    before Tom asks: 2 titles, 3 copies, 2 members, 1 loan, 1 notice
   $ vivace show ../examples/systems/library.data loan
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
@@ -131,6 +132,17 @@ records checked against them (D35, D36).
         sent to:
           street: 4 Mill Lane
           town: Ely
+  
+  In the examples "before Tom asks"
+    loans (1)
+      a loan:
+        copy: B-104
+        member: M-7
+        lent on: 2026-12-01
+        due: 2026-12-22
+        sent to:
+          street: 1 High Street
+          town: Ely
   $ vivace show ../examples/systems/library.data copy
   A copy (copies), identified by barcode
     One physical book.
@@ -153,6 +165,13 @@ records checked against them (D35, D36).
       | B-220   | Walden      | good      |
   
   In the examples "after the return"
+    copies (3)
+      | barcode | title       | condition |
+      | B-104   | Middlemarch | good      |
+      | B-105   | Middlemarch | worn      |
+      | B-220   | Walden      | good      |
+  
+  In the examples "before Tom asks"
     copies (3)
       | barcode | title       | condition |
       | B-104   | Middlemarch | good      |
@@ -262,9 +281,9 @@ What does not fit its type is a problem, each said once.
   $ cp ../examples/systems/library.domain .
   $ sed -e 's/| B-105   | Middlemarch | worn /| B-105   | Middlemarsh | torn /' -e 's/      due: 2026-12-22/      due: 22 Dec/' -e 's/      member: M-7/      borrower: M-7/' -e 's/    | Middlemarch | M-9    | 2026-12-05 |/    | Middlemarch | M-9    | 2026-12-05 |\n    | Middlemarch | M-9    | 2026-12-06 |/' -e 's/      phones: 555 0101, 555 0102/      phones:\n        street: x/' ../examples/systems/library.data > bad.data
   $ vivace check bad.data
-  Library records (a data model): 8 record types, 2 example sets
+  Library records (a data model): 8 record types, 3 example sets
   
-  Problems (14)
+  Problems (15)
     - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 91]
     - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 91]
     - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 110]
@@ -279,8 +298,9 @@ What does not fit its type is a problem, each said once.
     - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 160]
     - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 161]
     - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 162]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 170]
   
-  Not sound: 14 problems to fix.
+  Not sound: 15 problems to fix.
   [1]
 
 Faults in the types themselves.
@@ -408,6 +428,17 @@ records held inside may be a table beneath its field (D37).
           a notice line:
             copy: B-104
             due: 2026-12-22
+  
+  In the examples "before Tom asks"
+    notices (1)
+      a notice:
+        number: N-31
+        member: M-7
+        sent on: 2026-12-15
+        lines:
+          a notice line:
+            copy: B-104
+            due: 2026-12-22
   $ vivace show ../examples/systems/library.data member | sed -n 1,8p
   A member (members), identified by card number; also by email
     kept in: membership
@@ -419,7 +450,7 @@ records held inside may be a table beneath its field (D37).
     phones: a list of text, if any
   $ sed -e 's/      name: Tom Reyes/      name: Tom Reyes\n      email: ana@example.org/' -e 's/      sent on: 2026-12-15/      sent on: 2026-12-15\n    a notice:\n      number: N-32\n      member: M-7\n      sent on: 2026-12-15\n      lines:/' -e 's/        | B-104 | 2026-12-22 |/        | B-104 | 2026-12-22 |\n        | B-999 | soon |/' ../examples/systems/library.data > keys.data
   $ vivace check keys.data
-  Library records (a data model): 8 record types, 2 example sets
+  Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
     - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 102]
@@ -542,6 +573,7 @@ answers in an example set may be expected and is then checked.
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
+    before Tom asks: 2 titles, 3 copies, 2 members, 1 loan, 1 notice
   $ vivace show ../examples/systems/library.data "after the return" | sed -n '1,4p;/^loans/,/^notices/p;/^Expected/,$p'
   after the return (an example set of Library records)
     begins as "a quiet week"
@@ -655,7 +687,7 @@ A question that does not fit the types is refused, with why.
   A question asks for records of one type: `titles`, `titles where CONDITION`, `how many titles`. "books" is not a record of this model. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds.
   [2]
   $ vivace ask ../examples/systems/library.data "a quiet weak" "loans"
-  Library records has no example set named "a quiet weak". Did you mean "a quiet week"? It has: a quiet week, after the return.
+  Library records has no example set named "a quiet weak". Did you mean "a quiet week"? It has: a quiet week, after the return, before Tom asks.
   [2]
   $ vivace ask ../examples/systems/library.data "a quiet week" "loans where overdue"
   I can't read "overdue" as a condition. Write `FIELD is VALUE`, `FIELD is before DATE`, `FIELD is more than NUMBER`, `FIELD is missing`, `FIELD includes VALUE`; join with `and`, `or`, `not`, and brackets.
