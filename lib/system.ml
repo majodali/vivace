@@ -667,6 +667,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             slots
         in
         match List.find_opt Result.is_error parts with
+        | Some (Error sl) when String.contains sl '.' ->
+            Error
+              (Printf.sprintf
+                 "`makes true:` speaks of {%s}, and a fact here names a slot \
+                  alone: a field of one (`.FIELD`) cannot be named in a fact \
+                  yet."
+                 sl)
         | Some (Error sl) ->
             Error
               (Printf.sprintf
@@ -1417,8 +1424,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                              "`%s` and `%s` are two things %s can do, and a \
                               step that is one can be read as the other: a \
                               slot of the shorter takes the rest of the \
-                              longer. Reword one so that its own words differ, \
-                              or make them one sentence."
+                              longer. Reword one so that its own words differ; \
+                              or make them one sentence, with the words only \
+                              one has in square brackets."
                              x.oname o.oname (quoted pname))))
                     ops)
                 ops;
@@ -1923,9 +1931,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                problem c.line
                  (Printf.sprintf
                     "`%s` can be read two ways: as free words, or as the fact \
-                     `%s` with a word wrong. Neither is chosen. Write the fact \
-                     as it is declared; or put the words in quotes to say they \
-                     are only words."
+                     `%s` with a word wrong or words added. Neither is chosen. \
+                     Write the fact as it is declared; or put the words in \
+                     quotes to say they are only words."
                     t form)
            | None ->
                if facts <> [] && others <> [] then

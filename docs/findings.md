@@ -1052,3 +1052,48 @@ fact of the domain an operation's words are is matched in host code
 (`System.fact_form` and the operation's `checks`), a debt of the
 kind of H10.
 
+### F56. Sixth trial: the increment was usable at once; the rule against silent readings was held against the tool
+
+*Found.* A fresh subject, with the two references and the tool,
+gave the clinic operations with bodies, an optional part, meanings
+for the domain's four facts, a question that speaks of `today`, a
+scenario of the activity and six of single operations. The check
+was clean on the third run after editing (the fifth trial took five
+with less asked). Eight planted mistakes were each reported; seven
+before anything ran. Of the new parts the subject called the
+meaning of a fact "the best idea in the notation", the scenario of
+one operation "easy and valuable" (five of seven scenarios), and the
+optional part good. The criticisms that matter:
+
+1. A body that contradicts what it `makes true:` passes when no
+   scenario runs it, and nothing said which were not run.
+2. Having said that nothing is chosen between two readings, the tool
+   was caught choosing: a list answer in `expect:` is compared
+   without order and cut at every comma; a fact with words added
+   (`is kept and well`) passed; an optional slot with no line in a
+   scenario of an operation is taken as left out.
+3. The reference listed as "not yet" three things it documents
+   above, and its rule on quotes in `expect:` was false.
+4. Two written forms of a condition stand a few lines apart in one
+   data model (`state is booked` in a question, `state = booked` in
+   a meaning), and a fact, once given a meaning, cannot be asked by
+   its words in `expect:` or a condition.
+5. 2C is too strict for an honest sentence near a fact ("the
+   appointment was kept" must be quoted).
+6. The answer of a step cannot be the user it creates (`the
+   patient`): F34 again.
+*Evidence.* `usability/system-6/` (task, given, results, written).
+*Consequence for Vivace.* A rule stated absolutely is audited by its
+readers; each remaining silent choice now reads as a fault, which is
+the right pressure. The fact meanings want to be used wherever a
+condition stands, which would also give `needs:` and `achieves:`
+something to be checked against. (4) is the cost of D46's two forms
+arriving in one document before the mapping between them exists.
+*Consequence for Allegro.* Coverage (what no test ran) belongs with
+the test model from the start. Evidence for the later comparison of
+2B with 2C: (5).
+*Status.* Fixed: (1) for bodies, as a line after the scenarios; the
+fact with words added, and the closest fact is the one named; the
+reference; a quoted value in `expect:`; three messages. Put to the
+maintainer: [domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
+

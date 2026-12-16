@@ -552,7 +552,34 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                           (fun (r : Run.result) ->
                             r.problems = []
                             && not (System.starts "not run" r.ended))
-                          results)) )
+                          results))
+                  ^
+                  (* What no scenario ran is not tested, and is said. *)
+                  let never =
+                    List.concat_map
+                      (fun (p : System.participant) ->
+                        List.filter_map
+                          (fun (o : System.operation) ->
+                            if
+                              o.body <> []
+                              && not
+                                   (List.exists
+                                      (fun (r : Run.result) ->
+                                        List.mem (p.pname, o.oname) r.ran)
+                                      results)
+                            then
+                              Some
+                                (Printf.sprintf "`%s` of %s" o.oname
+                                   (System.quoted p.pname))
+                            else None)
+                          p.can)
+                      c.system.participants
+                  in
+                  if never = [] then ""
+                  else
+                    Printf.sprintf
+                      "Run by no scenario, so what they do is not tested: %s.\n"
+                      (String.concat "; " never) )
           | Show None, Ok (c, results) ->
               ( 0,
                 System.show c.system

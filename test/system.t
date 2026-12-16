@@ -1232,7 +1232,7 @@ kept.
   $ sed 's/enter {bicycle} as belonging to {customer}/register {bicycle} of {customer}/; s/enter the bicycle as belonging to the customer/register the bicycle of the part/' ../usability/system-3/written/shop.system > overlap.system
   $ vivace check overlap.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
-    - `register {customer}` and `register {bicycle} of {customer}` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 23]
+    - `register {customer}` and `register {bicycle} of {customer}` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 23]
     - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 82]
   
 
@@ -1711,24 +1711,24 @@ run while a condition or a body has a problem.
 
   $ mkdir five && cp ../usability/system-5/written/* five/
   $ vivace check five/clinic.system | tail -2
-  Not sound: 1 problem to fix.
   Scenarios: 2 run, 2 as expected.
+  Run by no scenario, so what they do is not tested: `register {name: text} born {born: date}` of "patient list"; `cancel {appointment}` of "diary".
   $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
   $ grep -n "^      register" five/swapped.system
   15:      register {name: text} born {born: date}
   20:      register {name: text} born {born: date} with phone {phone: text}
   $ vivace check five/swapped.system | tail -1
-  Scenarios: 2 run, 2 as expected.
+  Run by no scenario, so what they do is not tested: `register {name: text} born {born: date}` of "patient list"; `cancel {appointment}` of "diary".
   $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
-    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 19]
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 19]
     - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: (written on = 2026-05-12; words = Sore throat, rest and fluids). [line 95]
   
   $ sed 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.system > five/static.system
   $ vivace check five/static.system | sed -n '/^Problems/,$p'
   Problems (3)
-    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 19]
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 19]
     - "{appointment}.day" is a date, written YYYY-MM-DD, and "soon" is not one. [line 42]
     - "{appointment}.notes" holds notes inside, with nothing to identify them, so `includes` can find none. What can be asked of it: `is empty`, `count(...)`. [line 42]
   
@@ -1774,7 +1774,7 @@ taken; two records, or two files, cannot share a name.
   > END
   $ vivace check two.system | sed -n '/^Problems/,/^$/p;/^Suggestions/,/^$/p'
   Problems (2)
-    - `lend {copy} to {member}` and `lend {copy} to {member} to read` are two things "register" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 16]
+    - `lend {copy} to {member}` and `lend {copy} to {member} to read` are two things "register" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 16]
     - `tag {copy} as {member: text}` takes text for {member}, a plain value, where this step gives it "the member", which is a member. Name the value otherwise, or write it in the step. [line 23]
   
   $ mkdir twice && cp ../examples/systems/library.domain twice/ && cp ../examples/systems/library.data twice/a.data && cp ../examples/systems/library.data twice/b.data && cp two.system twice/
@@ -1857,7 +1857,7 @@ is the field of the record at hand.
   $ vivace check desk.system | sed -n '/^Problems/,/^$/p'
   Problems (4)
     - `move {job} past {job}` has two slots {job}: what it does could not say which it means. Two records of one type in one sentence are not in the notation yet. [line 23]
-    - `the job are closed` can be read two ways: as free words, or as the fact `{job} is closed` with a word wrong. Neither is chosen. Write the fact as it is declared; or put the words in quotes to say they are only words. [line 34]
+    - `the job are closed` can be read two ways: as free words, or as the fact `{job} is closed` with a word wrong or words added. Neither is chosen. Write the fact as it is declared; or put the words in quotes to say they are only words. [line 34]
     - "not done" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "not done". [line 19]
     - "today" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "today". [line 25]
   
@@ -2042,7 +2042,7 @@ to a sentence.
   $ sed 's/^      is {phone: text} known/      register {name: text} with {phone: text} and email {email: text}\n&/' repairs.system > both.system
   $ vivace check both.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - `register {name: text} with {phone: text} and email {email: text}` and `register {name: text} with {phone: text} [and email {email: text}]` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ, or make them one sentence. [line 24]
+    - `register {name: text} with {phone: text} and email {email: text}` and `register {name: text} with {phone: text} [and email {email: text}]` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 24]
   
   $ sed 's/ \[and email {email: text}\]$/ [and email {email: text}/' repairs.system > open.system
   $ vivace check open.system 2>&1 | sed -n 1,4p
@@ -2060,4 +2060,15 @@ to a sentence.
     - "the name" is not something "Bring a first bicycle in" concerns at its start, nor a plain value one of its steps giv
     - In the scenario "A customer without one", step 1: the scenario does not say what "the email" is. Add `the email: VAL
   
+  $ cd ..
+
+The sixth trial's files, as the subject left them: sound, every
+scenario as expected, and every body run by some scenario.
+
+  $ mkdir six && cd six && cp ../../usability/system-6/given/clinic.domain ../../usability/system-6/written/* .
+  $ vivace check clinic.data | tail -1
+  Sound: every type can be read, and every example fits its type. 5 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace check clinic.system | tail -2
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  Scenarios: 7 run, 7 as expected.
   $ cd ..

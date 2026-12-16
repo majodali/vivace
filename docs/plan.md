@@ -131,7 +131,12 @@ operation's body runs;
 [domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)).
 Also built: 4 (a scenario of one operation), 2 (a field of each of
 a list, `where` over a list, a sum) and 3 (an optional part of a
-sentence, D50). The sixth trial closes the increment.
+sentence, D50). The sixth trial closed the increment (F56): clean on
+the third run, the new parts usable at once, and four faults fixed.
+
+**Waiting on the maintainer:** what comes next for the data model
+and scenarios,
+[domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

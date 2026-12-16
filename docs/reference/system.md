@@ -442,8 +442,8 @@ may not, since it does not exist yet there.
 
 These parts are written in a **plain form**: signs and brackets
 where the rest of the notation has words. The meaning is being
-worked out first; words will follow (D46). The plain form has one
-language for values and conditions (D47): the same after `where`, in
+worked out first; words will follow. The plain form has one
+language for values and conditions: the same after `where`, in
 `WAY when:`, in a body and in what a scenario expects.
 
 ```
@@ -629,15 +629,16 @@ shows what happened, step by step. The examples are
 
 Not yet in the notation: a step given a list or a plain value as its
 answer; text joined to text; changing or removing one record held
-inside a list; a field of each record in a list (`{job}.work
-done.minutes`), or a value worked out across one (a sum of minutes);
-a slot that may be left unfilled; a scenario of one operation alone;
+inside a list; an average, a least or a greatest across a list;
+more than one optional part in a sentence;
 undoing what earlier steps did when an activity stops;
 what a user answers in a scenario; repeating more than once; what an
 operation makes true when it does not end in the ordinary way; the
-steps inside a component that carry an operation out. Questions and
-example sets in a `.data` file are still written in words
-([data.md](data.md#questions-and-conditions)), not in the plain form.
+steps inside a component that carry an operation out; asking a fact
+in `expect:` by its words. Questions and example sets in a `.data`
+file are written in words ([data.md](data.md#questions-and-conditions));
+what a fact `means:` there, like everything on this page, is in the
+plain form. The two are two written forms of one kind of condition.
 
 ## Unfinished is allowed
 
@@ -656,7 +657,7 @@ begun by someone other than its starter.
 
 When nothing is open, that means every place the notation has is
 filled. Whether the steps reach the goal is checked only as far as
-"In the terms of a domain" below describes.
+"In the terms of a domain" above describes.
 
 ## Asking
 

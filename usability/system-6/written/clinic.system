@@ -1,0 +1,164 @@
+system Clinic
+domain: clinic
+data: Clinic records
+about: A patient books an appointment with a clinician, comes, and is seen.
+
+users:
+  patient: someone who wants to see a clinician
+  receptionist: answers the telephone and keeps the diary
+  clinician: sees patients and writes notes
+
+components:
+  patient list: keeps the patients
+    keeps: patient list
+    can:
+      register {name: text} born {born: date} [with telephone {phone: text}]
+        about: A new patient; the model gives the patient number.
+        gives: a patient
+        ends: registered
+        does:
+          add patient: name = {name}, born = {born}, phone = {phone}
+        adds: a patient
+  staff list: keeps the clinicians
+    keeps: staff list
+  diary: keeps the appointments and the notes written at each
+    keeps: diary
+    can:
+      book {patient} with {clinician} on {day: date}
+        about: At most two booked appointments for a clinician on a day, and one to come for a patient with a clinician.
+        gives: an appointment
+        ends: booked, clinician full, already has one
+        clinician full when: count(appointments where clinician = {clinician} and day = {day} and state = booked) >= 2
+        already has one when: exists(appointments where patient = {patient} and clinician = {clinician} and state = booked and day >= today)
+        does:
+          add appointment: patient = {patient}, clinician = {clinician}, day = {day}, state = booked
+        makes true: {appointment} is booked for {patient}, {appointment} is with {clinician}, {appointment} is not kept, {appointment} is not cancelled
+        adds: an appointment
+      note {words: text} at {appointment}
+        does:
+          add note to {appointment}.notes: written on = today, words = {words}
+        changes: an appointment
+      mark {appointment} kept
+        ends: kept, no note
+        no note when: {appointment}.notes is empty
+        does:
+          change {appointment}: state = kept
+        makes true: {appointment} is kept
+        changes: an appointment
+      cancel {appointment}
+        ends: cancelled, not booked
+        not booked when: {appointment}.state != booked
+        does:
+          change {appointment}: state = cancelled
+        makes true: {appointment} is cancelled, {appointment} is not kept
+        changes: an appointment
+
+activity See a clinician
+  started by: patient
+  goal: a patient is seen by a clinician and what was found is written down
+  concerns: a clinician
+  achieves: the appointment is kept
+  patient tells receptionist: I would like an appointment
+  receptionist gets from staff list: which clinicians see patients on the day
+  receptionist asks patient list: register the name born the birthday
+    gives: the newcomer
+  receptionist asks diary: book the newcomer with the clinician on the day
+    gives: the appointment
+    ends: booked, clinician full, already has one
+    when clinician full:
+      receptionist tells patient: that clinician has no room on that day
+      stops
+    when already has one:
+      receptionist tells patient: you already have an appointment to come with that clinician
+      stops
+  receptionist tells patient: the day of your appointment
+  patient tells receptionist: I have arrived
+  clinician asks diary: note the finding at the appointment
+  clinician asks diary: mark the appointment kept
+    ends: kept, no note
+    when no note:
+      stops
+  clinician tells patient: what I found
+
+scenario Sam Reyes becomes a patient and is seen
+  of: See a clinician
+  from: an ordinary Monday
+  today: 2026-05-12
+  the clinician: RS
+  the name: Sam Reyes
+  the birthday: 1999-03-14
+  the day: 2026-05-12
+  the finding: Sprained wrist, rest for two weeks
+  expect:
+    ends: done
+    {appointment}.patient.name: Sam Reyes
+    {appointment}.patient.phone is missing: yes
+    {appointment}.state: kept
+    count({appointment}.notes): 1
+    {appointment}.notes.words: Sprained wrist, rest for two weeks
+    count(patients): 4
+    patients where name = "Sam Reyes": P-4
+    still to come: A-2, A-3
+
+scenario Booking refused, the clinician is full
+  of operation: book {patient} with {clinician} on {day: date}
+  from: a full Monday
+  today: 2026-05-04
+  the patient: P-1
+  the clinician: KO
+  the day: 2026-05-11
+  expect:
+    ends: clinician full
+    count(appointments): 4
+
+scenario Booking refused, one already to come
+  of operation: book {patient} with {clinician} on {day: date}
+  from: an ordinary Monday
+  today: 2026-05-04
+  the patient: P-2
+  the clinician: KO
+  the day: 2026-05-18
+  expect:
+    ends: already has one
+    count(appointments): 3
+
+scenario An appointment with no note cannot be kept
+  of operation: mark {appointment} kept
+  from: an ordinary Monday
+  today: 2026-05-11
+  the appointment: A-2
+  expect:
+    ends: no note
+    {appointment}.state: booked
+
+scenario A kept appointment cannot be cancelled
+  of operation: cancel {appointment}
+  from: an ordinary Monday
+  today: 2026-05-11
+  the appointment: A-1
+  expect:
+    ends: not booked
+    {appointment}.state: kept
+
+scenario Registered with a telephone number
+  of operation: register {name: text} born {born: date} [with telephone {phone: text}]
+  from: an ordinary Monday
+  today: 2026-05-11
+  the name: Ines Duarte
+  the born: 1988-09-01
+  the phone: 555 0177
+  expect:
+    ends: registered
+    patients where name = "Ines Duarte": P-4
+    patients where phone = "555 0177": P-4
+
+scenario A booked appointment is cancelled
+  of operation: cancel {appointment}
+  from: an ordinary Monday
+  today: 2026-05-04
+  the appointment: A-3
+  expect:
+    ends: cancelled
+    {appointment}.state: cancelled
+    {appointment}.patient.name: Mei Chen
+    still to come: A-2

@@ -246,8 +246,7 @@ module Tools (D : S) = struct
           | None -> w :: strip rest)
     in
     let skeleton = Array.of_list (strip ws) in
-    let distance (b : string array) =
-      let a = skeleton in
+    let lev a b =
       let n = Array.length a and m = Array.length b in
       let d = Array.make_matrix (n + 1) (m + 1) 0 in
       for i = 0 to n do
@@ -266,18 +265,32 @@ module Tools (D : S) = struct
       done;
       d.(n).(m)
     in
+    let distance (b : string array) = lev skeleton b in
+    let letters ws =
+      let t = String.concat " " (Array.to_list ws) in
+      Array.init (String.length t) (String.get t)
+    in
+    let begins (b : string array) =
+      (* The whole of a fact's words, and then more. *)
+      let m = Array.length b in
+      Array.length skeleton > m && Array.sub skeleton 0 m = b
+    in
     List.concat_map
       (fun ((form : D.fact form), yes, no) ->
         if form.shown then [ yes; no ] else [])
       compiled
-    |> List.find_map (fun t ->
+    |> List.filter_map (fun t ->
         let fixed = Array.of_list (Phrase.words t) in
-        if
-          Array.length fixed >= 2
-          && Array.length skeleton >= 2
-          && distance fixed <= 1
-        then Some (Phrase.to_string t)
-        else None)
+        if Array.length fixed < 2 || Array.length skeleton < 2 then None
+        else if begins fixed then Some (1, 0, t)
+        else
+          let k = distance fixed in
+          if k <= 1 then Some (k, lev (letters skeleton) (letters fixed), t)
+          else None)
+    |> List.sort compare
+    |> function
+    | (_, _, t) :: _ -> Some (Phrase.to_string t)
+    | [] -> None
 
   let describe () =
     let b = Buffer.create 256 in

@@ -800,3 +800,46 @@ unprompted in two trials, and it is the step without the words that
 they wanted to write; A keeps the type honest and leaves the step
 saying something untrue. B's check is the one D49 already makes.
 
+## 19. After the sixth trial: proposed next
+
+From F56 (`usability/system-6/results.md`). None is built; each is
+the maintainer's to rule.
+
+1. **A fact wherever a condition stands.** With a meaning given, let
+   the fact be written by its words in `expect:` (`the appointment
+   is kept: yes`), in `WAY when:`, and let an activity's `needs:`
+   and `achieves:` be worked out on the records at the start and end
+   of a scenario. *Recommended:* yes, first. It is the use the
+   meanings were built for, it removes the repeated condition the
+   subject complained of, and it reopens the reasoning paused by D31
+   on the records. Cost: a fact's words inside the plain form are a
+   second reading of a line there, to be checked under D49.
+2. **What a list answer is compared with.** In `expect:`, a list is
+   now compared without order and cut at commas. Options: (a) a list
+   in order, a set and found records without; each value in quotes
+   where it has a comma; (b) as now, stated. *Recommended:* (a); the
+   order of a list is part of it.
+3. **Coverage, the rest.** Said now: operations no scenario ran.
+   Also say: endings of an operation no scenario reached, and facts
+   under `makes true:` that have no meaning and so are never
+   checked. *Recommended:* yes, as open points, not problems.
+4. **One form for conditions in a data model, or both everywhere.**
+   Questions are in words, meanings in the plain form, in one file.
+   Options: (a) leave until the grammar-to-model mapping gives both
+   forms everywhere; (b) let a question be written in either form
+   now; (c) give the plain form its words now. *Recommended:* (b),
+   cheap since both read to one tree, and it lets the two be
+   compared side by side, which is the evidence wanted for the
+   mapping.
+5. **The answer of a step as the user it creates** (`gives: the
+   patient`, where `patient` is a user). F34 and now twice in
+   trials. *Recommended:* take it with the binding of a participant
+   to a thing of the domain, as its own small proposal.
+6. **The trace shows values** (the name of the patient added, the
+   words of the note). *Recommended:* yes; no notation in it.
+7. **Kept as evidence, not acted on:** 2C made the subject quote an
+   honest sentence near a fact; `of operation:` repeats the whole
+   sentence and names slots by their inner names.
+
+Order recommended: 1, 2 with 6, 3, 4; 5 apart.
+

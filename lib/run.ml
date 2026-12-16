@@ -18,6 +18,8 @@ type result = {
   expects : (string * string * bool) list;
       (** what was expected, what it was, and whether they agree *)
   problems : (int * string) list;
+  ran : (string * string) list;
+      (** the operations whose body ran: the participant and the sentence *)
 }
 
 let ( let* ) = Result.bind
@@ -802,6 +804,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   let later = ref [] in
   let plain_ref = ref (fun (_ : string) -> (None : string option)) in
   let trace = ref [] in
+  let ran = ref [] in
   let say m = trace := !trace @ [ m ] in
   let record_for kind =
     List.find_opt
@@ -1127,6 +1130,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             in
             let done_ = ref [] and gave = ref None in
             if is_ordinary then (
+              if o.body <> [] then ran := (stp.towards, o.oname) :: !ran;
               let before = !st in
               List.iter
                 (fun (b : Source.node) ->
@@ -1280,9 +1284,11 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   if not ok then
                     problem g.line
                       (Printf.sprintf
-                         "In the scenario %s, the activity was expected to end \
-                          %s, and it ended: %s."
-                         (quoted sname) (quoted want) !ended);
+                         "In the scenario %s, the %s was expected to end %s, \
+                          and it ended: %s."
+                         (quoted sname)
+                         (if single = None then "activity" else "operation")
+                         (quoted want) !ended);
                   Some
                     ( "ends",
                       (if ok then !ended
@@ -1367,9 +1373,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                       problem g.line m;
                       None
                   | Ok got ->
+                      (* A value in quotes is one value; what it is
+                         compared with is cut the same way. *)
                       let norm x =
                         List.sort compare
-                          (List.map Data.norm_key (Data.commas (lower x)))
+                          (List.concat_map
+                             (fun v ->
+                               List.map Data.norm_key
+                                 (Data.commas (Data.unquote v)))
+                             (Data.commas (lower x)))
                       in
                       let ok = norm got = norm want in
                       if not ok then
@@ -1396,6 +1408,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
     ended = !ended;
     expects;
     problems = !problems;
+    ran = !ran;
   }
 
 let all (s : System.t) (d : Data.t) : (int * string) list * result list =
