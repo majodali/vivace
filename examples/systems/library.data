@@ -73,6 +73,17 @@ repositories:
   loans register: keeps loans
   post book: keeps notices
 
+# What facts of the library domain mean in these records. Where an
+# operation of a system says `makes true:` one of them, a scenario
+# checks it after the operation's body has run.
+facts:
+  {copy} is lent to {member}
+    means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+  {member} has a hold on {title}
+    means: exists(holds where title = {title} and member = {member})
+  {copy} is set aside for {member}
+    means: exists(holds where member = {member} and set aside = {copy})
+
 questions:
   still out: loans where returned on is missing
   overdue on the 20th: loans where returned on is missing and due is before 2026-12-20

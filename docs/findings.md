@@ -1021,3 +1021,34 @@ grammar declared, so that both policies are one switch on one check
 and not two sets of hand-written cases.
 *Status.* Built for three readers; the plan and fact readers next.
 
+### F55. A fact's meaning in the records joins the three models, and found nothing wrong in the examples
+
+*Found.* With `facts:` in a data model (a fact of the domain, and
+the condition on the records that makes it so), a scenario now
+checks what an operation `makes true:` against what its body did.
+Seven such claims in the library and repair examples were checked
+the first time they ran, and all held, the two denials included
+(`the copy is not lent to the borrower` after a return). Breaking a
+body on purpose (a return that moves the due date and leaves the
+loan open) is caught at the step, before the expectations at the end
+of the scenario fail for the same cause.
+*Evidence.* `examples/systems/library.data`, `repairs.data`;
+`test/system.t`, "What a fact means in the records";
+[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far).
+*Consequence for Vivace.* This is the first mapping between two
+metamodels that is checked by running: domain fact, to condition on
+data, to the effect of a system's operation. It is small (a
+condition for each fact), it is written once in the document that
+already names both sides, and it turns `makes true:` from words
+checked for form into a claim tested. The same meanings can test
+what an activity `needs:` and `achieves:`, which would bring back
+the reasoning paused by D31 with the records as its ground.
+*Consequence for Allegro.* A mapping between models can start as
+"what this fact means over there", a condition for each fact,
+before any general transformation language exists.
+*Status.* Built for operations with a body. Not yet: `needs:` and
+`achieves:` of an activity; facts with two things of one kind. Which
+fact of the domain an operation's words are is matched in host code
+(`System.fact_form` and the operation's `checks`), a debt of the
+kind of H10.
+

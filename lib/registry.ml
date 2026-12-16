@@ -327,7 +327,13 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                     Ok D.kinds)
               (line_after "domain:" text)
           in
-          match (q, Data.read ?kinds text) with
+          let fact =
+            Option.bind (line_after "domain:" text) (fun name ->
+                match model ~read:read_file ~dir name with
+                | Error _ -> None
+                | Ok (c, _) -> Some (System.fact_form (Model.domain c.model)))
+          in
+          match (q, Data.read ?kinds ?fact text) with
           | (Check | Show _), Error errors -> unreadable "data model" errors
           | Check, Ok c -> ((if c.problems = [] then 0 else 1), Data.report c)
           | Show None, Ok c -> (0, Data.show c.data)
@@ -443,8 +449,15 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                           Ok D.kinds)
                     (line_after "domain:" text)
                 in
+                let fact =
+                  Option.bind (line_after "domain:" text) (fun name ->
+                      match model ~read:read_file ~dir name with
+                      | Error _ -> None
+                      | Ok (c, _) ->
+                          Some (System.fact_form (Model.domain c.model)))
+                in
                 let where = Filename.concat dir f in
-                match Data.read ?kinds text with
+                match Data.read ?kinds ?fact text with
                 | Error _ ->
                     Error
                       (Printf.sprintf
@@ -473,6 +486,11 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                               (fun (p : Data.repo) -> (p.pname, p.keeps))
                               c.data.repos;
                           typed = Data.type_words c.data;
+                          meanings =
+                            List.map
+                              (fun (m : Data.meaning) ->
+                                (m.mfact, m.mcond, m.mline))
+                              c.data.meanings;
                         })
           in
           (* Scenarios are run once the system and its data are read. *)

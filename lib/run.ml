@@ -895,6 +895,12 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             (* With nothing to run, a step ends in its ordinary way. *)
             ()
         | Some o -> (
+            (* Said, and the run goes on. *)
+            let wrong m =
+              problem stp.sline
+                (Printf.sprintf "In the scenario %s, step %d: %s" (quoted sname)
+                   num m)
+            in
             let fail m =
               problem stp.sline
                 (Printf.sprintf "In the scenario %s, step %d: %s" (quoted sname)
@@ -990,6 +996,69 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                       st := before;
                       fail (Printf.sprintf "`%s` was refused. %s" o.oname m))
                 o.body;
+              (* What it says it makes true, where the data model says what
+                 that means in the records. *)
+              let spoken text =
+                List.fold_left2
+                  (fun t sl fill ->
+                    let w = "{" ^ sl ^ "}" in
+                    let rec go t =
+                      match find_sub (lower t) (lower w) 0 with
+                      | None -> t
+                      | Some i ->
+                          String.sub t 0 i ^ fill
+                          ^ go
+                              (String.sub t
+                                 (i + String.length w)
+                                 (String.length t - i - String.length w))
+                    in
+                    go t)
+                  text o.slots stp.fills
+              in
+              List.iter
+                (fun (_, text, so, cond, pairs) ->
+                  let text = spoken text in
+                  (* A slot the sentence has not: the record the body gave. *)
+                  let text =
+                    match (stp.given, String.index_opt text '{') with
+                    | Some name, Some i -> (
+                        match String.index_from_opt text i '}' with
+                        | Some j ->
+                            String.sub text 0 i ^ name
+                            ^ String.sub text (j + 1)
+                                (String.length text - j - 1)
+                        | None -> text)
+                    | _ -> text
+                  in
+                  let slots =
+                    List.filter_map
+                      (fun (k, x) ->
+                        match (List.assoc_opt x slots, !gave) with
+                        | Some b, _ -> Some (k, b)
+                        | None, Some ((t, _) as b)
+                          when match Data.bare t with
+                               | Data.Record n -> lower n = x
+                               | _ -> false ->
+                            (* What the body gave: the record it added. *)
+                            Some (k, b)
+                        | None, _ -> None)
+                      pairs
+                  in
+                  match
+                    Result.bind (Expr.parse cond)
+                      (Expr.eval_truth
+                         { d; st = !st; slots; today; row = None })
+                  with
+                  | Ok b when b = so -> done_ := !done_ @ [ "so: " ^ text ]
+                  | Ok _ ->
+                      wrong
+                        (Printf.sprintf
+                           "`%s` says it makes true `%s`, and after what it \
+                            does that is not so in the records: `%s` is %s."
+                           o.oname text cond
+                           (if so then "not so" else "so"))
+                  | Error m -> wrong m)
+                (if o.body = [] then [] else o.checks);
               match stp.given with
               | Some name -> (
                   match !gave with

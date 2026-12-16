@@ -85,6 +85,14 @@ records checked against them (D35, D36).
     loans to Ely: loans where member's address's town is Ely
     members with nothing out: members where loans is empty
   
+  What facts of the domain mean in these records
+    {copy} is lent to {member}
+        means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+    {member} has a hold on {title}
+        means: exists(holds where title = {title} and member = {member})
+    {copy} is set aside for {member}
+        means: exists(holds where member = {member} and set aside = {copy})
+  
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
@@ -284,21 +292,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 91]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 91]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 110]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 112]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 114]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 119]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 121]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 129]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 133]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 135]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 156]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 160]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 161]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 162]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 170]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 102]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 102]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 121]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 123]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 125]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 130]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 132]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 140]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 144]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 146]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 167]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 171]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 172]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 173]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 181]
   
   Not sound: 15 problems to fix.
   [1]
@@ -453,11 +461,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 102]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 119]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 123]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 131]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 131]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 113]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 130]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 134]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 142]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 142]
   
   Not sound: 5 problems to fix.
   [1]
@@ -569,6 +577,14 @@ answers in an example set may be expected and is then checked.
     worn copies of novels: copies where condition is worn and title's subjects includes novels
     loans to Ely: loans where member's address's town is Ely
     members with nothing out: members where loans is empty
+  
+  What facts of the domain mean in these records
+    {copy} is lent to {member}
+        means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+    {member} has a hold on {title}
+        means: exists(holds where title = {title} and member = {member})
+    {copy} is set aside for {member}
+        means: exists(holds where member = {member} and set aside = {copy})
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold

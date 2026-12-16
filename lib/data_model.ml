@@ -101,6 +101,13 @@ type cond =
 type query = { counting : bool; of_type : string; cond : cond option }
 type repo = { pname : string; pline : int; keeps : string list }
 
+type meaning = {
+  mfact : string;  (** a fact of the domain, as written: `{copy} is on loan` *)
+  mcond : string;  (** the condition on the records it means, as written *)
+  mline : int;
+}
+(** What a fact of the domain means in the records (D48, 5). *)
+
 type t = {
   name : string;
   domain : string option;
@@ -108,6 +115,7 @@ type t = {
   records : record list;
   repos : repo list;
   questions : (string * string * query) list;  (** name, as written, read *)
+  meanings : meaning list;
   examples : example list;
 }
 

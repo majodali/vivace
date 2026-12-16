@@ -125,8 +125,11 @@ and fact readers follow in the next P/Ex iteration, with F23. Held
 for later: the comparison with "take the declared reading and say
 so", once the metamodel is formally defined.
 
-**In hand:** the rest of D48, in the order 1 (`today` in a
-question), 5, 3 and 4, 2; then a trial.
+**In hand:** D48. Built: 1 (questions on the one tree, `today` in a
+question) and 5 (a fact's meaning in the records, checked after an
+operation's body runs;
+[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)).
+Next: 3 and 4, then 2; then a trial.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

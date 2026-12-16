@@ -371,7 +371,7 @@ morning has come`. Beneath it, all optional:
 | `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
 | `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see "What an operation does, and scenarios" |
-| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`, said of what the step names with `gives: the loan` |
+| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`, said of what the step names with `gives: the loan`. Where the data model says what the fact means in the records (`facts:` there), a scenario checks it after the body has run: the trace says `so: the copy is lent to the member`, and a body that leaves it not so is a problem |
 | `adds: a RECORD` | It adds records of this type |
 | `changes: a RECORD` | It changes them |
 | `removes: a RECORD` | It removes them |

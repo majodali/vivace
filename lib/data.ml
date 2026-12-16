@@ -317,6 +317,7 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
       records;
       repos = [];
       questions = [];
+      meanings = [];
       examples = [];
     }
   in
@@ -346,7 +347,7 @@ let answer ?today records rows (q : query) =
     String.concat ", "
       (List.map (fun (row : row) -> key_text r row.values) found)
 
-let read ?kinds text : (checked, (int * string) list) result =
+let read ?kinds ?fact text : (checked, (int * string) list) result =
   let errors = ref [] in
   let err line m = errors := (line, m) :: !errors in
   let problems = ref [] and opens = ref [] and suggestions = ref [] in
@@ -794,6 +795,7 @@ let read ?kinds text : (checked, (int * string) list) result =
   in
   let example_nodes = ref [] in
   let repo_nodes = ref [] and question_nodes = ref [] in
+  let meaning_nodes = ref [] in
   once nodes [ "domain:"; "about:" ];
   List.iter
     (fun (n : Source.node) ->
@@ -813,12 +815,15 @@ let read ?kinds text : (checked, (int * string) list) result =
             repo_nodes := !repo_nodes @ n.children
           else if lower t = "questions:" then
             question_nodes := !question_nodes @ n.children
+          else if lower t = "facts:" then
+            meaning_nodes := !meaning_nodes @ n.children
           else
             err n.line
               (Printf.sprintf
                  "I can't read %s here. At the top of a data model stand `data \
                   NAME`, `about:`, `domain:`, a record (`a loan has:`), \
-                  `repositories:`, `questions:` and `examples: NAME`."
+                  `repositories:`, `questions:`, `facts:` and `examples: \
+                  NAME`."
                  (quoted t)))
     nodes;
   (match (kinds, !domain) with Some (Error m), Some _ -> err 1 m | _ -> ());
@@ -1031,6 +1036,122 @@ let read ?kinds text : (checked, (int * string) list) result =
                  (article b.rname) b.rname))
         records)
     records;
+  (* What a fact of the domain means in these records: a condition, in the
+     plain form, with a slot for each kind the fact speaks of. *)
+  let meant = ref [] in
+  let meanings =
+    List.filter_map
+      (fun (c : Source.node) ->
+        let fact_text = String.trim c.text in
+        let slots =
+          match System.template fact_text with
+          | Ok (_, sl) -> sl
+          | Error _ -> []
+        in
+        let means =
+          List.filter_map
+            (fun (g : Source.node) ->
+              if starts "means:" g.text then Some (g.line, after "means:" g.text)
+              else (
+                err g.line
+                  "Beneath a fact stands what it means in the records: `means: \
+                   CONDITION`.";
+                None))
+            c.children
+        in
+        once c.children [ "means:" ];
+        let record_for k =
+          List.find_opt
+            (fun r ->
+              match r.record_of with
+              | Some x -> lower x = lower k
+              | None -> false)
+            records
+        in
+        let bound =
+          List.filter_map
+            (fun k ->
+              match record_for k with
+              | Some r -> Some (lower k, Record r.rname)
+              | None ->
+                  problem c.line
+                    (Printf.sprintf
+                       "The slot {%s} of this fact is a kind of the domain, \
+                        and no record here is a record of it (`record of: %s` \
+                        beneath a record)."
+                       k k);
+                  None)
+            slots
+        in
+        if !domain = None then
+          problem c.line
+            "`facts:` says what facts of a domain mean in these records, and \
+             the data model names no domain. Add `domain: NAME` near the top.";
+        (match fact with
+        | Some form when slots <> [] -> (
+            match form fact_text with
+            | Error m -> problem c.line m
+            | Ok key ->
+                (match List.assoc_opt key !meant with
+                | Some line ->
+                    problem c.line
+                      (Printf.sprintf
+                         "%s is given a meaning twice (also on line %d). It is \
+                          said once: neither is taken over the other."
+                         (quoted fact_text) line)
+                | None -> ());
+                meant := (key, c.line) :: !meant)
+        | _ -> ());
+        if slots = [] then
+          problem c.line
+            (Printf.sprintf
+               "%s has no slot. A fact is written as the domain writes it, \
+                with its kinds in braces: `{copy} is on loan`."
+               (quoted fact_text));
+        if
+          List.length (List.sort_uniq compare (List.map lower slots))
+          <> List.length slots
+        then
+          problem c.line
+            "A fact with two slots of one kind cannot be given a meaning yet.";
+        match means with
+        | [] ->
+            problem c.line
+              (Printf.sprintf
+                 "%s is not said to mean anything. Beneath it write `means: \
+                  CONDITION`."
+                 (quoted fact_text));
+            None
+        | (line, cond) :: _ -> (
+            match Expr.parse cond with
+            | Error m ->
+                problem line m;
+                None
+            | Ok e ->
+                let d =
+                  {
+                    name = "";
+                    domain = None;
+                    summary = "";
+                    records;
+                    repos = [];
+                    questions = [];
+                    meanings = [];
+                    examples = [];
+                  }
+                in
+                let sort, faults = Expr.check d bound None e in
+                List.iter (problem line) faults;
+                (match sort with
+                | Expr.Truth | Expr.Unknown -> ()
+                | _ ->
+                    problem line
+                      (Printf.sprintf
+                         "%s is not a condition, and a fact is so or not so."
+                         (quoted cond)));
+                Some { mfact = fact_text; mcond = cond; mline = c.line }))
+      !meaning_nodes
+  in
   let seen_questions = ref [] in
   let questions =
     List.filter_map
@@ -1866,6 +1987,7 @@ let read ?kinds text : (checked, (int * string) list) result =
         records;
         repos;
         questions;
+        meanings;
         examples;
       }
     in
@@ -2084,6 +2206,11 @@ let show (d : t) : string =
     List.iter
       (fun (n, text, _) -> Printf.bprintf b "  %s: %s\n" n text)
       d.questions);
+  if d.meanings <> [] then (
+    Buffer.add_string b "\nWhat facts of the domain mean in these records\n";
+    List.iter
+      (fun m -> Printf.bprintf b "  %s\n      means: %s\n" m.mfact m.mcond)
+      d.meanings);
   if d.examples <> [] then (
     Buffer.add_string b "\nExample sets\n";
     List.iter

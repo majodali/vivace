@@ -1313,14 +1313,14 @@ may name what it is given.
     member repeats until the title is found (run once)
     1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
     2. member tells catalogue: place a hold for the member on the title  -> placed
-         added the hold Middlemarch / M-9
+         added the hold Middlemarch / M-9; so: the member has a hold on the title
     3. borrower asks loans register: renew the loan of the copy  -> refused  (no body: nothing is run)
     4. borrower tells desk staff: I am returning this copy  (words: nothing is run)
     5. desk staff updates loans register: take the copy back from the borrower
-         changed the loan B-104 / 2026-12-01: returned on = 2026-12-10
+         changed the loan B-104 / 2026-12-01: returned on = 2026-12-10; so: the copy is not lent to the borrower
     6. desk staff asks catalogue: is the title held  -> it is held
     7. desk staff updates catalogue: set the copy aside for the member
-         changed the hold Middlemarch / M-9: set aside = B-104
+         changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the member
     9. catalogue calls email service: tell the member a copy is waiting  (words: nothing is run)
     10. email service tells member: a copy of your title is waiting at the desk  (words: nothing is run)
     hold clock repeats until the copy is collected or seven days have passed (run once)
@@ -1331,9 +1331,9 @@ may name what it is given.
     member chooses: to collect it
     15. member tells desk staff: I have come for my held copy  (words: nothing is run)
     16. desk staff sets in loans register: lend the copy to the member  -> lent
-         added the loan B-104 / 2026-12-10
+         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
     17. desk staff updates catalogue: close the hold of the member on the title
-         removed the hold Middlemarch / M-9
+         removed the hold Middlemarch / M-9; so: the member has no hold on the title
   
   Ended: done
   
@@ -1430,7 +1430,7 @@ may name what it is given.
   
   What happened
     1. member asks register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10
+         added the loan B-220 / 2026-12-10; so: the copy is lent to the member
     2. member asks register: extend the loan by a week
          changed the loan B-220 / 2026-12-10: due = 2027-01-07
   
@@ -1647,7 +1647,7 @@ numbered by the model, and a list held inside a record added to.
     4. counter staff sets in customer book: register the name with the phone
          added the customer 555 0199
     5. counter staff sets in customer book: enter the customer's bicycle the frame number, make the make, kind the kind
-         added the bicycle KW70001
+         added the bicycle KW70001; so: the bicycle belongs to the customer
     6. counter staff sets in job sheet: book a job for the bicycle  -> booked
          added the repair job J-6
     7. mechanic updates job sheet: start the repair job  -> started
@@ -1887,5 +1887,50 @@ a fact beside its denial (D49). Neither is taken over the other.
   $ vivace check mixed.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
     - `the place is listed` is a fact and `and its price` is not, on one line: the line can be read as facts with one wrong, or as free words. Neither is chosen. Give them a line each; or put the whole in quotes to say it is only words. [line 26]
+  
+  $ cd ..
+
+What a fact means in the records (D48, 5). The data model says it
+under `facts:`; where an operation says `makes true:` that fact, or
+its denial, a scenario checks it after the body has run.
+
+  $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "so:"
+         added the hold Middlemarch / M-9; so: the member has a hold on the title
+         changed the loan B-104 / 2026-12-01: returned on = 2026-12-10; so: the copy is not lent to the borrower
+         changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the member
+         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
+         removed the hold Middlemarch / M-9; so: the member has no hold on the title
+  $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "so:"
+         added the bicycle KW70001; so: the bicycle belongs to the customer
+
+A body that does not make its fact true is a problem of the scenario,
+and the run goes on.
+
+  $ mkdir means && cd means && cp ../../examples/systems/library.* .
+  $ sed -i 's/missing: returned on = today/missing: due = today/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p' | grep "makes true"
+    - In the scenario "Tom gets the copy Ana brings back", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 104]
+    - In the scenario "Tom lets it lapse", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 104]
+
+A meaning is a condition, of a fact the domain has, said once.
+
+  $ cat >> library.data <<END
+  > 
+  > facts:
+  >   {copy} is lent to {member}
+  >     means: count(loans where copy = {copy})
+  >   {copy} is on fire
+  >     means: exists(loans where copy = {copy})
+  >   {copy} is on the shelf
+  >     means: exists(loans where copy = {shelf})
+  >   {copy} is a copy of {title}
+  > END
+  $ vivace check library.data | sed -n '/^Problems/,/^$/p'
+  Problems (5)
+    - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 183]
+    - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 184]
+    - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 185]
+    - {shelf} is not a slot here. The slots: {copy}. [line 188]
+    - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 189]
   
   $ cd ..

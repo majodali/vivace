@@ -692,3 +692,48 @@ each is the maintainer's to rule.
 
 Order recommended: 1, then 5, then 3 and 4, then 2.
 
+## 17. Increment 6, as built so far
+
+Of the proposals of §16, approved as D48, in their order.
+
+**1. Questions on the one tree.** A question in words is read to the
+expression tree and worked out by its evaluator. `today`, bare, as
+the value of a comparison is the day; an example set says it
+(`today: 2026-03-09`), and a set that begins as another keeps its
+day unless it says its own. A question that speaks of `today` where
+no day is said is a problem.
+
+**5. `makes true:` tied to `does:`.** The data model says what a
+fact of its domain means in its records:
+
+```
+facts:
+  {copy} is lent to {member}
+    means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+```
+
+Each `{KIND}` is the record that is `record of:` that kind. The
+condition is checked with nothing run (it must be a condition; its
+slots and fields must exist), the fact must be one the domain has,
+and it is given a meaning once. In a scenario, after the body of an
+operation has run, each fact it `makes true:` that has a meaning is
+worked out on the records as they then are; a denial is expected not
+to be so. The trace says `so: the copy is lent to the member`; a body
+that leaves it otherwise is a problem of the scenario, and the run
+goes on.
+
+**Chosen in building, and open to correction.**
+
+- The meanings stand in the data model (it is the document that
+  names both the domain and the records), under `facts:`, each with
+  `means:` beneath it, in the plain form (D46). The alternative was
+  the system's own `facts:` block; a meaning says nothing of who does
+  what, so it was kept out of the system.
+- `today: DATE` in an example set is the line a scenario already has.
+- Not checked: an operation with no body; a fact with two slots of
+  one kind; what an activity `achieves:` at its end, which could now
+  be worked out the same way and is the natural next use.
+
+Still to build of D48: 3 (a slot that may be left unfilled) and 4 (a
+scenario of one operation), then 2 (a field of each of a list).
+

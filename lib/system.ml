@@ -26,6 +26,10 @@ type operation = {
   makes : (int * string) list;
       (** the facts of the domain true once it has ended in the ordinary way,
           each written with the operation's slots *)
+  checks : (int * string * bool * string * (string * string) list) list;
+      (** of what it makes true, what the data model gives a meaning: the fact,
+          whether it is to be so, the condition, and the slot of the sentence
+          that stands for each kind in the condition *)
   guards : (string * int * string) list;
       (** an ending, and the condition on which it ends that way, as written *)
   body : Source.node list;  (** what it does to the records, as written *)
@@ -49,6 +53,8 @@ type store = {
       (** a record, its plural, and the kind of the domain it is a record of *)
   repos : (string * string list) list;  (** a repository and what it keeps *)
   typed : string -> (string, string) result;  (** a type's words, read *)
+  meanings : (string * string * int) list;
+      (** a fact of the domain, and the condition on the records it means *)
 }
 (** What a data model tells a system that names it. *)
 
@@ -309,6 +315,33 @@ let reader (module D : Domain.S) =
         match T.parse ~undeclared things (text ^ " is known") with
         | Ok l -> Ok { said = String.trim text; form = key l }
         | Error _ -> Error m)
+
+(** A fact written with its kinds in braces (`{copy} is on loan`): which fact of
+    the domain it is, or why it is none. *)
+let fact_form (module D : Domain.S) text : (string, string) result =
+  let read = reader (module D) in
+  let n = String.length text in
+  let b = Buffer.create n and things = ref [] in
+  let rec go i =
+    if i < n then
+      match (text.[i], String.index_from_opt text i '}') with
+      | '{', Some j ->
+          let k = String.trim (String.sub text (i + 1) (j - i - 1)) in
+          things := Domain.{ kind = lower k; name = "the " ^ k } :: !things;
+          Buffer.add_string b ("the " ^ k);
+          go (j + 1)
+      | c, _ ->
+          Buffer.add_char b c;
+          go (i + 1)
+  in
+  go 0;
+  match read ~undeclared:(fun _ _ _ -> "") !things (Buffer.contents b) with
+  | Error m -> Error m
+  | Ok f when String.ends_with ~suffix:" (denied)" f.form ->
+      Error
+        "This is a fact denied. Say what the fact itself means; its denial is \
+         then the opposite."
+  | Ok f -> Ok f.form
 
 (** A fact's denial, or a denial's fact, as the domain writes it. *)
 let opposer (module D : Domain.S) =
@@ -825,6 +858,85 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                      FACT`, and what it does to the records kept: `adds:`, \
                      `changes:`, `removes:`, `reads:`.")
           k.children;
+        (* Of what it makes true, what the data model gives a meaning in the
+           records: checked after the body runs. *)
+        let checks =
+          match (!store, !read_fact) with
+          | Some st, Some read when st.meanings <> [] ->
+              let base (f : fact) =
+                let d = " (denied)" in
+                if String.ends_with ~suffix:d f.form then
+                  ( String.sub f.form 0 (String.length f.form - String.length d),
+                    false )
+                else (f.form, true)
+              in
+              (* A fact with `the NAME` for each slot, and the things named. *)
+              let spoken kind_of text =
+                match template text with
+                | Error _ -> None
+                | Ok (words, sl) -> (
+                    let kinds = List.map kind_of sl in
+                    if List.mem None kinds then None
+                    else
+                      let things =
+                        List.map2
+                          (fun x k ->
+                            Domain.{ kind = Option.get k; name = "the " ^ x })
+                          sl kinds
+                      in
+                      let rec join ws xs =
+                        match (ws, xs) with
+                        | w :: ws, x :: xs -> w ^ "the " ^ x ^ join ws xs
+                        | [ w ], [] -> w
+                        | _ -> ""
+                      in
+                      match
+                        read
+                          ~undeclared:(fun _ _ _ -> "")
+                          things (join words sl)
+                      with
+                      | Ok f when f.form <> "" ->
+                          Some
+                            ( base f,
+                              List.map2 (fun x k -> (Option.get k, x)) sl kinds
+                            )
+                      | _ -> None)
+              in
+              let kind_of_slot sl =
+                if List.mem_assoc sl plains then None
+                else
+                  List.find_map
+                    (fun (r, _, k) -> if lower r = lower sl then k else None)
+                    st.records
+              in
+              let kind_of_kind k =
+                List.find_map
+                  (fun (x : Domain.kind) ->
+                    if lower x.singular = lower k then Some x.singular else None)
+                  !kinds
+              in
+              List.filter_map
+                (fun (line, text) ->
+                  match spoken kind_of_slot text with
+                  | None -> None
+                  | Some ((form, so), pairs) ->
+                      List.find_map
+                        (fun (mfact, cond, _) ->
+                          match spoken kind_of_kind mfact with
+                          | Some ((mform, true), _) when mform = form ->
+                              Some
+                                ( line,
+                                  text,
+                                  so,
+                                  cond,
+                                  List.map
+                                    (fun (k, x) -> (lower k, lower x))
+                                    pairs )
+                          | _ -> None)
+                        st.meanings)
+                !makes
+          | _ -> []
+        in
         Some
           {
             oname = sentence;
@@ -837,6 +949,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             oends = !oends;
             effects = !effects;
             makes = !makes;
+            checks;
             guards = !guards;
             body = !body;
           }

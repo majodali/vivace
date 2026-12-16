@@ -330,7 +330,7 @@ questions:
   still out: loans where returned on is missing
 ```
 
-`repositories:`, `questions:`, records and example sets may stand in
+`repositories:`, `questions:`, `facts:`, records and example sets may stand in
 any order, except that an example set must come after one it begins
 as. `about:`, `domain:` and `record of:` are said once where they
 stand; a second is a problem. Two identified records may not have
@@ -344,6 +344,30 @@ Ask from the command line, of one example set, by name or in full:
 vivace ask library.data "a quiet week" "still out"
 vivace ask library.data "a quiet week" "how many loans where member is M-7"
 ```
+
+## What a fact of the domain means in the records
+
+A data model that names a domain may say, for a fact of that domain,
+the condition on the records that makes it so:
+
+```
+facts:
+  {copy} is lent to {member}
+    means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
+  {bicycle} belongs to {customer}
+    means: {bicycle}.owner = {customer}
+```
+
+| Line | Meaning |
+|---|---|
+| `{KIND} WORDS {KIND}` | A fact, as the domain writes it, with its kinds in braces. Each kind must have a record here that is `record of:` it |
+| `means: CONDITION` | The condition, in the plain form of the system reference ("What an operation does"): each `{KIND}` is the record of that kind |
+
+The fact is given its meaning; its denial (`{copy} is not lent to
+{member}`) is then the opposite. A fact is given a meaning once, and
+a fact with two slots of one kind cannot be given one yet. Where an
+operation of a system says `makes true:` such a fact, a scenario
+checks it against the records after the operation's body has run.
 
 ## Expecting answers
 
