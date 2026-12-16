@@ -957,3 +957,30 @@ This takes up the fact reasoning paused by D31, for this much only.
 **Chosen in building, open to correction.** The words `makes true:`;
 that it speaks of the ordinary ending only (what other endings make
 true is question 3 of §12).
+
+## D45. Increment 4: the answer of a step, plain values, bodies, order
+
+2026-12-16. On the four questions of
+[domains/data.md §12.5](domains/data.md#125-questions): "All
+recommendations approved."
+
+1. A step names what it is given with `gives: the NAME` beneath it.
+2. Plain values may stand in slots, with `{NAME: TYPE}` for two of a
+   type.
+3. An operation's body is written in the data model's change lines
+   and conditions now; a body as an inner activity comes later.
+4. Order: the answer of a step; then bodies, with only the values the
+   library example needs; then scenarios; plain values in slots when
+   a scenario first needs one.
+
+**Raised with it, not ruled.** Whether the natural-language style is
+slowing the work, and whether to work out the model's semantics in a
+simpler, less ambiguous definition language first and build the
+natural-language form afterwards. The maintainer likes the direction
+of the present style, plans a metamodel of grammar-to-model mappings
+so that a DSL's forms are independent of the model, expects both a
+natural-language and a terse scripting form, and is content to
+continue as now if it is not slowing the work too much. The response
+is in [plan.md](plan.md).
+
+**Built.** Nothing yet.

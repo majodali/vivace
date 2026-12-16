@@ -98,8 +98,15 @@ model, components keep repositories and say what they can do, and
 steps are checked against that. D44: the notation stands, and an
 operation says what it makes true.
 
-**Waiting on the maintainer:** the four questions on increment 4
-(scenarios) in [domains/data.md §12](domains/data.md#12-increment-4-proposed).
+D45: the four recommendations for increment 4 are approved.
+
+**Waiting on the maintainer:** how to build increment 4, after the
+question of whether the natural-language style is slowing the work.
+The position put: keep the words already built; first separate the
+model from its reader, so that checks and running work on the model
+alone; write the new parts that carry most of the semantics (values,
+conditions in bodies, scenarios) in a plain unambiguous form first,
+and give them words afterwards.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
