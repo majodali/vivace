@@ -1,0 +1,25 @@
+domain: bicycle repair
+about: bicycles brought to a workshop, the repair jobs done on them and the parts fitted
+
+kinds: customer, bicycle, repair job, part
+
+facts:
+  {bicycle} belongs to {customer}
+    about: The customer owns the bicycle.
+    not so: {bicycle} does not belong to {customer}
+
+  {repair job} is for {bicycle}
+    about: The job is a visit of this bicycle to the workshop.
+    not so: {repair job} is not for {bicycle}
+
+  {repair job} is finished
+    about: All the work of the job is done.
+    not so: {repair job} is not finished
+
+  {repair job} is collected
+    about: The customer has taken the bicycle away and paid.
+    not so: {repair job} is not collected
+
+  {part} is in stock
+    about: The stockroom has at least one of the part.
+    not so: {part} is out of stock

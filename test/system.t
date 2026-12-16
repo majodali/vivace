@@ -1160,7 +1160,7 @@ What cannot be so is a problem.
     - "shelf list" is not a repository of Library records. Its repositories: catalogue, membership, loans register, post book. [line 11]
     - "tittles" is not a type. What an operation gives is text, number, date, yes or no, a record of Library records (title, copy, member, address, loan, notice, notice line, hold), or a list or a set of one of these; `, if any` may follow. Did you mean "title"? [line 14]
     - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 16]
-    - Loans are kept in the repository "loans register", which this participant does not keep. Add it to its `keeps:`, or leave the loan to whoever keeps it. [line 19]
+    - `lend {copy} to {member}` adds a loan, and loans are kept in the repository "loans register", which "catalogue" does not keep. Leave them to whoever keeps that repository and ask it, or have "catalogue" keep it (`keeps: loans register`) if nothing else does. [line 19]
     - No repository of Library records keeps addresses, so nothing can change one. A record with nothing to identify it is kept inside the record that holds it: name that record. [line 21]
     - "a volume" is not a record of Library records. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 23]
     - "is {title} in" is said twice of "catalogue". [line 24]
@@ -1172,13 +1172,10 @@ What cannot be so is a problem.
     - `gets from` only reads, and `forget {copy}` removes a copy. Write `asks` or `tells`, or `updates`. [line 45]
     - `updates` changes what is kept, and `who has {copy}` only reads. Write `asks` or `gets from`. [line 46]
   
-  Still open (7)
+  Still open (4)
     - The system has no `about:`: a line on what it is for. [line 1]
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
-    - No step asks "catalogue" to `find {book}` yet. [line 16]
-    - No step asks "catalogue" to `note the address of {member}` yet. [line 20]
-    - No step asks "register" to `never asked` yet. [line 32]
     - "member" tells "catalogue" can end "lost", and nothing says what happens then (`when lost:`). [line 42]
   
   Suggestions (1)
@@ -1200,3 +1197,31 @@ What cannot be so is a problem.
     line 10: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
     line 12: A slot (`{RECORD}`) speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
     line 13: `gives:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
+
+Words that fit two sentences are read as the one whose slots hold
+things the activity concerns. What the third system trial wrote is
+kept.
+
+  $ vivace check ../usability/system-3/written/shop.system
+  Repair shop (a system): 3 users, 3 components, 1 external system, 1 activity
+  
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  $ vivace show ../usability/system-3/written/shop.system stockroom | sed -n '/^Can/,/^Holds/p'
+  Can
+    - take {part}: One of the part leaves the shelf.
+        gives: a part
+        ends: taken, out of stock
+        changes: a part
+        used: by mechanic in Get a bicycle repaired, step 9
+    - what does {part} cost
+        gives: a number
+        reads: parts
+        used: by counter staff in Get a bicycle repaired, step 18
+  
+  Holds
+  $ cp ../usability/system-3/given/* .
+  $ sed 's/enter {bicycle} as belonging to {customer}/register {bicycle} of {customer}/; s/enter the bicycle as belonging to the customer/register the bicycle of the part/' ../usability/system-3/written/shop.system > overlap.system
+  $ vivace check overlap.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 82]
+  

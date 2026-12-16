@@ -761,3 +761,70 @@ list).
 association) belong in the data metamodel as edge types with their
 own rules, not as options on a field.
 *Status.* Built (D42); the two gaps are open.
+
+### F41. A system with operations was written sound at the second check
+
+*Found.* Given a domain, a data model and the references, a fresh
+agent wrote three components keeping three repositories, fifteen
+operations and an activity of twenty-two steps, sound at the second
+run of `check`; the four set mistakes each drew a message that named
+the fault. `show COMPONENT` answered "which steps use the stockroom"
+and "what can the job sheet do that no step uses" at once.
+*Evidence.* `usability/system-3/`.
+*Consequence for Vivace.* Operations as sentences with record slots
+can be written from the reference alone.
+*Status.* Kept.
+
+### F42. Two sentences that begin alike were matched to the wrong one
+
+*Found.* `register {customer}` took the step `register the bicycle
+of the customer`, and the message blamed `concerns:`.
+*Evidence.* `usability/system-3/results.md`, part 2.
+*Consequence for Vivace.* Sentence matching by the words around
+slots is ambiguous by nature; the sentence model the maintainer
+foresaw for facts is needed here too.
+*Status.* Fixed for this case: the sentence whose slots all hold
+concerned things is taken, and a message says which sentence a step
+was read as when more than one fits. Also fixed from the trial: the
+message for a record the component does not keep names the
+operation and the component; `show` keeps `reads:` in the plural;
+an unused operation is no longer listed as open.
+
+### F43. With operations, one thing is said up to four times
+
+*Found.* `mark {repair job} collected` (operation), `changes: a
+repair job` (effect), `carries: the repair job is collected` (step),
+`holds: repair jobs` (component) are four statements of about one
+idea, joined only by the writer. An operation's endings are repeated
+under each step that handles them.
+*Evidence.* `usability/system-3/results.md`, part 5, items 15, 17,
+18; `examples/systems/library.system` needed `carries:` on eight
+steps once its components had operations.
+*Consequence for Vivace.* An operation should say what it makes true
+(a fact of the domain) and, per ending, what it does; `holds:` should
+follow from `keeps:` where a record is a `record of:` a kind. This is
+the fact reasoning paused by D31, and it now has the data model it
+was waiting for. A question for the maintainer.
+*Consequence for Allegro.* Operations, facts and records are three
+views of one state; the modelling system needs the mappings between
+them as models, not as repeated text.
+*Status.* Open.
+
+### F44. What an activity with operations still cannot say
+
+*Found.* In order of how much the trial felt them: (1) the answer of
+a step used later (`book a job` gives a repair job, yet "the repair
+job" must be in `concerns:` from the start); (2) plain values in
+slots (a phone number, a date), though facts allow `{date}`; (3)
+which field or state an operation changes, and what each ending
+does to the records; (4) more than one of a kind, or none ("for each
+part used"); (5) a step in the speaker's own words that names the
+operation separately, as `carries:` does for facts; (6) no rule for
+choosing among the six verbs once operations say what they do.
+*Evidence.* `usability/system-3/results.md`, part 5.
+*Consequence for Vivace.* (1) to (4) are the activity-as-language
+direction (system.md §10.1) and the operation bodies increment 4
+needs; (6) supports the position that the verb should follow from
+the operation.
+*Status.* Open; (1), (2) and (3) are proposed for increment 4.
+

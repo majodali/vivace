@@ -410,5 +410,6 @@ what was done, and each expected answer.
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`); counting or
-adding up across records; any link from a system; examples in a
-file of their own.
+adding up across records; examples in a file of their own. How a
+system's components keep and use these records is in
+[system.md](system.md).

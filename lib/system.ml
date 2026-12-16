@@ -471,6 +471,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     else if starts "the " s then after "the " s
     else s
   in
+  let an w =
+    (if w <> "" && String.contains "aeiou" (lower w).[0] then "an " else "a ")
+    ^ w
+  in
   let record_named n =
     match !store with
     | None -> None
@@ -488,7 +492,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
            what)
   in
   (* What a participant can be asked to do. *)
-  let operation ~keeps (k : Source.node) : operation option =
+  let operation ~who ~keeps (k : Source.node) : operation option =
     let sentence =
       let t = String.trim k.text in
       let n = String.length t in
@@ -553,7 +557,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     (fun w ->
                       match (record_named (bare w), !store) with
                       | Some (one, many, _), Some st -> (
-                          effects := !effects @ [ (v, one) ];
+                          effects :=
+                            !effects
+                            @ [ (v, if v = "reads" then many else an one) ];
                           match
                             List.find_opt
                               (fun (_, kept) -> List.mem one kept)
@@ -577,12 +583,15 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               then
                                 problem g.line
                                   (Printf.sprintf
-                                     "%s are kept in the repository %s, which \
-                                      this participant does not keep. Add it \
-                                      to its `keeps:`, or leave the %s to \
-                                      whoever keeps it."
-                                     (String.capitalize_ascii many)
-                                     (quoted r) one))
+                                     "`%s` %s %s, and %s are kept in the \
+                                      repository %s, which %s does not keep. \
+                                      Leave them to whoever keeps that \
+                                      repository and ask it, or have %s keep \
+                                      it (`keeps: %s`) if nothing else does."
+                                     sentence v
+                                     (if v = "reads" then many else an one)
+                                     many (quoted r) (quoted who) (quoted who) r)
+                          )
                       | None, Some st ->
                           problem g.line
                             (Printf.sprintf
@@ -883,7 +892,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 | Some p -> p.keeps
                 | None -> []
               in
-              let ops = List.filter_map (operation ~keeps) g.children in
+              let ops =
+                List.filter_map (operation ~who:pname ~keeps) g.children
+              in
               List.iteri
                 (fun i o ->
                   List.iteri
@@ -1008,11 +1019,43 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           match Option.bind towards find with
           | Some p when p.can <> [] && content <> "" && undecided content = None
             -> (
-              match
-                List.find_map
+              (* Of the sentences these words could be, the one whose slots
+                 all hold things the activity concerns. *)
+              let fits =
+                List.filter_map
                   (fun o ->
                     Option.map (fun fills -> (o, fills)) (fit o.words content))
                   p.can
+              in
+              let read_as o =
+                match
+                  List.filter_map
+                    (fun (x, _) ->
+                      if x.oname = o.oname then None
+                      else Some ("`" ^ x.oname ^ "`"))
+                    fits
+                with
+                | [] -> ""
+                | others ->
+                    Printf.sprintf
+                      " The step was read as `%s`; its words also fit %s."
+                      o.oname
+                      (String.concat ", " others)
+              in
+              match
+                match
+                  List.find_opt
+                    (fun (_, fills) ->
+                      List.for_all
+                        (fun fill ->
+                          List.exists
+                            (fun (x : Domain.thing) -> lower x.name = fill)
+                            !things_now)
+                        fills)
+                    fits
+                with
+                | Some f -> Some f
+                | None -> ( match fits with f :: _ -> Some f | [] -> None)
               with
               | None ->
                   problem c.line
@@ -1049,14 +1092,16 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                "`%s` takes %s where this step gives it %s, \
                                 which is %s."
                                o.oname (article slot) (quoted fill)
-                               (article x.kind))
+                               (article x.kind)
+                            ^ read_as o)
                       | Some _ -> ()
                       | None when is_kind ->
                           problem c.line
                             (not_concerned fill kind
                                (List.map
                                   (fun (x : Domain.thing) -> x.name)
-                                  !things_now))
+                                  !things_now)
+                            ^ read_as o)
                       | None -> ())
                     o.slots fills;
                   (* How the step ends, against how the operation can. *)
@@ -1102,7 +1147,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               (List.filter_map
                                  (fun (v, r) ->
                                    if v = "reads" then None
-                                   else Some (v ^ " " ^ article r))
+                                   else Some (v ^ " " ^ r))
                                  o.effects)))
                   | (Sets | Updates) when o.effects <> [] && not writes ->
                       problem c.line
@@ -1668,24 +1713,6 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     | None -> ());
     List.iter
       (fun p ->
-        List.iter
-          (fun o ->
-            if
-              not
-                (List.exists
-                   (fun a ->
-                     List.exists
-                       (fun st -> st.towards = p.pname && st.op = Some o.oname)
-                       a.steps)
-                   system.activities)
-            then
-              still o.oline
-                (Printf.sprintf "No step asks %s to `%s` yet." (quoted p.pname)
-                   o.oname))
-          p.can)
-      system.participants;
-    List.iter
-      (fun p ->
         (match gap p.about with
         | Some "" when p.about = "" ->
             still p.pline
@@ -2198,15 +2225,7 @@ let show_one (s : t) name : (string, string) result =
                 with
                 | [] -> ()
                 | rs ->
-                    Printf.bprintf b "      %s: %s\n" v
-                      (String.concat ", "
-                         (List.map
-                            (fun r ->
-                              (if String.contains "aeiou" (lower r).[0] then
-                                 "an "
-                               else "a ")
-                              ^ r)
-                            rs)))
+                    Printf.bprintf b "      %s: %s\n" v (String.concat ", " rs))
               [ "adds"; "changes"; "removes"; "reads" ];
             Printf.bprintf b "      used: %s\n"
               (match used with

@@ -367,12 +367,12 @@ morning has come`. Beneath it, all optional:
 | Line | Meaning |
 |---|---|
 | `about: ...` | Anything worth saying about it |
-| `gives: TYPE` | What it answers with: `a loan`, `a list of copies`, `yes or no`, `a member, if any` |
+| `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
 | `adds: a RECORD` | It adds records of this type |
 | `changes: a RECORD` | It changes them |
 | `removes: a RECORD` | It removes them |
-| `reads: RECORDS` | It only looks at them |
+| `reads: RECORDS` | It only looks at them. After any of the four, a record may be written singular or plural, and several may be listed |
 
 A record that an operation adds, changes, removes or reads must be
 in a repository the component keeps.
@@ -392,11 +392,24 @@ member`. `check` then looks at each such step:
   removes, and `sets in` and `updates` are not used for one that
   only reads.
 
+A step's words are matched to a sentence by the words around the
+slots, and a slot takes whatever stands there. Where a step's words
+fit two sentences (`register {customer}` and `register {bicycle} of
+{customer}`), the one whose slots all hold things the activity
+concerns is taken. Sentences of one participant are best begun
+differently.
+
+A step's `ends:` and `when` blocks are written as for any step (see
+"How a step ends"); they name endings the operation has.
+
 `vivace show FILE ACTIVITY` marks each such step `[operation]`, and
 `vivace show FILE COMPONENT` lists what the component keeps and can
-do, with the steps that use each operation. An operation no step
-uses, and a repository no component keeps, are listed under "Still
-open".
+do, with the steps that use each operation, or "in no step yet". A
+repository no component keeps is listed under "Still open".
+
+`keeps:` and `holds:` say different things, and neither follows from
+the other yet: `keeps:` names repositories of the data model, and
+`holds:` names facts of the domain for the goal check below.
 
 A participant with no `can:` is not checked: its steps stay free
 words. So operations can be added one component at a time. `can:` may

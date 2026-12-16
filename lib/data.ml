@@ -188,7 +188,12 @@ let rec type_words (d : t) (s : string) : (string, string) result =
     | Error m -> Error m
   in
   if List.mem (lower s) [ "text"; "number"; "date"; "yes or no" ] then
-    Ok (lower s ^ opt)
+    Ok
+      ((match lower s with
+         | "number" -> "a number"
+         | "date" -> "a date"
+         | w -> w)
+      ^ opt)
   else if starts "list of " s then many "list" (after "list of" s)
   else if starts "set of " s then many "set" (after "set of" s)
   else
