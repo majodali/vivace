@@ -798,6 +798,20 @@ let row_faults records (st : state) (r : record) (row : row) : string list =
               match literal_fault (quoted f) t s with
               | Some m -> fault m
               | None -> ())
+          | (List _ | Set _), One _ | Map _, One _ ->
+              fault
+                (Printf.sprintf
+                   "%s of %s is %s, and it was given a single value." (quoted f)
+                   (article r.rname) (held records x.ty))
+          | (Record n | Private n), One _ when not (keyed records n) ->
+              fault
+                (Printf.sprintf
+                   "%s of %s holds %s inside, and it was given a single value."
+                   (quoted f) (article r.rname) (article n))
+          | Simple _, (Inside _ | Many _ | Pairs _) ->
+              fault
+                (Printf.sprintf "%s of %s is a single value." (quoted f)
+                   (article r.rname))
           | _ -> ()))
     row.values;
   List.iter

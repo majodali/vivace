@@ -247,8 +247,21 @@ let rec eval (d : Data.t) st env expr :
                           (if Float.is_integer v then
                              string_of_int (int_of_float v)
                            else string_of_float v)))
-              | _ -> Ok (Some (Data.One s)))
-          | None -> Ok (Some (Data.One s)))
+              | _ ->
+                  Error
+                    (Printf.sprintf
+                       "%s cannot be worked out: `+` and `-` move a date by \
+                        days (`today + 21 days`) or join two numbers."
+                       (quoted e)))
+          | None ->
+              if String.contains s '"' || String.contains s '(' then
+                Error
+                  (Printf.sprintf
+                     "%s cannot be worked out. A value is a slot, a field of a \
+                      slot, `today`, `count(...)`, a date moved by days, a sum \
+                      of two numbers, or one value written out."
+                     (quoted e))
+              else Ok (Some (Data.One s)))
 
 (** A condition of the plain form: two values and a sign between them. *)
 let test d st env text : (bool, string) Stdlib.result =
@@ -419,6 +432,19 @@ let touched (d : Data.t) = function
       | Error _ -> None)
   | Give _ -> None
 
+let set_to vs =
+  ": "
+  ^ String.concat ", "
+      (List.map
+         (fun (f, v) ->
+           f ^ " = "
+           ^
+           match v with
+           | Some (Data.One s) -> s
+           | None -> "missing"
+           | Some _ -> "...")
+         vs)
+
 (** Run one line of a body. Gives the state after, what was done in words, and
     what the operation gives back if this line says. *)
 let exec (d : Data.t) st env (n : Source.node) :
@@ -477,7 +503,7 @@ let exec (d : Data.t) st env (n : Source.node) :
       let* row = find r k in
       let* vs = values sets in
       let* st, row = Data.change d.records st r row vs in
-      Ok (st, [ "changed " ^ Data.name_of r row ], None)
+      Ok (st, [ "changed " ^ Data.name_of r row ^ set_to vs ], None)
   | Change_every (q, sets) ->
       let* q = subst d st env q in
       let* rows, r = query d st q in
@@ -486,7 +512,9 @@ let exec (d : Data.t) st env (n : Source.node) :
         | [] -> Ok (st, said, None)
         | row :: rest ->
             let* st, row = Data.change d.records st r row vs in
-            each st (said @ [ "changed " ^ Data.name_of r row ]) rest
+            each st
+              (said @ [ "changed " ^ Data.name_of r row ^ set_to vs ])
+              rest
       in
       each st [] rows
   | Remove (r, key) ->
@@ -814,7 +842,9 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             ()
         | Some o -> (
             let fail m =
-              problem stp.sline (Printf.sprintf "Step %d: %s" num m);
+              problem stp.sline
+                (Printf.sprintf "In the scenario %s, step %d: %s" (quoted sname)
+                   num m);
               say (head ^ "  !! " ^ m);
               raise (Over "not run to its end")
             in
@@ -923,7 +953,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
         ended := "done"
       with Over how -> ended := how)
   | _ -> ended := "not run");
-  (* What was expected. *)
+  (* What was expected. Of a run that did not get to its end, the cause is
+     the one problem. *)
+  let broken = !ended = "not run" || !ended = "not run to its end" in
+  let problem line m = if not broken then problem line m in
   let expects =
     List.concat_map
       (fun (c : Source.node) ->
@@ -943,7 +976,11 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                          "In the scenario %s, the activity was expected to end \
                           %s, and it ended: %s."
                          (quoted sname) (quoted want) !ended);
-                  Some ("ends", !ended, ok)
+                  Some
+                    ( "ends",
+                      (if ok then !ended
+                       else Printf.sprintf "%s  (expected: %s)" !ended want),
+                      ok )
               | qtext, Some want when want <> "" && !ended <> "not run" -> (
                   let q =
                     match
@@ -971,7 +1008,11 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                              "In the scenario %s, %s was expected to be %s, \
                               and it is: %s."
                              (quoted sname) (quoted qtext) want got);
-                      Some (qtext, got, ok))
+                      Some
+                        ( qtext,
+                          (if ok then got
+                           else Printf.sprintf "%s  (expected: %s)" got want),
+                          ok ))
               | _ -> None)
             c.children)
       n.children
@@ -999,12 +1040,13 @@ let show (r : result) : string =
     Printf.bprintf b "\nWhat happened\n";
     List.iter (fun l -> Printf.bprintf b "  %s\n" l) r.trace);
   Printf.bprintf b "\nEnded: %s\n" r.ended;
-  if r.expects <> [] then (
-    Printf.bprintf b "\nExpected\n";
+  if r.expects <> [] && r.ended <> "not run" && r.ended <> "not run to its end"
+  then (
+    Printf.bprintf b "\nAfterwards\n";
     List.iter
       (fun (q, got, ok) ->
-        Printf.bprintf b "  %s: %s%s\n" q got
-          (if ok then "" else "  (not as expected)"))
+        ignore ok;
+        Printf.bprintf b "  %s: %s\n" q got)
       r.expects);
   if r.problems <> [] then (
     Printf.bprintf b "\nProblems\n";

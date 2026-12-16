@@ -524,15 +524,23 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       Some (put i r))
                     else pick (i + 1) rest
               in
-              match pick 0 o.slots with Some t -> Ok t | None -> Error sl)
+              match pick 0 o.slots with
+              | Some t -> Ok t
+              | None -> (
+                  (* Not a slot: the record the operation gives. *)
+                  match record_named (bare o.gives) with
+                  | Some (one, _, _) when lower one = want -> (
+                      try Ok (put (-1) one) with Not_found -> Error sl)
+                  | _ -> Error sl))
             slots
         in
         match List.find_opt Result.is_error parts with
         | Some (Error sl) ->
             Error
               (Printf.sprintf
-                 "`makes true:` speaks of {%s}, and `%s` has no such slot \
-                  left. A fact here is written with the operation's own slots."
+                 "`makes true:` speaks of {%s}, which is neither a slot of \
+                  `%s` nor the record it gives. A fact here is written with \
+                  the operation's slots, and `{RECORD}` for what it `gives:`."
                  sl o.oname)
         | _ ->
             let b = Buffer.create 64 in
@@ -1055,8 +1063,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                 ~undeclared:(fun written _ _ ->
                                   Printf.sprintf
                                     "Under `makes true:` a fact is written \
-                                     with the operation's slots, as `{copy} is \
-                                     lent to {member}`, not %s."
+                                     with the operation's slots in braces, not \
+                                     %s."
                                     (quoted written))
                                 (any_of_a_kind ()) t)
                     o.makes)
@@ -1405,7 +1413,16 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   | Some fills ->
                       List.concat_map
                         (fun (_, text) ->
-                          match filled o (fun i _ -> List.nth fills i) text with
+                          match
+                            filled o
+                              (fun i _ ->
+                                if i >= 0 then List.nth fills i
+                                else
+                                  match given with
+                                  | Some g -> g
+                                  | None -> raise Not_found)
+                              text
+                          with
                           | Ok t ->
                               Option.value (as_facts !things_now t) ~default:[]
                           | Error _ -> [])
@@ -1751,7 +1768,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                !kinds))))
             (String.split_on_char ',' (after "concerns:" c.text)))
       n.children;
-    let needs = ref [] and achieves = ref [] in
+    let needs = ref [] and achieves = ref [] and late = ref [] in
     List.iter
       (fun (c : Source.node) ->
         if starts "concerns:" c.text then ()
@@ -1761,10 +1778,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             @ facts c.line ~undeclared:not_concerned !things_now
                 (after "needs:" c.text)
         else if starts "achieves:" c.text then
-          achieves :=
-            !achieves
-            @ facts c.line ~undeclared:not_concerned !things_now
-                (after "achieves:" c.text)
+          (* What a step gives may be spoken of: read once the steps are. *)
+          late := !late @ [ (c.line, after "achieves:" c.text) ]
         else if starts "started by:" c.text then
           starter := Some (c.line, after "started by:" c.text)
         else if starts "goal:" c.text then
@@ -1776,6 +1791,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         else if starts "about:" c.text then note := after "about:" c.text
         else match item c with Some s -> body := !body @ [ s ] | None -> ())
       n.children;
+    List.iter
+      (fun (line, text) ->
+        achieves :=
+          !achieves @ facts line ~undeclared:not_concerned !things_now text)
+      !late;
     Hashtbl.replace said_of n.line
       ( List.filter
           (fun (x : Domain.thing) -> not (List.mem x.name !given_now))

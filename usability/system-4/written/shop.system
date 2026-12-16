@@ -1,0 +1,172 @@
+system Repair shop
+domain: bicycle repair
+data: Shop records
+about: A customer brings a bicycle in, the workshop repairs it, and the customer collects it.
+
+users:
+  customer: someone who owns a bicycle and wants it repaired
+  mechanic: does the work of a repair job and fits the parts
+  counter staff: the person at the counter, who books bicycles in and hands them back
+
+components:
+  customer book: keeps the customers and their bicycles
+    keeps: customer book
+    holds: customers, bicycles
+    can:
+      look up {customer}
+        gives: a customer, if any
+        ends: found, not known
+        not known when: count(customers where phone is {customer}) = 0
+        does:
+          give {customer}
+        reads: customers
+      register {customer}
+        gives: a customer
+        adds: a customer
+      enter {bicycle} as belonging to {customer}
+        gives: a bicycle
+        ends: registered, already registered
+        already registered when: count(bicycles where frame number is {bicycle}) > 0
+        adds: a bicycle
+  job sheet: keeps the repair jobs and the work done in each
+    keeps: job sheet
+    holds: repair jobs
+    can:
+      book a job for {bicycle}
+        gives: a repair job
+        ends: booked, already in the workshop
+        already in the workshop when: count(repair jobs where bicycle is {bicycle} and status is not collected and status is not done) > 0
+        does:
+          add repair job: job number = count(repair jobs) + 1, bicycle = {bicycle}, booked in = today, status = waiting
+        adds: a repair job
+      start {repair job}
+        ends: started, already started
+        already started when: {repair job}.status != waiting
+        does:
+          change repair job {repair job}: status = in progress
+        changes: a repair job
+      record work on {repair job} using {part}
+        about: Adds a piece of work with a private copy of the part as fitted.
+        changes: a repair job
+      finish {repair job}
+        ends: finished, nothing done
+        nothing done when: {repair job}.status != in progress
+        does:
+          change repair job {repair job}: status = done, finished = today
+        makes true: {repair job} is finished
+        changes: a repair job
+      mark {repair job} collected
+        ends: collected, not finished
+        not finished when: {repair job}.status != done
+        does:
+          change repair job {repair job}: status = collected
+        makes true: {repair job} is collected
+        changes: a repair job
+      which jobs are waiting
+        gives: a list of repair jobs
+        reads: repair jobs
+      cancel {repair job}
+        does:
+          remove repair job {repair job}
+        removes: a repair job
+  stockroom: keeps the parts the shop stocks
+    keeps: stockroom
+    holds: parts
+    can:
+      take {part}
+        about: One of the part leaves the shelf.
+        gives: a part
+        ends: taken, out of stock
+        changes: a part
+      what does {part} cost
+        gives: a number
+        reads: parts
+
+external systems:
+  text service: sends text messages to phones
+    can:
+      text {customer} that {repair job} is finished
+        ends: sent, not delivered
+
+activity Get a bicycle repaired
+  started by: customer
+  goal: the customer has their bicycle back, repaired
+  concerns: the customer, a bicycle, a part
+  needs: the bicycle belongs to the customer
+  customer tells counter staff: my bicycle needs repairing
+  counter staff asks customer book: look up the customer
+    ends: found, not known
+    when not known:
+      counter staff sets in customer book: register the customer
+      continues
+  counter staff sets in customer book: enter the bicycle as belonging to the customer
+    ends: registered, already registered
+    when already registered:
+      continues
+  counter staff sets in job sheet: book a job for the bicycle
+    gives: the repair job
+    ends: booked, already in the workshop
+    when already in the workshop:
+      counter staff tells customer: that bicycle is already here
+      stops
+  counter staff tells customer: your job number
+  mechanic asks job sheet: which jobs are waiting
+  mechanic updates job sheet: start the repair job
+    ends: started, already started
+    when already started:
+      stops
+  mechanic asks stockroom: take the part
+    ends: taken, out of stock
+    when out of stock:
+      mechanic tells counter staff: the part is out of stock
+      counter staff tells customer: the repair must wait for a part
+      stops
+  mechanic updates job sheet: record work on the repair job using the part
+  mechanic updates job sheet: finish the repair job
+    ends: finished, nothing done
+    when nothing done:
+      stops
+  mechanic tells counter staff: the job is finished
+  counter staff asks text service: text the customer that the repair job is finished
+    ends: sent, not delivered
+    when not delivered:
+      counter staff tells customer: your bicycle is ready (by telephone)
+      continues
+  customer tells counter staff: I have come for my bicycle
+  counter staff asks stockroom: what does the part cost
+  counter staff tells customer: what there is to pay
+  customer tells counter staff: the payment
+  counter staff updates job sheet: mark the repair job collected
+    ends: collected, not finished
+    when not finished:
+      counter staff tells customer: it is not ready yet
+      stops
+  counter staff tells customer: here is your bicycle
+
+scenario Mei has her cargo bicycle repaired
+  of: Get a bicycle repaired
+  from: a week in March
+  today: 2026-03-09
+  the customer: 555 0103
+  the bicycle: BF31007
+  the part: P-002
+  expect:
+    ends: done
+    repair jobs where bicycle is BF31007: 6
+    repair jobs where status is collected: J-3, 6
+    repair jobs where finished is 2026-03-09: 6
+    how many repair jobs: 6
+    how many customers: 4
+    how many bicycles: 6
+
+scenario Ana brings in a bicycle that is already here
+  of: Get a bicycle repaired
+  from: a week in March
+  today: 2026-03-09
+  the customer: 555 0101
+  the bicycle: GX99817
+  the part: P-002
+  expect:
+    ends: stopped, already in the workshop
+    how many repair jobs: 5
+    not yet finished: J-2, J-4

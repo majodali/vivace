@@ -371,7 +371,7 @@ morning has come`. Beneath it, all optional:
 | `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
 | `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see "What an operation does, and scenarios" |
-| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}` |
+| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`, said of what the step names with `gives: the loan` |
 | `adds: a RECORD` | It adds records of this type |
 | `changes: a RECORD` | It changes them |
 | `removes: a RECORD` | It removes them |
@@ -435,6 +435,8 @@ not listed in `concerns:`, which holds what exists at the start.
 
 The operation must say what it gives (`gives: a loan`), and only a
 single record can be named so far, not a list or a plain value.
+`achieves:` may speak of it; `needs:` and the step's own `carries:`
+may not, since it does not exist yet there.
 
 ## What an operation does, and scenarios
 
@@ -476,6 +478,12 @@ are those of questions in [data.md](data.md).
 | `count(RECORDS where CONDITION)` | How many records there are |
 | `2026-12-20`, `worn`, `"two words"`, `12` | A value written out |
 | `missing` | No value: in `change`, it takes away a field that is `if any` |
+
+The lines beneath an operation may come in any order. In `add`, a
+field that is `if any`, a list, a set or a map may be left out; any
+other must be set. A value of several words is written as it is
+(`status = in progress`). A value the tool cannot work out, or one of
+the wrong shape for its field, refuses the change.
 
 The signs of a condition are `=`, `!=`, `<`, `<=`, `>`, `>=`. A key
 of several fields is written with `/`: `remove hold {title} /

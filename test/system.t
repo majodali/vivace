@@ -1277,7 +1277,7 @@ about the kinds its records are of (D44).
   Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
   
   Problems (2)
-    - `makes true:` speaks of {title}, and `lend {copy} to {member}` has no such slot left. A fact here is written with the operation's own slots. [line 11]
+    - `makes true:` speaks of {title}, which is neither a slot of `lend {copy} to {member}` nor the record it gives. A fact here is written with the operation's slots, and `{RECORD}` for what it `gives:`. [line 11]
     - The library domain has no fact like "a copy is very nice". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}. Run `vivace domain library` to see every fact it has. [line 11]
   
   Still open (4)
@@ -1315,10 +1315,10 @@ may name what it is given.
     3. borrower asks loans register: renew the loan of the copy  -> refused  (no body: nothing is run)
     4. borrower tells desk staff: I am returning this copy  (words: nothing is run)
     5. desk staff updates loans register: take the copy back from the borrower
-         changed the loan B-104 / 2026-12-01
+         changed the loan B-104 / 2026-12-01: returned on = 2026-12-10
     6. desk staff asks catalogue: is the title held  -> it is held
     7. desk staff updates catalogue: set the copy aside for the member
-         changed the hold Middlemarch / M-9
+         changed the hold Middlemarch / M-9: set aside = B-104
     9. catalogue calls email service: tell the member a copy is waiting  (words: nothing is run)
     10. email service tells member: a copy of your title is waiting at the desk  (words: nothing is run)
     hold clock repeats until the copy is collected or seven days have passed (run once)
@@ -1335,7 +1335,7 @@ may name what it is given.
   
   Ended: done
   
-  Expected
+  Afterwards
     ends: done
     still out: B-104 / 2026-12-10
     loans where member is M-9: B-104 / 2026-12-10
@@ -1350,7 +1350,7 @@ may name what it is given.
   
   Ended: stopped, already held
   
-  Expected
+  Afterwards
     ends: stopped, already held
     how many holds: 1
   $ cat > lend.system <<END
@@ -1429,11 +1429,11 @@ may name what it is given.
     1. member asks register: lend the copy to the member  -> lent
          added the loan B-220 / 2026-12-10
     2. member asks register: extend the loan by a week
-         changed the loan B-220 / 2026-12-10
+         changed the loan B-220 / 2026-12-10: due = 2027-01-07
   
   Ended: done
   
-  Expected
+  Afterwards
     ends: done
     loans where member is M-9: B-220 / 2026-12-10
     loans where due is 2027-01-07: B-220 / 2026-12-10
@@ -1531,7 +1531,7 @@ What cannot be so, in a body, a step's answer or a scenario.
   $ vivace check bad.system
   Desk (a system): 1 user, 1 component, 0 external systems, 2 activities
   
-  Problems (16)
+  Problems (15)
     - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 31]
     - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
     - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
@@ -1540,12 +1540,11 @@ What cannot be so, in a body, a step's answer or a scenario.
     - A loan has no field "colour". [line 19]
     - `lend {copy} to {member}` adds holds, and "register" does not keep the repository they are in ("catalogue"). [line 20]
     - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `change RECORD KEY: FIELD = VALUE`, `change every RECORDS where CONDITION: FIELD = VALUE`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 21]
-    - Step 1: `scrap {copy}` was refused. "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 45]
+    - In the scenario "Refused", step 1: `scrap {copy}` was refused. "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 45]
     - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
     - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member). [line 54]
     - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `WHO chooses: WAY`, and `expect:`. [line 55]
     - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
-    - In the scenario "Refused", the activity was expected to end "done", and it ended: not run to its end. [line 69]
     - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
     - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
   
@@ -1558,7 +1557,65 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 32]
     - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 45]
   
-  Not sound: 16 problems to fix.
+  Not sound: 15 problems to fix.
   Scenarios: 4 run, 0 as expected.
   [1]
+
+What the fourth system trial wrote is kept. After it: a goal and an
+operation's `makes true:` may speak of the record a step is given; a
+value that cannot be worked out, or is of the wrong shape for its
+field, is refused and not stored as text.
+
+  $ mkdir four && cp ../usability/system-4/written/* four/
+  $ vivace check four/shop.system | tail -2
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  Scenarios: 2 run, 2 as expected.
+  $ sed 's/^        adds: a repair job$/        makes true: {repair job} is for {bicycle}/; s/^  needs: the bicycle belongs to the customer$/  achieves: the repair job is for the bicycle, the repair job is collected/' four/shop.system > four/goal.system
+  $ vivace check four/goal.system | tail -2
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  Scenarios: 2 run, 2 as expected.
+  $ vivace show four/goal.system "Get a bicycle repaired" | sed -n '/5\./,/gives/p'
+    5. counter staff sets in job sheet: book a job for the bicycle  [operation]
+       carries: the repair job is for the bicycle
+       gives: the repair job
+    15. mechanic tells counter staff: the job is finished
+    16. counter staff asks text service: text the customer that the repair job is finished  [operation]
+       ends: sent, not delivered
+       when not delivered:
+         17. counter staff tells customer: your bicycle is ready (by telephone)
+         continues
+    18. customer tells counter staff: I have come for my bicycle
+    19. counter staff asks stockroom: what does the part cost  [operation]
+    20. counter staff tells customer: what there is to pay
+    21. customer tells counter staff: the payment
+    22. counter staff updates job sheet: mark the repair job collected  [operation]
+       carries: the repair job is collected
+       ends: collected, not finished
+       when not finished:
+         23. counter staff tells customer: it is not ready yet
+         stops
+    24. counter staff tells customer: here is your bicycle
+  
+  Where it can finish
+    - at its last step
+    - stopped when step 5 ends "already in the workshop"
+    - stopped when step 9 ends "already started"
+    - stopped when step 10 ends "out of stock"
+    - stopped when step 14 ends "nothing done"
+    - stopped when step 22 ends "not finished"
+  $ sed 's/job number = count(repair jobs) + 1/job number = "J-" + count(repair jobs) + 1/' four/shop.system > four/key.system
+  $ vivace check four/key.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - In the scenario "Mei has her cargo bicycle repaired", step 5: `book a job for {bicycle}` was refused. ""J-" + count(repair jobs)" cannot be worked out: `+` and `-` move a date by days (`today + 21 days`) or join two numbers. [line 106]
+  
+  $ sed 's/status = in progress$/status = in progress, work done = fitted/' four/shop.system > four/list.system
+  $ vivace check four/list.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - In the scenario "Mei has her cargo bicycle repaired", step 9: `start {repair job}` was refused. "work done" of a repair job is a list; each a piece of work, held inside, and it was given a single value. [line 114]
+  
+  $ vivace show four/list.system "Mei has her cargo bicycle repaired" | tail -4
+  Ended: not run to its end
+  
+  Problems
+    - In the scenario "Mei has her cargo bicycle repaired", step 9: `start {repair job}` was refused. "work done" of a repair job is a list; each a piece of work, held inside, and it was given a single value. [line 114]
 
