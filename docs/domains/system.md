@@ -581,6 +581,9 @@ goal, with example activities and data as scenarios.
 
 ### 10.7 Order
 
+Item 2 is begun (D43): a participant says what it can do and steps
+to it are checked.
+
 1. The data model domain: types, collections, repositories.
 2. Capabilities on components; steps checked against them.
 3. The activity notation revised towards programming forms.

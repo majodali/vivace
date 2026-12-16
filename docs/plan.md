@@ -91,9 +91,12 @@ D39, D40: two-way relationships and declared removal are built; no
 synonyms or shorthand for now. D41: lifecycle rules are not a type's to state.
 
 D42: `belongs to` is built, the removal phrases are withdrawn and
-`immutable` goes after the type. Nothing waits on the maintainer.
-Next is increment 3: a system's component keeps repositories and declares
-typed operations, and steps are checked against them.
+`immutable` goes after the type.
+
+D43: data model increment 3 is built and tried: a system names a data
+model, components keep repositories and say what they can do, and
+steps are checked against that. Next is increment 4, scenarios: an
+operation given a body, and an activity run against an example set.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
@@ -126,3 +129,5 @@ notation (rules, "every");
 | 2026-12-15 | Data model increment 2 (D38): `repositories:`; questions with conditions, named and asked with `vivace ask`; example sets that begin as another and are changed; `expect:` and `refused:`, both checked; `immutable`, identity and pointers enforced on changes; the second trial (accepted at the first check; eight faults, all addressed) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | D39 built: the other way along a pointer, declared on the record pointed to (`every bicycle whose owner is this customer`), usable in questions | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | D40 built: what a removal does to a record that points, said on the field (`removed with the RECORD`, `cleared when the RECORD is removed`); refusal otherwise | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | D42 built: `belongs to` (removed with its owner); the removal phrases of D40 withdrawn; `immutable` after the type | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | Data model increment 3 (D43): `data:` on a system; `keeps:` and `can:` beneath a component; operations as sentences with record slots, with `gives:`, `ends:`, `adds:`, `changes:`, `removes:`, `reads:`; steps checked against them; examples gathered in `examples/systems/` | the branch `claude/dreamy-cerf-apf9g4` |

@@ -17,7 +17,7 @@ vivace ask library.data "a quiet week" "loans where returned on is missing"
 2 when the document could not be read. What is listed under "Still
 open" does not change the exit code. `ask` exits with 2 when the
 question or the example set cannot be read. Working examples are in
-`examples/data/`.
+`examples/systems/`.
 
 ## The top of the document
 

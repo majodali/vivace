@@ -382,7 +382,87 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                      c.model.name where (List.hd c.problems))
             | Ok (c, _) -> Ok (Model.domain c.model)
           in
-          match (q, System.read ~domain text) with
+          (* The data model a system names is a file beside it that calls
+             itself that. *)
+          let data name : (System.store, string) result =
+            let want = String.lowercase_ascii (String.trim name) in
+            let files =
+              try
+                List.sort compare
+                  (List.filter
+                     (fun f -> Filename.check_suffix f ".data")
+                     (Array.to_list (Sys.readdir dir)))
+              with Sys_error _ -> []
+            in
+            let named f =
+              match read_file (Filename.concat dir f) with
+              | Ok text when is_data text -> (
+                  match line_after "data " text with
+                  | Some n when String.lowercase_ascii n = want -> Some (f, text)
+                  | _ -> None)
+              | _ -> None
+            in
+            match List.find_map named files with
+            | None ->
+                Error
+                  (Printf.sprintf
+                     "There is no data model named \"%s\" beside this system. \
+                      A data model is a file ending in .data that begins `data \
+                      %s`.%s"
+                     name name
+                     (match
+                        List.filter_map
+                          (fun f ->
+                            match read_file (Filename.concat dir f) with
+                            | Ok text -> line_after "data " text
+                            | Error _ -> None)
+                          files
+                      with
+                     | [] -> ""
+                     | l -> " Found here: " ^ String.concat ", " l ^ "."))
+            | Some (f, text) -> (
+                let kinds =
+                  Option.map
+                    (fun name ->
+                      match model ~read:read_file ~dir name with
+                      | Error m -> Error (String.trim m)
+                      | Ok (c, _) ->
+                          let (module D : Domain.S) = Model.domain c.model in
+                          Ok D.kinds)
+                    (line_after "domain:" text)
+                in
+                let where = Filename.concat dir f in
+                match Data.read ?kinds text with
+                | Error _ ->
+                    Error
+                      (Printf.sprintf
+                         "The data model %s could not be read. Run `vivace \
+                          check %s`."
+                         name where)
+                | Ok c when c.problems <> [] ->
+                    Error
+                      (Printf.sprintf
+                         "The data model %s has problems, so a system that \
+                          keeps it cannot be read. Run `vivace check %s`."
+                         c.data.name where)
+                | Ok c ->
+                    Ok
+                      System.
+                        {
+                          dname = c.data.name;
+                          records =
+                            List.map
+                              (fun (r : Data.record) ->
+                                (r.rname, r.plural, r.record_of))
+                              c.data.records;
+                          repos =
+                            List.map
+                              (fun (p : Data.repo) -> (p.pname, p.keeps))
+                              c.data.repos;
+                          typed = Data.type_words c.data;
+                        })
+          in
+          match (q, System.read ~domain ~data text) with
           | (Check | Show _), Error errors -> unreadable "system" errors
           | Check, Ok c -> ((if c.problems = [] then 0 else 1), System.report c)
           | Show None, Ok c -> (0, System.show c.system)

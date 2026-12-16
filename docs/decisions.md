@@ -886,3 +886,47 @@ of parts`), since after the type it speaks of the whole list. `show`
 says "removed when that record is" on the field that belongs; the
 owner's own description does not yet list what goes with it (F40).
 No usability trial was run for this change.
+
+## D43. Data model increment 3: what a component keeps and can do
+
+2026-12-16. "Go ahead with increment 3". No notation was ruled
+beforehand; as with D38, what follows was chosen in building and is
+open to correction.
+
+**Built.**
+
+- `data: NAME` at the top of a system names a data model, found as a
+  file ending in `.data` beside the system that calls itself that.
+- `keeps: REPOSITORY, ...` beneath a component. One component keeps a
+  repository; a repository nothing keeps is listed as still open.
+- `can:` beneath any participant: operations, each a sentence with
+  slots that are records (`lend {copy} to {member}`), and beneath it
+  `about:`, `gives: TYPE`, `ends:`, `adds:`, `changes:`, `removes:`,
+  `reads:`. What an operation touches must be in a repository its
+  component keeps.
+- A step addressed to a participant that has `can:` must be one of
+  its sentences. Checked: the sentence, the kind of thing in each
+  slot, the endings named, and the verb against what the operation
+  does. `show` marks the step `[operation]` and lists a component's
+  operations with the steps that use each.
+- The examples are gathered: each system's domain, data model and
+  system are now together in `examples/systems/`.
+
+**Chosen in building, open to correction.**
+
+1. An operation is written as the sentence a step will use, not as a
+   name with a list of parameters. It follows the fact notation
+   (D10) and D33 ("friendly rather than terse code").
+2. The words `can:`, `keeps:`, `gives:`, `adds:`, `changes:`,
+   `removes:`, `reads:`.
+3. A participant with `can:` is closed: every step to it must be one
+   of its operations. One without is not checked.
+4. A slot takes a record; a thing of the activity fits it by the
+   kind the record is a `record of:`. So typed slots need a domain.
+5. `holds:` (facts, D28) and `keeps:` (repositories) now stand side
+   by side beneath a component. `holds:` waits on D31.
+
+**Not built.** Slots for plain values; what an operation needs
+beforehand and makes true; the answer of a step used later; the
+steps inside a component; a check that the data model and the system
+name the same domain.

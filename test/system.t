@@ -130,7 +130,7 @@ What cannot be read is said, with what was expected.
   The system could not be read (4 errors).
   
     line 3: Participants are listed under `users:`, `components:` or `external systems:`.
-    line 4: I can't read "colour: blue" here. The top lines of a system are `system NAME`, `about:`, `users:`, `components:`, `external systems:` and `activity NAME`.
+    line 4: I can't read "colour: blue" here. The top lines of a system are `system NAME`, `about:`, `domain:`, `data:`, `users:`, `components:`, `external systems:` and `activity NAME`.
     line 6: A step is not written with "sends". Here, probably `tells`: `WHO tells WHOM: WHAT`. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`.
     line 7: I can't read "member looks at the shelf" as a step. A step is `WHO asks WHOM: WHAT`, `WHO tells WHOM: WHAT`, `WHO calls WHOM: WHAT`, `WHO gets from WHOM: WHAT`, `WHO sets in WHOM: WHAT` or `WHO updates WHOM: WHAT`. Steps may sit under `WHO chooses:` (in named branches), `WHO repeats until WORDS:` or `in any order:`; the other lines of an activity are `started by:`, `goal:` and `about:`.
   [2]
@@ -757,13 +757,15 @@ user is told things and holds nothing (D29).
   $ vivace check ../examples/systems/library.system
   Library (a system): 3 users, 3 components, 1 external system, 1 activity
   
-  Still open (1)
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 46. [line 17]
+  Still open (3)
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 84. [line 18]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 69]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 113]
   
-  Sound so far: 1 thing is still open.
+  Sound so far: 3 things are still open.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
@@ -774,41 +776,55 @@ user is told things and holds nothing (D29).
   
   Steps, in order
     repeated until the title is found, as member decides:
-      1. member asks catalogue: is a copy of this title in
-    2. member tells catalogue: the member has a hold on the title  [fact]
-    3. borrower asks catalogue: renew my loan of this copy
+      1. member asks catalogue: is a copy of the title in  [operation]
+    2. member tells catalogue: place a hold for the member on the title  [operation]
+       carries: the member has a hold on the title
+       ends: placed, already held
+       when already held:
+         stops
+    3. borrower asks loans register: renew the loan of the copy  [operation]
        ends: refused, renewed
        when renewed:
          goes to: the renewal rule
     4. borrower tells desk staff: I am returning this copy
-    5. desk staff updates loans register: the copy is not lent to the borrower  [fact]
-    6. desk staff asks catalogue: is this title held
+    5. desk staff updates loans register: take the copy back from the borrower  [operation]
+       carries: the copy is not lent to the borrower
+    6. desk staff asks catalogue: is the title held  [operation]
        when it is held:
-         7. desk staff updates catalogue: the copy is set aside for the member  [fact]
+         7. desk staff updates catalogue: set the copy aside for the member  [operation]
+            carries: the copy is set aside for the member
          continues
        when it is not:
-         8. desk staff updates catalogue: the copy is on the shelf  [fact]
+         8. desk staff updates catalogue: put the copy back on the shelf  [operation]
+            carries: the copy is on the shelf
          stops
     9. catalogue calls email service: tell the member a copy is waiting
     10. email service tells member: a copy of your title is waiting at the desk
     repeated until the copy is collected or seven days have passed, as hold clock decides:
-      11. hold clock tells catalogue: another morning
+      11. hold clock tells catalogue: another morning has come  [operation]
       12. catalogue calls email service: remind the member
       13. email service tells member: your copy is still waiting
-      14. email service tells catalogue: the member has been reminded that the copy is waiting  [fact]
+      14. email service tells catalogue: note that the member has been reminded that the copy is waiting  [operation]
+         carries: the member has been reminded that the copy is waiting
     member chooses one of:
       to collect it:
         15. member tells desk staff: I have come for my held copy
         in any order, or together:
-          16. desk staff sets in loans register: the copy is lent to the member  [fact]
-          17. desk staff updates catalogue: the member has no hold on the title  [fact]
+          16. desk staff sets in loans register: lend the copy to the member  [operation]
+             carries: the copy is lent to the member
+          17. desk staff updates catalogue: close the hold of the member on the title  [operation]
+             carries: the member has no hold on the title
       to let it lapse:
-        18. desk staff asks catalogue: which held copies have waited seven days
-        19. desk staff updates catalogue: the copy is on the shelf, the member has no hold on the title  [fact]
+        18. desk staff asks catalogue: which held copies have waited seven days  [operation]
+        19. desk staff updates catalogue: put the copy back on the shelf  [operation]
+           carries: the copy is on the shelf
+        20. desk staff updates catalogue: close the hold of the member on the title  [operation]
+           carries: the member has no hold on the title
         stops
   
   Where it can finish
     - at its last step
+    - stopped when step 2 ends "already held"
     - in "the renewal rule", when step 3 ends "renewed"
     - stopped when step 6 ends "it is not"
     - stopped when member chooses "to let it lapse"
@@ -1018,3 +1034,169 @@ The other commands say what a system can be asked.
   $ vivace show ../examples/trip/tokyo.plan
   `show` is asked of a system. Of a plan, ask `status`, `next`, `order`, `waits`, `holds` or `story`.
   [2]
+
+A system may name a data model. A component then keeps its
+repositories and says what it can be asked to do, each a sentence
+whose slots are records; a step addressed to it is one of those
+sentences (data model increment 3).
+
+  $ vivace check ../examples/systems/library.system
+  Library (a system): 3 users, 3 components, 1 external system, 1 activity
+  
+  Still open (3)
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 84. [line 18]
+  
+  Suggestions (1)
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 113]
+  
+  Sound so far: 3 things are still open.
+  $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
+  Components
+    catalogue: shows which copies are in, and keeps the holds
+        keeps: catalogue
+        can: is a copy of {title} in; place a hold for {member} on {title}; is {title} held; set {copy} aside for {member}; put {copy} back on the shelf; close the hold of {member} on {title}; which held copies have waited seven days; another morning has come; note that {member} has been reminded that {copy} is waiting
+    loans register: records which copy is lent to which member
+        keeps: loans register
+        can: lend {copy} to {member}; take {copy} back from {member}; renew the loan of {copy}
+    hold clock: fires each morning for every copy set aside; set up where the catalogue runs
+  
+  External systems
+  $ vivace show ../examples/systems/library.system "loans register" | sed -n '/^Keeps/,/^Holds/p'
+  Keeps
+    - loans register
+  
+  Can
+    - lend {copy} to {member}
+        gives: a loan
+        adds: a loan
+        used: by desk staff in Get a title that is out, step 16
+    - take {copy} back from {member}
+        changes: a loan
+        used: by desk staff in Get a title that is out, step 5
+    - renew the loan of {copy}
+        ends: refused, renewed
+        changes: a loan
+        used: by borrower in Get a title that is out, step 3
+  
+  Holds
+  $ vivace show ../examples/systems/library.system "Get a title that is out" | sed -n '/^Steps/,/5\./p'
+  Steps, in order
+    repeated until the title is found, as member decides:
+      1. member asks catalogue: is a copy of the title in  [operation]
+    2. member tells catalogue: place a hold for the member on the title  [operation]
+       carries: the member has a hold on the title
+       ends: placed, already held
+       when already held:
+         stops
+    3. borrower asks loans register: renew the loan of the copy  [operation]
+       ends: refused, renewed
+       when renewed:
+         goes to: the renewal rule
+    4. borrower tells desk staff: I am returning this copy
+    5. desk staff updates loans register: take the copy back from the borrower  [operation]
+
+What cannot be so is a problem.
+
+  $ cp ../examples/systems/library.domain ../examples/systems/library.data .
+  $ cat > faults.system <<END
+  > system Desk
+  > domain: library
+  > data: Library records
+  > 
+  > users:
+  >   member: borrows
+  >     keeps: membership
+  > 
+  > components:
+  >   catalogue: knows the copies
+  >     keeps: catalogue, shelf list
+  >     can:
+  >       is {title} in
+  >         gives: a list of tittles
+  >         reads: copies
+  >       find {book}
+  >       lend {copy} to {member}
+  >         ends: lent, already out
+  >         adds: a loan
+  >       note the address of {member}
+  >         changes: an address
+  >       forget {copy}
+  >         removes: a copy, a volume
+  >       is {title} in
+  >   register: knows the loans
+  >     keeps: loans register, catalogue
+  >     can:
+  >       who has {copy}
+  >         gives: a member, if any
+  >         ends: someone, no one
+  >         reads: loans
+  >       never asked
+  > 
+  > activity Borrow
+  >   started by: member
+  >   goal: the member has the copy
+  >   concerns: a title, a copy, the member
+  >   member asks catalogue: is the title in
+  >   member asks catalogue: have you this one
+  >   member asks catalogue: is the copy in
+  >   member asks catalogue: is this book in
+  >   member tells catalogue: lend the copy to the member
+  >     ends: lent, lost
+  >   member tells catalogue: lend the copy to the member
+  >   member gets from catalogue: forget the copy
+  >   member updates register: who has the copy
+  >     when someone:
+  >       continues
+  >     when no one:
+  >       stops
+  > END
+  $ vivace check faults.system
+  Desk (a system): 1 user, 2 components, 0 external systems, 1 activity
+  
+  Problems (15)
+    - Only a component keeps the system's records: "member" is a user. What a user knows or an external system stores is not in the system's data model. [line 7]
+    - "shelf list" is not a repository of Library records. Its repositories: catalogue, membership, loans register, post book. [line 11]
+    - "tittles" is not a type. What an operation gives is text, number, date, yes or no, a record of Library records (title, copy, member, address, loan, notice, notice line, hold), or a list or a set of one of these; `, if any` may follow. Did you mean "title"? [line 14]
+    - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 16]
+    - Loans are kept in the repository "loans register", which this participant does not keep. Add it to its `keeps:`, or leave the loan to whoever keeps it. [line 19]
+    - No repository of Library records keeps addresses, so nothing can change one. A record with nothing to identify it is kept inside the record that holds it: name that record. [line 21]
+    - "a volume" is not a record of Library records. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 23]
+    - "is {title} in" is said twice of "catalogue". [line 24]
+    - The repository "catalogue" is already kept by "catalogue". One component keeps a repository; the others ask it. [line 26]
+    - "have you this one" is not something "catalogue" can do. It can: `is {title} in`; `find {book}`; `lend {copy} to {member}`; `note the address of {member}`; `forget {copy}`; `is {title} in`. Write the step in one of those sentences, or add this one under its `can:`. [line 39]
+    - `is {title} in` takes a title where this step gives it "the copy", which is a copy. [line 40]
+    - "this book" is not something this activity concerns (it concerns the title, the copy, the member). Name each thing in `concerns:`, as `a title`, and then write `the title`. [line 41]
+    - `lend {copy} to {member}` does not end "lost". It ends: lent, already out. Did you mean "lent"? [line 42]
+    - `gets from` only reads, and `forget {copy}` removes a copy. Write `asks` or `tells`, or `updates`. [line 45]
+    - `updates` changes what is kept, and `who has {copy}` only reads. Write `asks` or `gets from`. [line 46]
+  
+  Still open (7)
+    - The system has no `about:`: a line on what it is for. [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No step asks "catalogue" to `find {book}` yet. [line 16]
+    - No step asks "catalogue" to `note the address of {member}` yet. [line 20]
+    - No step asks "register" to `never asked` yet. [line 32]
+    - "member" tells "catalogue" can end "lost", and nothing says what happens then (`when lost:`). [line 42]
+  
+  Suggestions (1)
+    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 44]
+  
+  Not sound: 15 problems to fix.
+  [1]
+  $ sed 's/^data: Library records/data: Shop records/' faults.system > nodata.system
+  $ vivace check nodata.system
+  The system could not be read (1 error).
+  
+    line 3: There is no data model named "Shop records" beside this system. A data model is a file ending in .data that begins `data Shop records`. Found here: Library records.
+  [2]
+  $ grep -v "^data:" faults.system > none.system
+  $ vivace check none.system 2>&1 | head -6
+  The system could not be read (17 errors).
+  
+    line 6: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
+    line 10: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
+    line 12: A slot (`{RECORD}`) speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
+    line 13: `gives:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.

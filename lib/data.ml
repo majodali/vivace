@@ -166,6 +166,44 @@ let find_record records n =
 let keyed records n =
   match find_record records n with Some r -> r.key <> [] | None -> false
 
+(** A type's words as an operation of a system gives them back, read against the
+    records of the model. *)
+let rec type_words (d : t) (s : string) : (string, string) result =
+  let s = String.trim s in
+  let opt, s =
+    if ends_with ", if any" s then
+      (", if any", String.trim (String.sub s 0 (String.length s - 8)))
+    else ("", s)
+  in
+  let s = strip_article s in
+  let many word rest =
+    match type_words d rest with
+    | Ok t ->
+        let t =
+          match find_record d.records (strip_article t) with
+          | Some r -> r.plural
+          | None -> strip_article t
+        in
+        Ok (Printf.sprintf "a %s of %s%s" word t opt)
+    | Error m -> Error m
+  in
+  if List.mem (lower s) [ "text"; "number"; "date"; "yes or no" ] then
+    Ok (lower s ^ opt)
+  else if starts "list of " s then many "list" (after "list of" s)
+  else if starts "set of " s then many "set" (after "set of" s)
+  else
+    match find_record d.records s with
+    | Some r -> Ok (article r.rname ^ opt)
+    | None ->
+        Error
+          (Printf.sprintf
+             "%s is not a type. What an operation gives is text, number, date, \
+              yes or no, a record of %s (%s), or a list or a set of one of \
+              these; `, if any` may follow.%s"
+             (quoted s) d.name
+             (String.concat ", " (List.map (fun r -> r.rname) d.records))
+             (closest s (List.map (fun r -> r.rname) d.records)))
+
 let plain s = if starts "a " s then after "a " s ^ "s" else s
 
 (** A type without what is said of changing it. *)

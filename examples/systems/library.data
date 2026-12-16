@@ -68,9 +68,9 @@ a hold has:
   identified by: title, member
 
 repositories:
-  catalogue: keeps titles, copies
+  catalogue: keeps titles, copies, holds
   membership: keeps members
-  loans register: keeps loans, holds
+  loans register: keeps loans
   post book: keeps notices
 
 questions:

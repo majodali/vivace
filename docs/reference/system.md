@@ -317,6 +317,105 @@ its ordinary ending.
 Not yet in the notation: what is inside a component; needs and
 achievements of single steps; what a component must always keep true.
 
+## What a component keeps and can do
+
+A system may name a data model, written as [data.md](data.md)
+describes: a file ending in `.data` beside the system. A component
+can then say which of its repositories it keeps, and what it can be
+asked to do.
+
+```
+system Library
+domain: library
+data: Library records
+
+components:
+  loans register: records which copy is lent to which member
+    keeps: loans register
+    can:
+      lend {copy} to {member}
+        about: Only a copy that is in can be lent.
+        gives: a loan
+        ends: lent, already out
+        adds: a loan
+      who has {copy}
+        gives: a member, if any
+        reads: loans
+
+activity Borrow a copy
+  started by: member
+  concerns: a copy, the member
+  member tells desk staff: I would like this copy
+  desk staff asks loans register: lend the copy to the member
+    ends: lent, already out
+    when already out:
+      desk staff tells member: that copy is out
+      stops
+```
+
+| Line | Where | Meaning |
+|---|---|---|
+| `data: NAME` | the top | The data model whose records the system keeps. `NAME` is what the file calls itself in its first line, `data NAME` |
+| `keeps: REPOSITORY, REPOSITORY` | beneath a component | The repositories of the data model this component keeps. One component keeps a repository; the others ask it |
+| `can:` | beneath any participant | What it can be asked to do, one sentence to a line |
+
+**An operation is a sentence.** Write it as the step that asks for it
+will read. Where a record goes, write the record's name in braces:
+`lend {copy} to {member}`. A sentence may have no slot: `another
+morning has come`. Beneath it, all optional:
+
+| Line | Meaning |
+|---|---|
+| `about: ...` | Anything worth saying about it |
+| `gives: TYPE` | What it answers with: `a loan`, `a list of copies`, `yes or no`, `a member, if any` |
+| `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
+| `adds: a RECORD` | It adds records of this type |
+| `changes: a RECORD` | It changes them |
+| `removes: a RECORD` | It removes them |
+| `reads: RECORDS` | It only looks at them |
+
+A record that an operation adds, changes, removes or reads must be
+in a repository the component keeps.
+
+**A step addressed to a participant that says what it can do is one
+of its sentences.** In the step, each slot is a thing the activity
+concerns: `lend the copy to the member`, with `concerns: a copy, the
+member`. `check` then looks at each such step:
+
+- its words are one of the receiver's sentences;
+- each slot holds a thing of the right kind (a record stands for the
+  kind of the domain it is a `record of:`);
+- an ending the step names is one the operation has, and if the
+  operation has more than one ending and the step names none, `check`
+  suggests saying what happens then;
+- `gets from` is not used for an operation that adds, changes or
+  removes, and `sets in` and `updates` are not used for one that
+  only reads.
+
+`vivace show FILE ACTIVITY` marks each such step `[operation]`, and
+`vivace show FILE COMPONENT` lists what the component keeps and can
+do, with the steps that use each operation. An operation no step
+uses, and a repository no component keeps, are listed under "Still
+open".
+
+A participant with no `can:` is not checked: its steps stay free
+words. So operations can be added one component at a time. `can:` may
+also stand beneath a user or an external system, to say what that
+role or service may be asked; only a component `keeps:`.
+
+Where a step should also carry a fact of the domain, add `carries:`
+beneath it:
+
+```
+  desk staff sets in loans register: lend the copy to the member
+    carries: the copy is lent to the member
+```
+
+Not yet in the notation: a slot for a plain value such as a date or
+a number; what an operation needs to be true beforehand; using the
+answer of one step in a later one; the steps inside a component that
+carry an operation out.
+
 ## Unfinished is allowed
 
 A system with a name and nothing else is valid. `vivace check` lists

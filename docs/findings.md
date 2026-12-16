@@ -706,7 +706,7 @@ written wherever the record is pointed to.
 *Found.* Writing an example, a field named `about` was read as the
 record's description, silently.
 *Evidence.* The first draft of the notice line in
-`examples/data/library.data`.
+`examples/systems/library.data`.
 *Consequence for Vivace.* Fields and the notation's own lines share
 one place and one form (`NAME: REST`). The reference now names the
 three reserved words; nothing warns.

@@ -227,7 +227,7 @@ Ruled by D36: M, written `a private copy of X`, with `immutable`.
 
 `lib/data.ml` reads a `NAME.data` document into OCaml types. `vivace
 check` and `vivace show FILE [RECORD or EXAMPLE SET]` work on it.
-Examples: `examples/data/library.data`, `stays.data`. Reference:
+Examples: `examples/systems/library.data`, `stays.data`. Reference:
 [reference/data.md](../reference/data.md). Trial:
 `usability/data-3/results.md` (sound at the third check; eight
 faults, seven fixed, one the trial's own).
@@ -382,3 +382,20 @@ refuses any that come too early.
 5. **More kinds** (aggregation, many-to-many with its own data,
    ordered). *Recommended:* none until an example needs one.
 
+## 11. Increment 3, as built
+
+D43. A system names a data model (`data: NAME`); a component `keeps:`
+repositories and says what it `can:` do, each operation a sentence
+with slots that are records; steps addressed to it are checked
+against those sentences. The notation is in
+[reference/system.md](../reference/system.md#what-a-component-keeps-and-can-do),
+the example in `examples/systems/library.system`.
+
+This begins capabilities (system.md §10.2). What it leaves for
+increment 4 (scenarios): an operation says which records it adds,
+changes, removes or reads, and not which ones or how. To run an
+activity against a repository, an operation needs a body: the
+repository operations of §3 (add, get by key, find where, change,
+remove) applied to its slots. That is also where a business rule
+such as "when a customer leaves, remove their bicycles" is written
+(§10.3).
