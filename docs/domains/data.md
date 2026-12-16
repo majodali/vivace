@@ -313,3 +313,71 @@ their own.
    in words to be chosen with you.
 
 Ruled by D40: 2 and 3 held off; 4 built.
+
+## 10. Relationships, proposed
+
+After D41. Nothing here is built.
+
+### 10.1 The principle
+
+A type says what a record is. What happens across records when one
+is removed or moved is of two sorts:
+
+- It follows from what the record *is*: a record defined in terms of
+  another cannot outlive it. That belongs on the type.
+- It is a choice of the business: "when a customer leaves, remove
+  their bicycles". That belongs with the repositories and the system,
+  as a rule or as steps of an activity.
+
+### 10.2 Three kinds of relationship
+
+| Kind | Written | Meaning |
+|---|---|---|
+| **Held inside** (exists) | `address: an address`, where an address is not identified | Part of its holder, with no name of its own |
+| **Belongs to** (new) | `owner: belongs to a customer` | An identified record defined in terms of another: a weak entity. It is kept and pointed to, and it exists only while what it belongs to exists |
+| **Points to** (exists) | `mechanic: a member of staff` | Two records with lives of their own. The one pointed to cannot be removed while pointed to; anything else is a business rule |
+
+Modifiers on a relationship, as the maintainer set out:
+
+| | Said by | Default |
+|---|---|---|
+| May there be none | `, if any` (exists) | There must be one |
+| May it change to another | `immutable` (exists) | It may change (be transferred) |
+
+### 10.3 Where business rules go
+
+Not on a type. Until the system can state them (increment 3: steps of
+an activity that name a repository's operations), an example set
+states the removals one after another, in order, and integrity
+refuses any that come too early.
+
+### 10.4 Questions
+
+1. **Withdraw the two phrases of D40** (`removed with`, `cleared
+   when`) from fields. *Recommended:* yes. Cost: the example of a
+   customer leaving becomes three lines where it was one, until
+   rules exist.
+2. **The word for composition.** (a) `owner: belongs to a customer`;
+   (b) `owner: a customer, as its part`; (c) the modelling words,
+   `owner: composition of a customer`. *Recommended:* (a). It is what
+   an SME says, and it reads the right way round: the bicycle belongs
+   to the customer. Cost: it says nothing to a data modeller looking
+   for "composition" until the reference tells them.
+3. **What `belongs to` means on removal.** (a) Removing the owner
+   removes what belongs to it, by definition. (b) Removing the owner
+   is refused while anything belongs to it; the belonging only
+   forbids the part from existing alone. *Recommended:* (a): it is
+   the one lifecycle rule that follows from the type, and (b) is no
+   different from pointing.
+4. **The modifiers.** Keep `if any` and `immutable`, or add
+   `required`, `optional`, `transferable`? *Recommended:* keep the
+   two there are, and no new words, since one pair of words then
+   covers every field. But `immutable` reads wrongly before a record:
+   `owner: an immutable customer` seems to say the customer never
+   changes. *Proposed:* for a relationship, write it after: `owner:
+   belongs to a customer, immutable`, and consider the same position
+   for every field (`lent on: date, immutable`), which would match
+   `, if any` and `, unique`.
+5. **More kinds** (aggregation, many-to-many with its own data,
+   ordered). *Recommended:* none until an example needs one.
+

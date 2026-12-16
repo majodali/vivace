@@ -832,3 +832,29 @@ Chosen in building and open to correction: both phrases; that they
 name the record pointed to and leave "this record" unsaid; that in a
 list or set of pointers "cleared" takes that one out.
 
+## D41. Lifecycle rules are not a single type's to state
+
+2026-12-16. On the removal phrases of D40: "The wording could be
+improved. The main thing is that referential integrity and lifecycle
+or business rules are outside the scope of a single type, unless that
+type is strictly defined in terms of another type. E.g. "when removing
+a customer, also remove each of their owned bicycles" is a business
+rule. Transferring a bicycle from the in-house bicycle repository to
+the customer repository would implement the same behavior, but is
+defined relative to the repositories and system as a whole."
+
+"For weak entities we could annotate the `owner` relationship to
+indicate whether the item can have no owner and/or ownership can be
+transferred. For that I would have modifiers like `required` and
+`immutable` or alternatively `optional` and `transferrable`. These
+kinds of declarations fit into the whole domain of object model
+relationship semantics. We could consider having different
+relationship types that indicate composition, association, etc."
+
+**Consequence.** `, removed with the RECORD` and `, cleared when the
+RECORD is removed` (D40) put a business rule on a type. They stand in
+the code until what replaces them is ruled; the proposal is in
+[domains/data.md §10](domains/data.md#10-relationships-proposed).
+
+**Built.** Nothing.
+

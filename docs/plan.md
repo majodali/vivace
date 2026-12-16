@@ -88,9 +88,10 @@ D35, D36: data model iteration 1 is built and tried.
 D38: data model increment 2 is built and tried.
 
 D39, D40: two-way relationships and declared removal are built; no
-synonyms or shorthand for now. Nothing waits on the maintainer for
-the data model beyond corrections to the wording chosen in building
-(D38 to D40). Next is
+synonyms or shorthand for now. D41: lifecycle rules are not a type's to state.
+
+**Waiting on the maintainer:** the five questions on relationships in
+[domains/data.md §10](domains/data.md#10-relationships-proposed). Next is
 increment 3: a system's component keeps repositories and declares
 typed operations, and steps are checked against them.
 
