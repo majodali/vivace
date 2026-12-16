@@ -305,8 +305,8 @@ let plural_record (d : Data.t) p =
     d.records
 
 let no_records (d : Data.t) p =
-  Printf.sprintf "%s names no records of %s. Its records: %s.%s" (quoted p)
-    d.name
+  Printf.sprintf "%s names no records%s. Its records: %s.%s" (quoted p)
+    (if d.name = "" then "" else " of " ^ d.name)
     (String.concat ", "
        (List.map (fun (r : Data.record) -> r.plural) d.records))
     (System.closest p (List.map (fun (r : Data.record) -> r.plural) d.records))

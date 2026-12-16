@@ -330,16 +330,44 @@ let parse_query records text : (query, string) result =
               "A question in the plain form asks for records: `RECORDS where \
                CONDITION`, or `count(RECORDS where CONDITION)`."
       in
+      let wordy =
+        let t = " " ^ String.lowercase_ascii text ^ " " in
+        List.exists
+          (fun w ->
+            let k = String.length w in
+            let rec go i =
+              i + k <= String.length t && (String.sub t i k = w || go (i + 1))
+            in
+            go 0)
+          [
+            " is before ";
+            " is after ";
+            " is on or ";
+            " is more than ";
+            " is less than ";
+            " is at least ";
+            " is at most ";
+            " is given ";
+            " how many ";
+          ]
+      in
+      let fail m =
+        Error
+          (if not looks_plain then in_words
+           else if wordy then
+             Printf.sprintf
+               "%s is partly in words (as `is before`, `is more than`, `how \
+                many`) and partly in the plain form (as `=`, `<`, `.`, \
+                `count(...)`). A question is in one or the other. Read as the \
+                plain form: %s"
+               (quoted text) m
+           else m)
+      in
       match Expr.parse (String.trim text) with
       | Ok (Expr.Count x) -> (
-          match rows true x with
-          | Ok q -> Ok q
-          | Error m -> Error (if looks_plain then m else in_words))
-      | Ok e -> (
-          match rows false e with
-          | Ok q -> Ok q
-          | Error m -> Error (if looks_plain then m else in_words))
-      | Error m -> Error (if looks_plain then m else in_words))
+          match rows true x with Ok q -> Ok q | Error m -> fail m)
+      | Ok e -> ( match rows false e with Ok q -> Ok q | Error m -> fail m)
+      | Error m -> fail m)
 
 (** Whether a question speaks of `today`. *)
 let asks_today (q : query) =

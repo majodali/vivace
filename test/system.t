@@ -1550,7 +1550,7 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
     - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
     - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 16]
-    - I can't read "{copy} is out". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 17]
+    - "{copy} is out" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 17]
     - A loan has no field "colour". Its fields: copy, member, lent on, due, returned on, sent to. [line 19]
     - `add loan` does not set "due", which is never missing. [line 19]
     - `add loan` does not set "sent to", which is never missing. [line 19]
@@ -2085,6 +2085,23 @@ scenario as expected, and every body run by some scenario.
   Scenarios: 7 run, 7 as expected.
   $ cd ..
 
+The seventh trial's files, as the subject left them: every scenario
+as expected; and the scenario the subject could not write, where what
+an activity needs is not so at the start (F58).
+
+  $ mkdir seven && cd seven && cp "../../usability/system-7/given/bicycle repair.domain" ../../usability/system-7/written/* .
+  $ vivace check repairs.data | tail -1
+  Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace check repairs.system | tail -1
+  Scenarios: 11 run, 11 as expected.
+  $ vivace check collect-unfinished.system | grep "needs\|Scenarios"
+    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" needs `the repair job is finished`, and in the records it begins with that is not so. [line 197]
+  Scenarios: 12 run, 11 as expected.
+  $ vivace ask repairs.data "a week in March" "how many repair jobs where estimate > 10"
+  "how many repair jobs where estimate > 10" is partly in words (as `is before`, `is more than`, `how many`) and partly in the plain form (as `=`, `<`, `.`, `count(...)`). A question is in one or the other. Read as the plain form: "how many repair jobs" names no records. Its records: customers, bicycles, parts, pieces of work, repair jobs.
+  [2]
+  $ cd ..
+
 A fact wherever a condition stands (D51, 1): by its words in
 `expect:` and `WAY when:`, once the data model says what it means;
 and what an activity needs and achieves is worked out on the records.
@@ -2102,9 +2119,9 @@ and what an activity needs and achieves is worked out on the records.
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (5)
     - In the scenario "Tom gets the copy Ana brings back", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 136]
-    - I can't read "the copy is on the shelf". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 150]
+    - "the copy is on the shelf" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 150]
     - In the scenario "Tom lets it lapse", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 154]
-    - I can't read "the copy is on the shelf". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. A fact of the domain can stand here by its words once the data model says what it means (`facts:` there). [line 167]
+    - "the copy is on the shelf" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 167]
     - In the scenario "Tom asks twice", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 169]
   
   Scenarios: 5 run, 2 as expected.
@@ -2122,7 +2139,7 @@ in quotes (D51, 2); records found and sets are compared without order.
   
   $ vivace show repairs.system "Kit brings a first bicycle in" | grep "work done"
          added a piece of work to "work done" of the repair job J-6: description = Fit a new chain, minutes = 30
-         added a piece of work to "work done" of the repair job J-6: description = Oil, then test, minutes = 5
+         added a piece of work to "work done" of the repair job J-6: description = "Oil, then test", minutes = 5
     {repair job}.work done.description: Fit a new chain, "Oil, then test"
     {repair job}.work done.minutes: 30, 5  (expected: 5, 30)
     sum({repair job}.work done.minutes): 35  (expected: 30)

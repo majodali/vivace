@@ -1114,5 +1114,59 @@ system's tests, and the examples are left showing theirs.
 *Consequence for Allegro.* The reasoning D31 paused (does the
 activity reach its goal) has a ground to restart from: facts with
 meanings, worked out on records at the start and end of a run.
-*Status.* Built (D51, 1 and 3). Not trialled.
+*Status.* Built (D51, 1 and 3). Trialled (F58).
+
+### F58. Seventh system trial: the model was extended, and `needs:` is where it stopped
+
+*Found.* A fresh subject, given the references, the binary and the
+repair shop model, added an activity, operations, facts with
+meanings, questions and scenarios. Sound with every scenario as
+expected after 10 check runs, with no line left untested, and all 7
+planted mistakes reported. What stood in the way, most serious
+first:
+
+1. What an activity needs, when not so at the start of a scenario,
+   is a problem of the file and not something a scenario can expect;
+   and the run carries on past it. The subject could not write "Ana
+   comes too early" as a passing test.
+2. `needs:` speaks only of things the activity concerns at its
+   start. An activity that makes its own things, or needs something
+   of a plain value, cannot say what it needs.
+3. A fact stands by its words only where a slot or thing fills each
+   kind. Inside `where`, about the record at hand, the condition has
+   to be written out again.
+4. Three different mistakes (a fact after `where`, a question
+   half in words, a fact with no meaning) drew one message about
+   what follows `is`.
+5. The two written forms of a question brought little: `show` does
+   not say which was read, a named question cannot be counted, and
+   the data reference still listed counting as missing.
+6. A meaning is taken as given: one that does not speak of its slots
+   (a tautology) passes, and `show` does not list the facts that
+   have none.
+7. The trace printed a value with a comma unquoted, where `expect:`
+   wants it quoted.
+8. Untested lines are told of operations' endings only, not of an
+   activity's `when` blocks; and one failing scenario makes the list
+   balloon.
+9. `achieves:` is still reported under "Goals not guaranteed" unless
+   a step makes it true, though the records at the end show it.
+10. A missing repository is reported at `[line 1]`; `show` of a
+    failing scenario exits 0; the system reference said nothing is
+    checked of `needs:`.
+
+*Evidence.* `usability/system-7/results.md`, `written/`;
+`test/system.t` ("The seventh trial's files").
+*Consequence for Vivace.* Fixed at once, no notation in them: the
+messages of 4 (each mistake now has its own), the quoting of 7, the
+two references of 5 and 10. The rest are decisions and are put in
+[domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next).
+The pattern across 1, 2 and 9: `needs:` and `achieves:` are judged
+twice, once on carried facts (paused by D31) and once on records
+(D51), and the two do not yet agree on what they are.
+*Consequence for Allegro.* A precondition is part of what is tested:
+a test must be able to say "this is refused because the need is not
+met", so an unmet need has to be an outcome and not a fault of the
+test.
+*Status.* Plain faults fixed; proposals put, not ruled.
 

@@ -453,7 +453,8 @@ what was done, and each expected answer.
 
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
-what points here (`bicycles's make`); counting or
-adding up across records; examples in a file of their own. How a
+what points here (`bicycles's make`), in words (the plain form has
+them); adding up across records; a question asked of another
+question's answer (`count(overdue)`); examples in a file of their own. How a
 system's components keep and use these records is in
 [system.md](system.md).

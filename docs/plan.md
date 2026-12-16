@@ -140,11 +140,15 @@ out in a scenario); a list answer compared in order, and values in
 the trace; what the scenarios left untested; a question in either
 written form
 ([domains/data.md §20](domains/data.md#20-increment-7-as-built-so-far-d51)).
-Not yet trialled.
+The seventh trial closed the increment (F58): sound after ten check
+runs, every planted mistake reported, plain faults fixed, and eight
+proposals put
+([domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next)),
+not ruled.
 
 **Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
 as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
-the user it creates) as its own proposal; a trial of increment 7.
+the user it creates) as its own proposal; a ruling on §21.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

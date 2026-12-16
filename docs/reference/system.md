@@ -290,7 +290,9 @@ should be few.
 Every one of these lines is optional. A fact may be written as its
 denial (`the copy is out`, where that is the `not so:` of `{copy} is
 on the shelf`), and a component that holds a fact holds its denial
-too. Nothing is checked of `needs:` yet.
+too. With nothing run, nothing is checked of `needs:`; a scenario works
+it out on the records where the data model gives the fact a meaning
+("A fact where a condition stands").
 
 A fact the domain does not have, or a thing the activity does not
 concern, is a problem. `vivace domain NAME` lists a domain's facts.

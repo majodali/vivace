@@ -882,3 +882,59 @@ Left of D51: 5 (the answer of a step as the user it creates), to be
 put as its own proposal. This increment has had no trial of its own
 yet.
 
+## 21. After the seventh trial: proposed next
+
+From F58 (`usability/system-7/results.md`). None is built; each is
+the maintainer's to rule.
+
+1. **What an unmet need does to a scenario.** Now: a problem of the
+   file, and the run goes on. Options: (a) the activity does not
+   start, nothing changes, and the scenario can expect that
+   (`expect: refused, since the repair job is not finished`, or an
+   ending of that name); a scenario that does not expect it is not
+   as expected; (b) as now, but the run stops there; (c) as now.
+   *Recommended:* (a). A test of "too early" is the ordinary test of
+   a precondition (D33). Cost: one more thing a scenario may expect,
+   and its words to settle.
+2. **What `needs:` may speak of.** Now: things the activity concerns
+   at its start. Options: (a) also a plain condition over the
+   starting values (`needs: {minutes} > 0`), read by the one
+   expression language; (b) also facts about things made on the
+   way, checked where they first exist; (c) as now. *Recommended:*
+   (a) only. (b) is a check inside the body, which `WAY when:`
+   already says.
+3. **A fact about the record at hand, inside `where`.** Now the
+   condition is written out again. Options: (a) `repair jobs where
+   this is finished`, the record filling the one slot of its kind;
+   (b) a question named by a fact (`finished jobs: the repair jobs
+   that are finished`); (c) as now. *Recommended:* (a); `this` is
+   already the record at hand in the plain form, and it is one
+   reading only (D49). (b) wants the words form of a fact's plural
+   and should wait for the grammar-to-model mapping.
+4. **A named question used in another.** `count(overdue)`, `overdue
+   where ...`. *Recommended:* yes, in the plain form only, a name
+   read as its records; refused where a name is also a record's
+   plural (D49). And `show` says in which form each question was
+   read.
+5. **`achieves:` judged once.** Now "Goals not guaranteed" comes
+   from carried facts (D31, paused) even where every scenario shows
+   the goal reached on the records. Options: (a) where a fact has a
+   meaning, the records judge and the carried-fact note is not
+   given; without a meaning, as now; (b) drop the carried-fact
+   note; (c) as now. *Recommended:* (a); it retires the paused
+   reasoning one fact at a time rather than at a stroke.
+6. **Coverage of an activity's `when` blocks**, beside operations'
+   endings; and the untested list is not given when a scenario
+   fails. *Recommended:* yes, as open points.
+7. **A meaning that does not speak of its slots**, or is always so
+   whatever the records. *Recommended:* the first as a problem (a
+   fact about a bicycle whose meaning never looks at the bicycle);
+   the second not attempted. And `show` lists the facts of the
+   domain that have no meaning.
+8. **Small, no notation:** a line number only where a line is at
+   fault; `show` of a failing scenario exits non-zero.
+   *Recommended:* yes.
+
+Order recommended: 1 with 5, then 3, 4, 2, with 6 to 8 alongside.
+The other course is to leave these and take the plan and fact
+readers under D49 first, as planned.

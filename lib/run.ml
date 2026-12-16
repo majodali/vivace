@@ -345,7 +345,7 @@ let set_to vs =
            f ^ " = "
            ^
            match v with
-           | Some (Data.One s) -> s
+           | Some (Data.One s) -> if String.contains s ',' then quoted s else s
            | None -> "missing"
            | Some _ -> "...")
          vs)
@@ -692,11 +692,23 @@ let read_cond (d : Data.t) text : (Expr.t, string) Stdlib.result =
   | Error m -> Error m
   | Ok c -> (
       match Expr.parse c with
-      | Error m when c = text && d.meanings <> [] ->
+      | Error m when c = text ->
+          let plain =
+            List.exists (String.contains text) [ '='; '<'; '>'; '('; '!' ]
+          in
           Error
-            (m
-           ^ " A fact of the domain can stand here by its words once the data \
-              model says what it means (`facts:` there).")
+            (if plain then
+               m
+               ^ " A fact of the domain stands by its words only between `and` \
+                  and `or`, with a slot or a thing for each kind it speaks of; \
+                  not after `where`."
+             else
+               Printf.sprintf
+                 "%s is not a condition of the plain form, and the data model \
+                  gives no fact written so a meaning. If it is a fact of the \
+                  domain, say what it means under `facts:` in the data model; \
+                  then it can stand here by its words."
+                 (quoted text))
       | r -> r)
 
 (** What can be seen wrong in the bodies before anything is run. *)
