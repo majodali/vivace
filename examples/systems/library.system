@@ -31,7 +31,7 @@ components:
         reads: copies
       place a hold for {member} on {title}
         ends: placed, already held
-        already held when: count(holds where title is {title} and member is {member}) > 0
+        already held when: exists(holds where title = {title} and member = {member})
         does:
           add hold: title = {title}, member = {member}, placed on = today
         makes true: {member} has a hold on {title}
@@ -39,11 +39,11 @@ components:
       is {title} held
         gives: a hold, if any
         ends: it is held, it is not
-        it is not when: count(holds where title is {title}) = 0
+        it is not when: not exists(holds where title = {title})
         reads: holds
       set {copy} aside for {member}
         does:
-          change every holds where member is {member} and set aside is missing: set aside = {copy}
+          change every holds where member = {member} and set aside is missing: set aside = {copy}
         makes true: {copy} is set aside for {member}
         changes: a hold, a copy
       put {copy} back on the shelf
@@ -66,14 +66,14 @@ components:
       lend {copy} to {member}
         gives: a loan
         ends: lent, already out
-        already out when: count(loans where copy is {copy} and returned on is missing) > 0
+        already out when: exists(loans where copy = {copy} and returned on is missing)
         does:
           add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
         makes true: {copy} is lent to {member}
         adds: a loan
       take {copy} back from {member}
         does:
-          change every loans where copy is {copy} and returned on is missing: returned on = today
+          change every loans where copy = {copy} and returned on is missing: returned on = today
         makes true: {copy} is not lent to {member}
         changes: a loan
       renew the loan of {copy}
@@ -145,8 +145,8 @@ scenario Tom gets the copy Ana brings back
   expect:
     ends: done
     still out: B-104 / 2026-12-10
-    loans where member is M-9: B-104 / 2026-12-10
-    how many holds: 0
+    loans where member = {member}: B-104 / 2026-12-10
+    count(holds): 0
 
 scenario Tom lets it lapse
   of: Get a title that is out
@@ -160,7 +160,7 @@ scenario Tom lets it lapse
   expect:
     ends: stopped
     still out: none
-    how many holds: 0
+    count(holds): 0
 
 scenario Tom asks twice
   of: Get a title that is out
@@ -172,5 +172,5 @@ scenario Tom asks twice
   the borrower: M-7
   expect:
     ends: stopped, already held
-    how many holds: 1
+    count(holds where member = {member}): 1
 

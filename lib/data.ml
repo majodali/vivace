@@ -36,6 +36,9 @@ type field = {
   unique : bool;
   belongs : bool;
       (** defined in terms of the record it points to, and removed with it *)
+  numbered : string option;
+      (** given by the model when a record is added without it: the first value,
+          as `J-1` *)
 }
 
 type record = {
@@ -860,8 +863,48 @@ let row_faults records (st : state) (r : record) (row : row) : string list =
   !faults
 
 (** Add a record, if it is sound among those already kept. *)
+let next_number (st : state) (r : record) (x : field) first =
+  let digits s =
+    let n = String.length s in
+    let rec go i =
+      if i > 0 && s.[i - 1] >= '0' && s.[i - 1] <= '9' then go (i - 1) else i
+    in
+    let i = go n in
+    (String.sub s 0 i, String.sub s i (n - i))
+  in
+  let prefix, num = digits first in
+  let top =
+    List.fold_left
+      (fun top (row : row) ->
+        match List.assoc_opt x.fname row.values with
+        | Some (One v) -> (
+            let p, k = digits v in
+            match int_of_string_opt k with
+            | Some k when lower p = lower prefix -> max top (k + 1)
+            | _ -> top)
+        | _ -> top)
+      (Option.value (int_of_string_opt num) ~default:1)
+      (rows_in st r.rname)
+  in
+  Printf.sprintf "%s%0*d" prefix (String.length num) top
+
+(** The values with every numbered field that was not written given its next
+    number. *)
+let numbered (st : state) (r : record) values =
+  List.filter_map
+    (fun x ->
+      match (List.assoc_opt x.fname values, x.numbered) with
+      | Some v, _ -> Some (x.fname, v)
+      | None, Some first -> Some (x.fname, One (next_number st r x first))
+      | None, None -> None)
+    r.fields
+  @ List.filter
+      (fun (f, _) -> not (List.exists (fun x -> x.fname = f) r.fields))
+      values
+
 let add records (st : state) (r : record) values : (state * row, string) result
     =
+  let values = numbered st r values in
   let ordered =
     List.filter_map
       (fun x ->
@@ -1118,6 +1161,37 @@ let read ?kinds text : (checked, (int * string) list) result =
                  another.";
               String.sub rest 0 i
         in
+        let numbered, rest =
+          let l = lower rest and w = ", numbered from " in
+          let n = String.length w in
+          let rec go i =
+            if i + n > String.length l then None
+            else if String.sub l i n = w then Some i
+            else go (i + 1)
+          in
+          match go 0 with
+          | None -> (None, rest)
+          | Some i ->
+              let stop =
+                match String.index_from_opt rest (i + n) ',' with
+                | Some j -> j
+                | None -> String.length rest
+              in
+              let first =
+                String.trim (String.sub rest (i + n) (stop - i - n))
+              in
+              let k = String.length first in
+              if k = 0 || not (first.[k - 1] >= '0' && first.[k - 1] <= '9')
+              then
+                problem c.line
+                  (Printf.sprintf
+                     "`numbered from` gives the first value, which ends in a \
+                      number, as `numbered from J-1`; %s does not."
+                     (quoted first));
+              ( Some first,
+                String.sub rest 0 i
+                ^ String.sub rest stop (String.length rest - stop) )
+        in
         let rec tails (o, u, i) rest =
           let o', rest = cut ", if any" rest in
           let u', rest = cut ", unique" rest in
@@ -1154,17 +1228,29 @@ let read ?kinds text : (checked, (int * string) list) result =
               immutable;
               unique;
               belongs;
+              numbered;
             })
         else
           Some
             {
               fname = f;
               fline = c.line;
-              ty = ty c.line rest;
+              ty =
+                (let t = ty c.line rest in
+                 (match (numbered, bare t) with
+                 | Some _, Simple (Text | Number) | None, _ -> ()
+                 | Some _, _ ->
+                     problem c.line
+                       (Printf.sprintf
+                          "`numbered from` is said of a text or a number, and \
+                           %s is neither."
+                          (quoted f)));
+                 t);
               optional;
               immutable;
               unique;
               belongs;
+              numbered;
             }
   in
   let records = ref [] in
@@ -1758,7 +1844,7 @@ let read ?kinds text : (checked, (int * string) list) result =
     let lack =
       List.filter
         (fun g ->
-          (not g.optional)
+          (not g.optional) && g.numbered = None
           && (match g.ty with Back _ | Bad | Open _ -> false | _ -> true)
           && (not (List.mem_assoc g.fname got))
           && not (List.mem (lower g.fname) tried))
@@ -1915,7 +2001,18 @@ let read ?kinds text : (checked, (int * string) list) result =
                      (quoted name)
                      (closest name (List.map (fun e -> e.ename) !built))))
         ops;
-      List.iter (fun (rn, rs) -> set rn (rows_of rn @ rs)) rows;
+      List.iter
+        (fun (rn, rs) ->
+          match find_record records rn with
+          | Some r ->
+              List.iter
+                (fun (row : row) ->
+                  set rn
+                    (rows_of rn
+                    @ [ { row with values = numbered !state r row.values } ]))
+                rs
+          | None -> set rn (rows_of rn @ rs))
+        rows;
       (* [the loan B-104 / 2026-12-01] names one record of the state. *)
       let named line what =
         let what = strip_article what in
@@ -1975,7 +2072,7 @@ let read ?kinds text : (checked, (int * string) list) result =
             (find_record records (strip_article (after "add" head)), rest)
           with
           | Some r, Some "" ->
-              let values = block c.line r c.children in
+              let values = numbered !state r (block c.line r c.children) in
               set r.rname (rows_of r.rname @ [ { vline = c.line; values } ]);
               changes :=
                 !changes
@@ -2352,7 +2449,13 @@ let field_line records (f : field) =
   in
   Printf.sprintf "%s: %s%s%s%s" f.fname how
     ((if f.unique then ", unique" else "")
-    ^ if f.optional then ", if any" else "")
+    ^ (if f.optional then ", if any" else "")
+    ^
+    match f.numbered with
+    | Some first ->
+        Printf.sprintf
+          "; numbered from %s: given when a record is added without it" first
+    | None -> "")
     (if f.belongs then "; removed when that record is" else "")
     (if not f.immutable then ""
      else

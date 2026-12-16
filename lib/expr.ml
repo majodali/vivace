@@ -1,0 +1,949 @@
+(** The one expression language of the plain form (D47). A condition is the same
+    after [where], in [WAY when:] and in a scenario; a field is reached one way,
+    with a dot. An expression is read once into a tree, checked against the data
+    model without being run, and worked out against the records kept. *)
+
+let lower = String.lowercase_ascii
+let quoted = System.quoted
+let ( let* ) = Result.bind
+
+type t =
+  | Word of string
+      (** a field of the record at hand, or else a value written out *)
+  | Text of string  (** a value in quotes: never a field *)
+  | Missing
+  | Today
+  | Slot of string
+  | Dot of t * string  (** a field of a record *)
+  | Days of int
+  | Key of t list  (** what identifies a record by several fields *)
+  | Rows of string * t option  (** records, and which of them *)
+  | Count of t
+  | Exists of t
+  | Plus of t * t
+  | Minus of t * t
+  | Cmp of string * t * t
+  | Is_empty of t
+  | Is_missing of t
+  | Includes of t * t
+  | And of t * t
+  | Or of t * t
+  | Not of t
+
+(** {1 Reading} *)
+
+type tok = W of string | Q of string | S of string | P of string
+
+let is_letter c =
+  let c = Char.lowercase_ascii c in
+  c >= 'a' && c <= 'z'
+
+let tokens (s : string) : (tok list, string) result =
+  let n = String.length s in
+  let space i = i < 0 || i >= n || s.[i] = ' ' || s.[i] = '\t' in
+  let rec go i acc =
+    if i >= n then Ok (List.rev acc)
+    else
+      match s.[i] with
+      | ' ' | '\t' -> go (i + 1) acc
+      | '"' -> (
+          match String.index_from_opt s (i + 1) '"' with
+          | None -> Error "A value in quotes is not closed."
+          | Some j -> go (j + 1) (Q (String.sub s (i + 1) (j - i - 1)) :: acc))
+      | '{' -> (
+          match String.index_from_opt s i '}' with
+          | None -> Error "A slot is written `{NAME}`, and one is not closed."
+          | Some j ->
+              go (j + 1)
+                (S (String.trim (String.sub s (i + 1) (j - i - 1))) :: acc))
+      | ('(' | ')' | ',') as c -> go (i + 1) (P (String.make 1 c) :: acc)
+      | ('!' | '<' | '>') when i + 1 < n && s.[i + 1] = '=' ->
+          go (i + 2) (P (String.sub s i 2) :: acc)
+      | ('<' | '>' | '=') as c -> go (i + 1) (P (String.make 1 c) :: acc)
+      | ('+' | '-' | '/') as c when space (i - 1) && space (i + 1) ->
+          go (i + 1) (P (String.make 1 c) :: acc)
+      | '.'
+        when i > 0
+             && (s.[i - 1] = '}' || s.[i - 1] = ')')
+             && i + 1 < n
+             && is_letter s.[i + 1] ->
+          go (i + 1) (P "." :: acc)
+      | _ ->
+          (* A word runs to a space or a sign. A dot between two letters cuts
+             it: the field of a field. *)
+          let rec word j at =
+            if j >= n then j
+            else
+              match s.[j] with
+              | ' ' | '\t' | '"' | '{' | '}' | '(' | ')' | ',' | '=' | '<' | '>'
+                ->
+                  j
+              | '!' when j + 1 < n && s.[j + 1] = '=' -> j
+              | '.'
+                when (not at) && j > i
+                     && is_letter s.[j - 1]
+                     && j + 1 < n
+                     && is_letter s.[j + 1] ->
+                  j
+              | c -> word (j + 1) (at || c = '@')
+          in
+          let j = word i false in
+          let j = if j = i then i + 1 else j in
+          let acc = W (String.sub s i (j - i)) :: acc in
+          if j < n && s.[j] = '.' && j + 1 < n && is_letter s.[j + 1] then
+            go (j + 1) (P "." :: acc)
+          else go j acc
+  in
+  go 0 []
+
+let stop w =
+  List.mem (lower w) [ "and"; "or"; "not"; "is"; "includes"; "where" ]
+
+let shown = function
+  | W w -> w
+  | Q q -> "\"" ^ q ^ "\""
+  | S s -> "{" ^ s ^ "}"
+  | P p -> p
+
+let of_phrase p =
+  match String.split_on_char ' ' (lower p) with
+  | [ "today" ] -> Today
+  | [ "missing" ] -> Missing
+  | [ n; ("days" | "day") ] when int_of_string_opt n <> None ->
+      Days (int_of_string n)
+  | _ -> Word p
+
+let parse (text : string) : (t, string) result =
+  let* toks = tokens text in
+  let toks = ref toks in
+  let peek () = match !toks with x :: _ -> Some x | [] -> None in
+  let next () = match !toks with _ :: r -> toks := r | [] -> () in
+  let word w =
+    match peek () with Some (W x) when lower x = w -> true | _ -> false
+  in
+  let exception Bad of string in
+  let bad m = raise (Bad m) in
+  let phrase () =
+    let rec go acc =
+      match peek () with
+      | Some (W w) when not (stop w) ->
+          next ();
+          go (w :: acc)
+      | _ -> List.rev acc
+    in
+    String.concat " " (go [])
+  in
+  let rec expr () =
+    let l = conj () in
+    if word "or" then (
+      next ();
+      Or (l, expr ()))
+    else l
+  and conj () =
+    let l = neg () in
+    if word "and" then (
+      next ();
+      And (l, conj ()))
+    else l
+  and neg () =
+    if word "not" then (
+      next ();
+      Not (neg ()))
+    else cmp ()
+  and cmp () =
+    let l = sum () in
+    match peek () with
+    | Some (P (("=" | "!=" | "<" | "<=" | ">" | ">=") as op)) ->
+        next ();
+        Cmp (op, l, sum ())
+    | Some (W w) when lower w = "is" -> (
+        next ();
+        let no =
+          if word "not" then (
+            next ();
+            true)
+          else false
+        in
+        let wrap e = if no then Not e else e in
+        match peek () with
+        | Some (W w) when lower w = "empty" ->
+            next ();
+            wrap (Is_empty l)
+        | Some (W w) when lower w = "missing" ->
+            next ();
+            wrap (Is_missing l)
+        | _ ->
+            bad
+              "`is` is followed by `empty`, `missing`, `not empty` or `not \
+               missing`. To compare two values write `=` or `!=`.")
+    | Some (W w) when lower w = "includes" ->
+        next ();
+        Includes (l, sum ())
+    | _ -> l
+  and sum () =
+    let rec go l =
+      match peek () with
+      | Some (P "+") ->
+          next ();
+          go (Plus (l, key ()))
+      | Some (P "-") ->
+          next ();
+          go (Minus (l, key ()))
+      | _ -> l
+    in
+    go (key ())
+  and key () =
+    let first = post () in
+    let rec go acc =
+      match peek () with
+      | Some (P "/") ->
+          next ();
+          go (post () :: acc)
+      | _ -> List.rev acc
+    in
+    match go [ first ] with [ one ] -> one | several -> Key several
+  and post () =
+    let rec go e =
+      match peek () with
+      | Some (P ".") ->
+          next ();
+          let f = phrase () in
+          if f = "" then bad "A dot is followed by the name of a field.";
+          go (Dot (e, f))
+      | _ -> e
+    in
+    go (prim ())
+  and records () =
+    (* Inside the brackets of [count] and [exists]. *)
+    match expr () with
+    | Word p -> Rows (p, None)
+    | Rows _ as r -> r
+    | _ ->
+        bad
+          "`count(...)` and `exists(...)` take records: `count(loans)`, \
+           `exists(loans where member = {member})`."
+  and prim () =
+    match peek () with
+    | Some (P "(") ->
+        next ();
+        let e = expr () in
+        close ();
+        e
+    | Some (Q q) ->
+        next ();
+        Text q
+    | Some (S s) ->
+        next ();
+        Slot s
+    | Some (W w) when not (stop w) -> (
+        let p = phrase () in
+        match (lower p, peek ()) with
+        | ("count" | "exists"), Some (P "(") ->
+            next ();
+            let r = records () in
+            close ();
+            if lower p = "count" then Count r else Exists r
+        | _, Some (W w) when lower w = "where" ->
+            next ();
+            Rows (p, Some (expr ()))
+        | _ -> of_phrase p)
+    | Some t ->
+        bad (Printf.sprintf "A value was expected where %s stands." (shown t))
+    | None -> bad "A value was expected at the end."
+  and close () =
+    match peek () with
+    | Some (P ")") -> next ()
+    | _ -> bad "A bracket is not closed."
+  in
+  match expr () with
+  | exception Bad m ->
+      Error (Printf.sprintf "I can't read %s. %s" (quoted text) m)
+  | e -> (
+      match !toks with
+      | [] -> Ok e
+      | t :: _ ->
+          Error
+            (Printf.sprintf
+               "I can't read %s from %s on. A value with `and`, `or`, `is`, \
+                `not`, a comma or a sign in it is written in quotes."
+               (quoted text)
+               (quoted (shown t))))
+
+(** {1 Checking, with nothing run} *)
+
+type sort =
+  | Ty of Data.ty  (** of a known type *)
+  | Lit of string  (** a value written out *)
+  | Nil  (** [missing] *)
+  | Truth
+  | Recs of Data.record
+  | Span
+  | Unknown
+
+let find_field (r : Data.record) f =
+  List.find_opt (fun (x : Data.field) -> lower x.fname = lower f) r.fields
+
+let no_field (r : Data.record) f =
+  Printf.sprintf "%s has no field %s.%s Its fields: %s."
+    (String.capitalize_ascii (Data.article r.rname))
+    (quoted f)
+    (System.closest f (List.map (fun (x : Data.field) -> x.fname) r.fields))
+    (String.concat ", " (List.map (fun (x : Data.field) -> x.fname) r.fields))
+
+let plural_record (d : Data.t) p =
+  List.find_opt
+    (fun (r : Data.record) ->
+      lower r.plural = lower p || lower r.rname = lower p)
+    d.records
+
+let no_records (d : Data.t) p =
+  Printf.sprintf "%s names no records of %s. Its records: %s.%s" (quoted p)
+    d.name
+    (String.concat ", "
+       (List.map (fun (r : Data.record) -> r.plural) d.records))
+    (System.closest p (List.map (fun (r : Data.record) -> r.plural) d.records))
+
+let many = function
+  | Data.List _ | Data.Set _ | Data.Map _ | Data.Back _ -> true
+  | _ -> false
+
+let element = function
+  | Data.List e | Data.Set e -> e
+  | Data.Back (n, _, _) -> Data.Record n
+  | _ -> Data.Bad
+
+(** Whether two simple types can be compared or one written to the other. *)
+let tag = function
+  | Data.Text | Data.One_of _ -> 0
+  | Data.Number -> 1
+  | Data.Date -> 2
+  | Data.Yes_no -> 3
+
+let rec written = function
+  | Word p -> p
+  | Text s -> "\"" ^ s ^ "\""
+  | Missing -> "missing"
+  | Today -> "today"
+  | Slot s -> "{" ^ s ^ "}"
+  | Dot (e, f) -> written e ^ "." ^ f
+  | Days n -> string_of_int n ^ " days"
+  | Key es -> String.concat " / " (List.map written es)
+  | Rows (p, None) -> p
+  | Rows (p, Some c) -> p ^ " where " ^ written c
+  | Count e -> "count(" ^ written e ^ ")"
+  | Exists e -> "exists(" ^ written e ^ ")"
+  | Plus (a, b) -> written a ^ " + " ^ written b
+  | Minus (a, b) -> written a ^ " - " ^ written b
+  | Cmp (op, a, b) -> written a ^ " " ^ op ^ " " ^ written b
+  | Is_empty e -> written e ^ " is empty"
+  | Is_missing e -> written e ^ " is missing"
+  | Includes (a, b) -> written a ^ " includes " ^ written b
+  | And (a, b) -> written a ^ " and " ^ written b
+  | Or (a, b) -> written a ^ " or " ^ written b
+  | Not e -> "not " ^ written e
+
+(** The sort of an expression and what is wrong with it. [slots] gives the type
+    of each slot; [row] the record at hand, after a [where]. *)
+let check (d : Data.t) (slots : (string * Data.ty) list)
+    (row : Data.record option) (e : t) : sort * string list =
+  let faults = ref [] in
+  let fault m = if not (List.mem m !faults) then faults := !faults @ [ m ] in
+  let truth what s =
+    match s with
+    | Truth | Unknown | Ty (Data.Simple Data.Yes_no) -> ()
+    | _ ->
+        fault
+          (Printf.sprintf
+             "%s is not a condition. A condition compares two values (`=`, \
+              `!=`, `<`, `<=`, `>`, `>=`), or is `... is empty`, `... is \
+              missing`, `... includes ...` or `exists(...)`."
+             (quoted (written what)))
+  in
+  let rec go row e : sort =
+    let rec of_row = function
+      | Word p -> Option.bind row (fun r -> find_field r p) <> None
+      | Dot (b, _) -> of_row b
+      | Plus (a, b) | Minus (a, b) -> of_row a || of_row b
+      | Key es -> List.exists of_row es
+      | _ -> false
+    in
+    match e with
+    | Word p -> (
+        match Option.bind row (fun r -> find_field r p) with
+        | Some f -> Ty f.ty
+        | None -> Lit p)
+    | Text s -> Lit s
+    | Missing -> Nil
+    | Today -> Ty (Data.Simple Data.Date)
+    | Days _ ->
+        fault
+          (Printf.sprintf
+             "%s stands only after `+` or `-`, to move a date: `today + 21 \
+              days`."
+             (quoted (written e)));
+        Unknown
+    | Slot s -> (
+        match List.assoc_opt (lower s) slots with
+        | Some t -> Ty t
+        | None ->
+            fault
+              (Printf.sprintf "{%s} is not a slot here. The slots: %s." s
+                 (if slots = [] then "none"
+                  else
+                    String.concat ", "
+                      (List.map (fun (n, _) -> "{" ^ n ^ "}") slots)));
+            Unknown)
+    | Dot (b, f) -> (
+        match go row b with
+        | Ty t -> (
+            match Data.bare t with
+            | Data.Record n | Data.Private n -> (
+                let r = Option.get (Data.find_record d.records n) in
+                match find_field r f with
+                | Some x -> Ty x.ty
+                | None ->
+                    fault (no_field r f);
+                    Unknown)
+            | Data.Bad | Data.Open _ -> Unknown
+            | t ->
+                fault
+                  (Printf.sprintf
+                     "%s is %s, so it has no field of its own (`.%s`)."
+                     (quoted (written b))
+                     (Data.held d.records t) f);
+                Unknown)
+        | Unknown -> Unknown
+        | _ ->
+            fault
+              (Printf.sprintf
+                 "%s is not a record, so it has no field (`.%s`). A dot \
+                  follows a slot or a field that holds a record."
+                 (quoted (written b))
+                 f);
+            Unknown)
+    | Key es ->
+        List.iter (fun x -> ignore (go row x)) es;
+        Unknown
+    | Rows (p, c) -> (
+        match plural_record d p with
+        | None ->
+            fault (no_records d p);
+            Unknown
+        | Some r ->
+            Option.iter (fun c -> truth c (go (Some r) c)) c;
+            Recs r)
+    | Count x ->
+        (match go row x with
+        | Recs _ | Unknown -> ()
+        | _ -> fault "`count(...)` takes records: `count(loans where ...)`.");
+        Ty (Data.Simple Data.Number)
+    | Exists x ->
+        (match go row x with
+        | Recs _ | Unknown -> ()
+        | _ -> fault "`exists(...)` takes records: `exists(loans where ...)`.");
+        Truth
+    | Plus (l, Days _) | Minus (l, Days _) ->
+        (match go row l with
+        | Ty t when Data.bare t = Data.Simple Data.Date -> ()
+        | Lit v when Data.is_date v -> ()
+        | Unknown -> ()
+        | _ ->
+            fault
+              (Printf.sprintf "%s is not a date, so it cannot be moved by days."
+                 (quoted (written l))));
+        Ty (Data.Simple Data.Date)
+    | Plus (l, r) | Minus (l, r) ->
+        List.iter
+          (fun x ->
+            match go row x with
+            | Ty t when Data.bare t = Data.Simple Data.Number -> ()
+            | Lit v when float_of_string_opt v <> None -> ()
+            | Unknown -> ()
+            | _ ->
+                fault
+                  (Printf.sprintf
+                     "%s is not a number. `+` and `-` join two numbers, or \
+                      move a date by days (`today + 21 days`)."
+                     (quoted (written x))))
+          [ l; r ];
+        Ty (Data.Simple Data.Number)
+    | Cmp (_, l, r) ->
+        let sl = go row l and sr = go row r in
+        let against what t v =
+          match Data.bare t with
+          | Data.Simple _ as t -> (
+              match Data.literal_fault (quoted (written what)) t v with
+              | Some m -> fault m
+              | None -> ())
+          | t when many t ->
+              fault
+                (Printf.sprintf
+                   "%s is %s, not one value. Write `%s includes %s`, or `%s is \
+                    empty`."
+                   (quoted (written what))
+                   (Data.held d.records t) (written what) v (written what))
+          | _ -> ()
+        in
+        (match (sl, sr) with
+        | (Truth | Recs _ | Span), _ | _, (Truth | Recs _ | Span) ->
+            fault
+              (Printf.sprintf
+                 "%s compares something that is not a value. Records are \
+                  counted first: `count(loans where ...) > 0`."
+                 (quoted (written e)))
+        | Lit _, _ when row <> None && not (of_row r) -> (
+            (* After a `where`, one side at least is a field of the record. *)
+            match (l, row) with
+            | Word p, Some r -> fault (no_field r p)
+            | _ -> ())
+        | Ty t, Lit v -> against l t v
+        | Lit v, Ty t -> against r t v
+        | Ty a, Ty b -> (
+            match (Data.bare a, Data.bare b) with
+            | (Data.Record n | Data.Private n), (Data.Record m | Data.Private m)
+              when lower n <> lower m ->
+                fault
+                  (Printf.sprintf "%s is %s and %s is %s: they are never equal."
+                     (quoted (written l))
+                     (Data.article n)
+                     (quoted (written r))
+                     (Data.article m))
+            | Data.Simple x, Data.Simple y when tag x <> tag y ->
+                fault
+                  (Printf.sprintf
+                     "%s is %s and %s is %s: they cannot be compared."
+                     (quoted (written l))
+                     (Data.held d.records a)
+                     (quoted (written r))
+                     (Data.held d.records b))
+            | x, _ when many x -> against l x (written r)
+            | _ -> ())
+        | _ -> ());
+        Truth
+    | Is_empty x ->
+        (match go row x with
+        | Ty t when many (Data.bare t) -> ()
+        | Unknown -> ()
+        | Ty t ->
+            fault
+              (Printf.sprintf
+                 "%s is %s: one value, which is missing or not, never empty. \
+                  Write `%s is missing`."
+                 (quoted (written x))
+                 (Data.held d.records t) (written x))
+        | _ -> (
+            match (x, row) with
+            | Word p, Some r -> fault (no_field r p)
+            | _ ->
+                fault
+                  (Printf.sprintf "%s is not a field, so it cannot be empty."
+                     (quoted (written x)))));
+        Truth
+    | Is_missing x ->
+        (match go row x with
+        | Ty t when many (Data.bare t) ->
+            fault
+              (Printf.sprintf
+                 "%s is %s, which is never missing: with nothing in it, it is \
+                  empty. Write `%s is empty`."
+                 (quoted (written x))
+                 (Data.held d.records t) (written x))
+        | Ty _ | Unknown -> ()
+        | _ -> (
+            match (x, row) with
+            | Word p, Some r -> fault (no_field r p)
+            | _ ->
+                fault
+                  (Printf.sprintf "%s is not a field, so it cannot be missing."
+                     (quoted (written x)))));
+        Truth
+    | Includes (l, r) ->
+        let sr = go row r in
+        (match go row l with
+        | Ty t when many (Data.bare t) -> (
+            match (Data.bare (element (Data.bare t)), sr) with
+            | (Data.Simple _ as et), Lit v -> (
+                match Data.literal_fault (quoted (written l)) et v with
+                | Some m -> fault m
+                | None -> ())
+            | _ -> ())
+        | Unknown -> ()
+        | Ty t ->
+            fault
+              (Printf.sprintf
+                 "%s is %s: one value, which includes nothing. Write `=`."
+                 (quoted (written l))
+                 (Data.held d.records t))
+        | _ -> (
+            match (l, row) with
+            | Word p, Some r -> fault (no_field r p)
+            | _ ->
+                fault
+                  (Printf.sprintf "%s is not a list or a set."
+                     (quoted (written l)))));
+        Truth
+    | And (a, b) | Or (a, b) ->
+        truth a (go row a);
+        truth b (go row b);
+        Truth
+    | Not a ->
+        truth a (go row a);
+        Truth
+  in
+  let s = go row e in
+  (s, !faults)
+
+(** What is wrong with writing a value of this sort to a field. *)
+let fits (d : Data.t) (r : Data.record) (f : Data.field) (e : t) (s : sort) :
+    string option =
+  let what = quoted f.fname in
+  let single () =
+    Some
+      (Printf.sprintf "%s of %s is %s, and %s is a single value." what
+         (Data.article r.rname) (Data.held d.records f.ty)
+         (quoted (written e)))
+  in
+  match (s, Data.bare f.ty) with
+  | Unknown, _ -> None
+  | Truth, Data.Simple Data.Yes_no -> None
+  | Truth, _ ->
+      Some
+        (Printf.sprintf "%s is a condition, yes or no, and %s of %s is %s."
+           (quoted (written e))
+           what (Data.article r.rname) (Data.held d.records f.ty))
+  | (Recs _ | Span), _ ->
+      Some
+        (Printf.sprintf "%s is not a value that %s can be set to."
+           (quoted (written e))
+           what)
+  | Nil, _ when not f.optional ->
+      Some
+        (Printf.sprintf "%s is never missing: its type does not say `if any`."
+           what)
+  | Nil, _ -> None
+  | Lit v, (Data.Simple _ as t) -> Data.literal_fault what t v
+  | Lit _, t when many t -> single ()
+  | Lit _, (Data.Record n | Data.Private n) when not (Data.keyed d.records n) ->
+      Some
+        (Printf.sprintf "%s of %s holds %s inside, and %s is a single value."
+           what (Data.article r.rname) (Data.article n)
+           (quoted (written e)))
+  | Lit _, _ -> None
+  | Ty t, ft -> (
+      match (Data.bare t, ft) with
+      | (Data.Record n | Data.Private n), (Data.Record m | Data.Private m)
+        when lower n <> lower m ->
+          Some
+            (Printf.sprintf "%s of %s is %s, and %s is %s." what
+               (Data.article r.rname) (Data.article m)
+               (quoted (written e))
+               (Data.article n))
+      | Data.Simple x, Data.Simple y when tag x <> tag y ->
+          Some
+            (Printf.sprintf "%s of %s is %s, and %s is %s." what
+               (Data.article r.rname) (Data.held d.records ft)
+               (quoted (written e))
+               (Data.held d.records t))
+      | Data.Simple _, (Data.Record n | Data.Private n)
+        when not (Data.keyed d.records n) ->
+          Some
+            (Printf.sprintf
+               "%s of %s holds %s inside, and %s is a single value." what
+               (Data.article r.rname) (Data.article n)
+               (quoted (written e)))
+      | x, y when many x <> many y ->
+          if many y then single ()
+          else
+            Some
+              (Printf.sprintf "%s of %s is a single value, and %s is %s." what
+                 (Data.article r.rname)
+                 (quoted (written e))
+                 (Data.held d.records t))
+      | _ -> None)
+
+(** {1 Working out} *)
+
+type bound = Data.ty * Data.value option
+(** What a slot holds: a record by what identifies it, or a plain value. *)
+
+type env = {
+  d : Data.t;
+  st : Data.state;
+  slots : (string * bound) list;
+  today : string option;
+  row : (Data.record * (string * Data.value) list) option;
+}
+
+type result =
+  | V of Data.ty * Data.value option  (** the type is [Bad] when not known *)
+  | B of bool
+  | R of Data.record * Data.row list
+
+let find_row env (r : Data.record) k =
+  let k = lower (Data.norm_key k) in
+  List.find_opt
+    (fun (row : Data.row) -> lower (Data.key_text r row.values) = k)
+    (Data.rows_in env.st r.rname)
+
+let text_of = function Some (Data.One s) -> Some s | _ -> None
+
+let same (ta, a) (tb, b) : int option =
+  (* How two single values compare; [None] if either is not one. *)
+  match (text_of a, text_of b) with
+  | Some x, Some y -> (
+      let number t = Data.bare t = Data.Simple Data.Number in
+      let unknown t = t = Data.Bad in
+      match (float_of_string_opt x, float_of_string_opt y) with
+      | Some p, Some q when number ta || number tb || (unknown ta && unknown tb)
+        ->
+          Some (compare p q)
+      | _ -> Some (compare (lower (Data.norm_key x)) (lower (Data.norm_key y))))
+  | _ -> None
+
+let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
+  let records = env.d.records in
+  let lookup n = Data.rows_in env.st n in
+  let value e =
+    let* r = eval env e in
+    match r with
+    | V (t, v) -> Ok (t, v)
+    | B b ->
+        Ok (Data.Simple Data.Yes_no, Some (Data.One (if b then "yes" else "no")))
+    | R _ ->
+        Error
+          (Printf.sprintf
+             "%s is records, not a value. Count them: `count(...)`."
+             (quoted (written e)))
+  in
+  let truth e =
+    let* r = eval env e in
+    match r with
+    | B b -> Ok b
+    | V (_, Some (Data.One s)) when lower s = "yes" -> Ok true
+    | V (_, Some (Data.One s)) when lower s = "no" -> Ok false
+    | _ -> Error (Printf.sprintf "%s is not a condition." (quoted (written e)))
+  in
+  match e with
+  | Word p -> (
+      match env.row with
+      | Some (r, values) -> (
+          match find_field r p with
+          | Some f ->
+              Ok (V (f.ty, Data.fetch records lookup r values [ f.fname ]))
+          | None -> Ok (V (Data.Bad, Some (Data.One p))))
+      | None -> Ok (V (Data.Bad, Some (Data.One p))))
+  | Text s -> Ok (V (Data.Bad, Some (Data.One s)))
+  | Missing -> Ok (V (Data.Bad, None))
+  | Today -> (
+      match env.today with
+      | Some t -> Ok (V (Data.Simple Data.Date, Some (Data.One t)))
+      | None ->
+          Error
+            "This speaks of `today`, and the scenario does not say what day it \
+             is. Add `today: YYYY-MM-DD` to the scenario.")
+  | Days _ ->
+      Error
+        (Printf.sprintf "%s stands only after `+` or `-`." (quoted (written e)))
+  | Slot s -> (
+      match List.assoc_opt (lower s) env.slots with
+      | Some (t, v) -> Ok (V (t, v))
+      | None ->
+          Error
+            (Printf.sprintf "{%s} is not a slot here. The slots: %s." s
+               (if env.slots = [] then "none"
+                else
+                  String.concat ", "
+                    (List.map (fun (n, _) -> "{" ^ n ^ "}") env.slots))))
+  | Dot (b, f) -> (
+      let* t, v = value b in
+      match Data.bare t with
+      | Data.Record n | Data.Private n -> (
+          let r = Option.get (Data.find_record records n) in
+          match find_field r f with
+          | None -> Error (no_field r f)
+          | Some x -> (
+              match v with
+              | None -> Ok (V (x.ty, None))
+              | Some (Data.Inside (_, fs)) ->
+                  Ok (V (x.ty, Data.fetch records lookup r fs [ x.fname ]))
+              | Some (Data.One k) -> (
+                  match find_row env r k with
+                  | Some row ->
+                      Ok
+                        (V
+                           ( x.ty,
+                             Data.fetch records lookup r row.values [ x.fname ]
+                           ))
+                  | None ->
+                      Error
+                        (Printf.sprintf "There is no %s %s." r.rname (quoted k))
+                  )
+              | Some _ ->
+                  Error
+                    (Printf.sprintf
+                       "%s is several records, and `.%s` is asked of one."
+                       (quoted (written b))
+                       f)))
+      | _ ->
+          Error
+            (Printf.sprintf "%s is not a record, so it has no field (`.%s`)."
+               (quoted (written b))
+               f))
+  | Key es ->
+      let rec go acc = function
+        | [] ->
+            Ok
+              (V (Data.Bad, Some (Data.One (String.concat " / " (List.rev acc)))))
+        | x :: rest -> (
+            let* _, v = value x in
+            match text_of v with
+            | Some s -> go (s :: acc) rest
+            | None ->
+                Error
+                  (Printf.sprintf
+                     "%s is not a single value, so it identifies nothing."
+                     (quoted (written x))))
+      in
+      go [] es
+  | Rows (p, c) -> (
+      match plural_record env.d p with
+      | None -> Error (no_records env.d p)
+      | Some r ->
+          let rec go acc = function
+            | [] -> Ok (R (r, List.rev acc))
+            | (row : Data.row) :: rest -> (
+                match c with
+                | None -> go (row :: acc) rest
+                | Some c ->
+                    let* b =
+                      eval_truth { env with row = Some (r, row.values) } c
+                    in
+                    go (if b then row :: acc else acc) rest)
+          in
+          go [] (lookup r.rname))
+  | Count x -> (
+      let* r = eval env x in
+      match r with
+      | R (_, rows) ->
+          Ok
+            (V
+               ( Data.Simple Data.Number,
+                 Some (Data.One (string_of_int (List.length rows))) ))
+      | _ -> Error "`count(...)` takes records.")
+  | Exists x -> (
+      let* r = eval env x in
+      match r with
+      | R (_, rows) -> Ok (B (rows <> []))
+      | _ -> Error "`exists(...)` takes records.")
+  | Plus (l, Days k) | Minus (l, Days k) -> (
+      let k = match e with Minus _ -> -k | _ -> k in
+      let* _, v = value l in
+      match text_of v with
+      | Some s when Data.is_date s ->
+          Ok (V (Data.Simple Data.Date, Some (Data.One (Day.shift s k))))
+      | None when v = None -> Ok (V (Data.Simple Data.Date, None))
+      | _ ->
+          Error
+            (Printf.sprintf "%s is not a date, so it cannot be moved by days."
+               (quoted (written l))))
+  | Plus (l, r) | Minus (l, r) -> (
+      let* _, a = value l in
+      let* _, b = value r in
+      match
+        ( Option.bind (text_of a) float_of_string_opt,
+          Option.bind (text_of b) float_of_string_opt )
+      with
+      | Some x, Some y ->
+          let v = match e with Minus _ -> x -. y | _ -> x +. y in
+          Ok
+            (V
+               ( Data.Simple Data.Number,
+                 Some
+                   (Data.One
+                      (if Float.is_integer v then string_of_int (int_of_float v)
+                       else string_of_float v)) ))
+      | _ ->
+          Error
+            (Printf.sprintf
+               "%s cannot be worked out: `+` and `-` join two numbers, or move \
+                a date by days (`today + 21 days`)."
+               (quoted (written e))))
+  | Cmp (op, l, r) -> (
+      let* a = value l in
+      let* b = value r in
+      match (snd a, snd b) with
+      | None, None -> Ok (B (op = "=" || op = "<=" || op = ">="))
+      | None, _ | _, None -> Ok (B (op = "!="))
+      | _ -> (
+          match same a b with
+          | Some c ->
+              Ok
+                (B
+                   (match op with
+                   | "=" -> c = 0
+                   | "!=" -> c <> 0
+                   | "<" -> c < 0
+                   | "<=" -> c <= 0
+                   | ">" -> c > 0
+                   | _ -> c >= 0))
+          | None ->
+              Ok
+                (B
+                   (if op = "!=" then snd a <> snd b
+                    else snd a = snd b && op = "="))))
+  | Is_empty x -> (
+      let* _, v = value x in
+      match v with
+      | None | Some (Data.Many []) | Some (Data.Pairs []) -> Ok (B true)
+      | _ -> Ok (B false))
+  | Is_missing x ->
+      let* _, v = value x in
+      Ok (B (v = None))
+  | Includes (l, r) -> (
+      let* t, v = value l in
+      let* b = value r in
+      match v with
+      | Some (Data.Many vs) ->
+          let et = element (Data.bare t) in
+          Ok
+            (B
+               (List.exists
+                  (function
+                    | Data.One _ as x -> same (et, Some x) b = Some 0
+                    | _ -> false)
+                  vs))
+      | _ -> Ok (B false))
+  | And (a, b) ->
+      let* x = truth a in
+      if not x then Ok (B false)
+      else
+        let* y = truth b in
+        Ok (B y)
+  | Or (a, b) ->
+      let* x = truth a in
+      if x then Ok (B true)
+      else
+        let* y = truth b in
+        Ok (B y)
+  | Not a ->
+      let* x = truth a in
+      Ok (B (not x))
+
+and eval_truth env e : (bool, string) Stdlib.result =
+  let* r = eval env e in
+  match r with
+  | B b -> Ok b
+  | V (_, Some (Data.One s)) when lower s = "yes" -> Ok true
+  | V (_, Some (Data.One s)) when lower s = "no" -> Ok false
+  | _ -> Error (Printf.sprintf "%s is not a condition." (quoted (written e)))
+
+(** A value to keep in a field. *)
+let eval_value env e : (Data.value option, string) Stdlib.result =
+  let* r = eval env e in
+  match r with
+  | V (_, v) -> Ok v
+  | B b -> Ok (Some (Data.One (if b then "yes" else "no")))
+  | R _ ->
+      Error
+        (Printf.sprintf "%s is records, not a value. Count them: `count(...)`."
+           (quoted (written e)))

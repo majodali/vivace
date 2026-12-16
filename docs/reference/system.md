@@ -442,14 +442,15 @@ may not, since it does not exist yet there.
 
 These parts are written in a **plain form**: signs and brackets
 where the rest of the notation has words. The meaning is being
-worked out first; words will follow (D46). Conditions after `where`
-are those of questions in [data.md](data.md).
+worked out first; words will follow (D46). The plain form has one
+language for values and conditions (D47): the same after `where`, in
+`WAY when:`, in a body and in what a scenario expects.
 
 ```
       lend {copy} to {member}
         gives: a loan
         ends: lent, already out
-        already out when: count(loans where copy is {copy} and returned on is missing) > 0
+        already out when: exists(loans where copy = {copy} and returned on is missing)
         does:
           add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
         makes true: {copy} is lent to {member}
@@ -457,53 +458,96 @@ are those of questions in [data.md](data.md).
 
 | Line beneath an operation | Meaning |
 |---|---|
-| `WAY when: VALUE SIGN VALUE` | The operation ends this way when the condition holds. Looked at in the order written; if none holds, it ends in the ordinary way (the first of `ends:`) |
+| `WAY when: CONDITION` | The operation ends this way when the condition holds. Looked at in the order written; if none holds, it ends in the ordinary way (the first of `ends:`) |
 | `does:` | What it does to the records when it ends in the ordinary way, a line to each change, in order. If one is refused, none is made |
 
 | Line beneath `does:` | Meaning |
 |---|---|
 | `add RECORD: FIELD = VALUE, FIELD = VALUE` | A new record. The fields may also be written one to a line beneath |
-| `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY` |
+| `add RECORD to {SLOT}.FIELD: FIELD = VALUE` | A new record held inside another: added to the end of a list that record holds (`add piece of work to {repair job}.work done: ...`) |
+| `change {SLOT}: FIELD = VALUE` | Change the record a slot holds |
+| `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY`, a value |
 | `change every RECORDS where CONDITION: FIELD = VALUE` | Change each record found |
-| `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
+| `remove {SLOT}`, `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
 | `remove every RECORDS where CONDITION` | Remove each record found |
 | `give VALUE` | What the operation answers with. Without it, an operation that adds an identified record gives that record |
 
+**Values.**
+
 | A value | Meaning |
 |---|---|
-| `{copy}` | The record in that slot: what identifies it |
-| `{member}.address` | A field of the record in a slot |
+| `{copy}` | What a slot holds: a record, or a plain value |
+| `{member}.address`, `{loan}.member.address.town` | A field of a record, with a dot; and a field of that, as far as records go |
 | `today` | The day the scenario says it is |
 | `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
-| `count(RECORDS where CONDITION)` | How many records there are |
-| `2026-12-20`, `worn`, `"two words"`, `12` | A value written out |
+| `count(RECORDS)`, `count(RECORDS where CONDITION)` | How many records there are |
+| `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
+| `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
+| `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |
 | `missing` | No value: in `change`, it takes away a field that is `if any` |
 
-The lines beneath an operation may come in any order. In `add`, a
-field that is `if any`, a list, a set or a map may be left out; any
-other must be set. A value of several words is written as it is
-(`status = in progress`). A value the tool cannot work out, or one of
-the wrong shape for its field, refuses the change.
+**Conditions.**
 
-The signs of a condition are `=`, `!=`, `<`, `<=`, `>`, `>=`. A key
-of several fields is written with `/`: `remove hold {title} /
-{member}`. A body may only touch records in the repositories its
+| A condition | Meaning |
+|---|---|
+| `VALUE = VALUE`, `!=`, `<`, `<=`, `>`, `>=` | Two values compared: numbers as numbers, dates in order, text without regard to capitals |
+| `VALUE is missing`, `VALUE is not missing` | Of one value that is `if any` |
+| `VALUE is empty`, `VALUE is not empty` | Of a list, a set, or what points here |
+| `VALUE includes VALUE` | Of a list or a set |
+| `exists(RECORDS where CONDITION)` | There is at least one |
+| `A and B`, `A or B`, `not A`, `(A)` | Joined; `and` binds tighter than `or` |
+
+After `where`, a name that is a field of the record is that field
+(`copy`, `returned on`, `member.address.town`); anything else is a
+value written out. `+` and `-` stand with a space each side.
+
+The lines beneath an operation may come in any order. In `add`, a
+field that is `if any`, a list, a set or a map, or one the model
+numbers ([data.md](data.md#a-record)), may be left out; any other
+must be set. A body may only touch records in the repositories its
 component keeps.
+
+**Checked with nothing run.** `vivace check` reads every condition
+and body against the data model: a slot or a field that is not
+there, a value of the wrong type for its field, a record of the wrong
+type, a field never set, an immutable field changed, `empty` said of
+one value or `missing` of a list.
+
+**Plain values in slots.** A slot takes a record, or a plain value:
+`{NAME: TYPE}` with a type of text, number, date or yes or no, or the
+type alone (`{date}`) when there is one of it.
+
+```
+      register {name: text} with {phone: text}
+        gives: a customer
+        does:
+          add customer: name = {name}, phone = {phone}
+      log {minutes: number} minutes of {work: text} on {repair job}
+        does:
+          add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
+```
+
+A step fills such a slot with the value itself (`log 30 minutes of
+"a new chain" on the repair job`; text in quotes), or with a name
+beginning `the` (`register the name with the phone`), which a
+scenario then gives a value.
 
 **A scenario** is one run of an activity against an example set of
 the data model, with what is expected afterwards:
 
 ```
-scenario Tom borrows Walden
-  of: Borrow
-  from: a quiet week
-  today: 2026-12-10
-  the copy: B-220
-  the member: M-9
+scenario Kit brings a first bicycle in
+  of: Bring a first bicycle in
+  from: a week in March
+  today: 2026-03-09
+  the name: Kit Wu
+  the phone: 555 0199
   expect:
     ends: done
-    loans where member is M-9: B-220 / 2026-12-10
-    how many loans: 2
+    customers where name = "Kit Wu": 555 0199
+    {repair job}.status: done
+    count(repair jobs where finished = today): 1
+    not yet finished: J-2, J-4
 ```
 
 | Line | Meaning |
@@ -512,8 +556,17 @@ scenario Tom borrows Walden
 | `from: EXAMPLE SET` | The records it begins with |
 | `today: DATE` | The day, where a body speaks of `today` |
 | `the THING: KEY` | Which record each thing of `concerns:` is |
+| `the NAME: VALUE` | A plain value a step names |
 | `WHO chooses: WAY` | The way taken at a `WHO chooses:` of the activity, one line for each choice met, in order |
-| `expect:` | `ends:` and how the activity ended, then questions and their answers, as in an example set |
+| `expect:` | `ends:` and how the activity ended; then lines `WHAT: ANSWER` |
+
+What is expected is a question of the data model by its name (`not
+yet finished`), or anything of the plain form: records (`loans where
+member = {member}`, answered by what identifies each, or `none`), a
+value (`{repair job}.status`, `count(holds)`), or a condition
+(answered `yes` or `no`). Each thing of the activity is a slot
+there, under its name without `the`: the things of `concerns:`, the
+plain values, and what steps were given (`gives: the repair job`).
 
 The steps are run in order. A step that names an operation with a
 body is run: its conditions decide how it ends, its `does:` changes
@@ -530,15 +583,17 @@ block that was not taken leave a gap.
 
 `vivace check` runs every scenario and counts those that went as
 expected; one that did not is a problem. `vivace show FILE SCENARIO`
-shows what happened, step by step.
+shows what happened, step by step. The examples are
+`examples/systems/library.system` and `repairs.system`.
 
-Not yet in the notation: a slot for a plain value such as a date or a
-number, so a scenario cannot bring in someone new; a new key for a
-record that is added (a next number, text joined); adding to a list
-held inside a record; a step given a list or a plain value; what a user answers in
-a scenario; repeating more than once; what an operation makes true
-when it does not end in the ordinary way; the steps inside a
-component that carry an operation out.
+Not yet in the notation: a step given a list or a plain value as its
+answer; text joined to text; changing or removing one record held
+inside a list; a value worked out across a list (a sum of minutes);
+what a user answers in a scenario; repeating more than once; what an
+operation makes true when it does not end in the ordinary way; the
+steps inside a component that carry an operation out. Questions and
+example sets in a `.data` file are still written in words
+([data.md](data.md#questions-and-conditions)), not in the plain form.
 
 ## Unfinished is allowed
 

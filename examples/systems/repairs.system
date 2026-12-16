@@ -1,0 +1,127 @@
+# A repair shop, to show operations that take plain values, a record
+# numbered by the model, and adding to a list held inside a record.
+# The bodies and the conditions are in the plain form.
+
+system Repair shop
+domain: bicycle repair
+data: Shop records
+about: A customer brings a bicycle in, the workshop repairs it, and the customer collects it.
+
+users:
+  customer: someone who owns a bicycle and wants it repaired
+  mechanic: does the work of a repair job
+  counter staff: books bicycles in and hands them back
+
+components:
+  customer book: keeps the customers and their bicycles
+    keeps: customer book
+    can:
+      is {phone: text} known
+        ends: not known, known
+        known when: exists(customers where phone = {phone})
+        reads: customers
+      register {name: text} with {phone: text}
+        gives: a customer
+        does:
+          add customer: name = {name}, phone = {phone}
+        adds: a customer
+      enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}
+        gives: a bicycle
+        does:
+          add bicycle: frame number = {frame number}, owner = {customer}, make = {make}, kind = {kind}
+        makes true: {bicycle} belongs to {customer}
+        adds: a bicycle
+  job sheet: keeps the repair jobs and the work done in each
+    keeps: job sheet
+    can:
+      book a job for {bicycle}
+        gives: a repair job
+        ends: booked, already in the workshop
+        already in the workshop when: exists(repair jobs where bicycle = {bicycle} and (status = waiting or status = in progress))
+        does:
+          add repair job: bicycle = {bicycle}, booked in = today, status = waiting
+        makes true: {repair job} is for {bicycle}
+        adds: a repair job
+      start {repair job}
+        ends: started, already started
+        already started when: {repair job}.status != waiting
+        does:
+          change {repair job}: status = in progress
+        changes: a repair job
+      log {minutes: number} minutes of {work: text} on {repair job}
+        does:
+          add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
+        changes: a repair job
+      finish {repair job}
+        ends: finished, nothing done
+        nothing done when: {repair job}.work done is empty
+        does:
+          change {repair job}: status = done, finished = today
+        makes true: {repair job} is finished
+        changes: a repair job
+
+activity Bring a first bicycle in
+  started by: customer
+  goal: a customer the shop has not seen before has a bicycle repaired
+  achieves: the repair job is finished
+  customer tells counter staff: my bicycle needs repairing
+  counter staff asks customer book: is the phone known
+    ends: not known, known
+    when known:
+      counter staff tells customer: welcome back
+      stops
+  counter staff sets in customer book: register the name with the phone
+    gives: the customer
+  counter staff sets in customer book: enter the customer's bicycle the frame number, make the make, kind the kind
+    gives: the bicycle
+  counter staff sets in job sheet: book a job for the bicycle
+    gives: the repair job
+    ends: booked, already in the workshop
+    when already in the workshop:
+      stops
+  mechanic updates job sheet: start the repair job
+    ends: started, already started
+    when already started:
+      stops
+  mechanic updates job sheet: log 30 minutes of the work on the repair job
+  mechanic updates job sheet: finish the repair job
+    ends: finished, nothing done
+    when nothing done:
+      stops
+  mechanic tells counter staff: the job is finished
+
+# Kit Wu has never been to the shop: nothing of Kit is in the example
+# set, so the scenario gives plain values and the steps make the records.
+
+scenario Kit brings a first bicycle in
+  of: Bring a first bicycle in
+  from: a week in March
+  today: 2026-03-09
+  the name: Kit Wu
+  the phone: 555 0199
+  the frame number: KW70001
+  the make: Brompton
+  the kind: city
+  the work: Fit a new chain
+  expect:
+    ends: done
+    customers where name = "Kit Wu": 555 0199
+    {repair job}.job number: J-6
+    {repair job}.status: done
+    {repair job}.bicycle.owner.name: Kit Wu
+    count(repair jobs where finished = today): 1
+    not yet finished: J-2, J-4
+
+scenario Ana is known already
+  of: Bring a first bicycle in
+  from: a week in March
+  today: 2026-03-09
+  the name: Ana Lima
+  the phone: 555 0101
+  the frame number: KW70001
+  the make: Brompton
+  the kind: city
+  the work: Fit a new chain
+  expect:
+    ends: stopped, known
+    count(customers): 4

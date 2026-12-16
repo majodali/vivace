@@ -20,9 +20,6 @@ type result = {
   problems : (int * string) list;
 }
 
-type env = { slots : (string * string) list; today : string option }
-(** What a body is run with: the slots of the operation, and the day. *)
-
 let ( let* ) = Result.bind
 
 let find_sub s w from =
@@ -58,321 +55,64 @@ let record_of_prefix (d : Data.t) text =
          compare (String.length b.rname) (String.length a.rname))
        d.records)
 
-let slot_key env name =
-  match List.assoc_opt (lower (String.trim name)) env.slots with
-  | Some k -> Ok k
-  | None ->
-      Error
-        (Printf.sprintf "{%s} is not a slot of this operation. Its slots: %s."
-           name
-           (if env.slots = [] then "none"
-            else
-              String.concat ", "
-                (List.map (fun (s, _) -> "{" ^ s ^ "}") env.slots)))
+(** How one record is named in a body: by the slot that holds it, or by its
+    record and what identifies it. *)
+type target = Held of Expr.t | Keyed of Data.record * Expr.t
 
-(** A field of the record a slot holds: [{member}.address]. *)
-let slot_field (d : Data.t) (st : Data.state) env name rest :
-    (Data.value option * int, string) Stdlib.result =
-  (* [rest] begins after the dot; the field is the longest name it begins. *)
-  let* key = slot_key env name in
-  match Data.find_record d.records (String.trim name) with
-  | None -> Error (Printf.sprintf "{%s} is not a record." name)
-  | Some r -> (
-      let fields =
-        List.sort
-          (fun (a : Data.field) b ->
-            compare (String.length b.fname) (String.length a.fname))
-          r.fields
-      in
-      match
-        List.find_opt
-          (fun (f : Data.field) -> starts (lower f.fname) (lower rest))
-          fields
-      with
-      | None ->
-          Error
-            (Printf.sprintf "%s has no field that %s begins with."
-               (String.capitalize_ascii (Data.article r.rname))
-               (quoted rest))
-      | Some f -> (
-          match
-            List.find_opt
-              (fun (row : Data.row) -> Data.key_text r row.values = key)
-              (Data.rows_in st r.rname)
-          with
-          | None ->
-              Error (Printf.sprintf "There is no %s %s." r.rname (quoted key))
-          | Some row ->
-              Ok (List.assoc_opt f.fname row.values, String.length f.fname)))
+type sets = (string * Expr.t) list
 
-(** The text with every slot, field of a slot and [today] written out. *)
-let subst (d : Data.t) st env text : (string, string) Stdlib.result =
-  let b = Buffer.create 64 in
-  let n = String.length text in
-  let rec go i =
-    if i >= n then Ok ()
-    else if text.[i] = '{' then (
-      match String.index_from_opt text i '}' with
-      | None -> Error "A slot is written `{RECORD}`, and one is not closed."
-      | Some j ->
-          let name = String.sub text (i + 1) (j - i - 1) in
-          if j + 1 < n && text.[j + 1] = '.' then
-            let rest = String.sub text (j + 2) (n - j - 2) in
-            let* v, used = slot_field d st env name rest in
-            match v with
-            | Some (Data.One s) ->
-                Buffer.add_string b s;
-                go (j + 2 + used)
-            | None ->
-                Buffer.add_string b "missing";
-                go (j + 2 + used)
-            | Some _ ->
-                Error
-                  (Printf.sprintf
-                     "{%s}.%s is not a single value, so it cannot stand inside \
-                      a longer expression."
-                     name (String.sub rest 0 used))
-          else
-            let* k = slot_key env name in
-            Buffer.add_string b k;
-            go (j + 1))
-    else if
-      i + 5 <= n
-      && String.sub text i 5 = "today"
-      && (i = 0
-         || not
-              (Char.lowercase_ascii text.[i - 1] >= 'a'
-              && Char.lowercase_ascii text.[i - 1] <= 'z'))
-      && (i + 5 = n
-         || not
-              (Char.lowercase_ascii text.[i + 5] >= 'a'
-              && Char.lowercase_ascii text.[i + 5] <= 'z'))
-    then
-      match env.today with
-      | Some t ->
-          Buffer.add_string b t;
-          go (i + 5)
-      | None ->
-          Error
-            "This speaks of `today`, and the scenario does not say what day it \
-             is. Add `today: YYYY-MM-DD` to the scenario."
-    else (
-      Buffer.add_char b text.[i];
-      go (i + 1))
-  in
-  let* () = go 0 in
-  Ok (Buffer.contents b)
-
-let query (d : Data.t) st text :
-    (Data.row list * Data.record, string) Stdlib.result =
-  let* q = Data.parse_query d.records text in
-  let r = Option.get (Data.find_record d.records q.of_type) in
-  Ok (Data.run d.records st q, r)
-
-(** The last [+] or [-] with a space each side, outside brackets. *)
-let last_sign s =
-  let n = String.length s in
-  let depth = ref 0 and found = ref None in
-  for i = 0 to n - 3 do
-    if s.[i] = '(' then incr depth;
-    if s.[i] = ')' then decr depth;
-    if
-      !depth = 0
-      && s.[i] = ' '
-      && (s.[i + 1] = '+' || s.[i + 1] = '-')
-      && s.[i + 2] = ' '
-    then found := Some (i, s.[i + 1])
-  done;
-  !found
-
-let rec eval (d : Data.t) st env expr :
-    (Data.value option, string) Stdlib.result =
-  let e = String.trim expr in
-  let n = String.length e in
-  if lower e = "missing" then Ok None
-  else if n >= 2 && e.[0] = '"' && e.[n - 1] = '"' then
-    Ok (Some (Data.One (String.sub e 1 (n - 2))))
-  else
-    let whole_field =
-      if n > 2 && e.[0] = '{' then
-        match String.index_opt e '}' with
-        | Some j when j + 1 < n && e.[j + 1] = '.' -> (
-            let name = String.sub e 1 (j - 1) in
-            let rest = String.sub e (j + 2) (n - j - 2) in
-            match slot_field d st env name rest with
-            | Ok (v, used) when used = String.length rest -> Some v
-            | _ -> None)
-        | _ -> None
-      else None
-    in
-    match whole_field with
-    | Some v -> Ok v
-    | None -> (
-        let* s = subst d st env e in
-        let s = String.trim s in
-        let m = String.length s in
-        if starts "count(" s && m > 0 && s.[m - 1] = ')' then
-          let* rows, _ = query d st (String.sub s 6 (m - 7)) in
-          Ok (Some (Data.One (string_of_int (List.length rows))))
-        else
-          match last_sign s with
-          | Some (i, sign) -> (
-              let left = String.sub s 0 i in
-              let right = String.trim (String.sub s (i + 3) (m - i - 3)) in
-              let* l = eval d st { env with slots = [] } left in
-              let l = match l with Some (Data.One x) -> x | _ -> "" in
-              let days =
-                List.find_map
-                  (fun w ->
-                    if Data.ends_with w right then
-                      int_of_string_opt
-                        (String.trim
-                           (String.sub right 0
-                              (String.length right - String.length w)))
-                    else None)
-                  [ " days"; " day" ]
-              in
-              match
-                (days, float_of_string_opt l, float_of_string_opt right)
-              with
-              | Some k, _, _ when Data.is_date l ->
-                  Ok
-                    (Some
-                       (Data.One (Day.shift l (if sign = '+' then k else -k))))
-              | None, Some a, Some c ->
-                  let v = if sign = '+' then a +. c else a -. c in
-                  Ok
-                    (Some
-                       (Data.One
-                          (if Float.is_integer v then
-                             string_of_int (int_of_float v)
-                           else string_of_float v)))
-              | _ ->
-                  Error
-                    (Printf.sprintf
-                       "%s cannot be worked out: `+` and `-` move a date by \
-                        days (`today + 21 days`) or join two numbers."
-                       (quoted e)))
-          | None ->
-              if String.contains s '"' || String.contains s '(' then
-                Error
-                  (Printf.sprintf
-                     "%s cannot be worked out. A value is a slot, a field of a \
-                      slot, `today`, `count(...)`, a date moved by days, a sum \
-                      of two numbers, or one value written out."
-                     (quoted e))
-              else Ok (Some (Data.One s)))
-
-(** A condition of the plain form: two values and a sign between them. *)
-let test d st env text : (bool, string) Stdlib.result =
-  let signs = [ " >= "; " <= "; " != "; " > "; " < "; " = " ] in
-  match
-    List.find_map
-      (fun sg ->
-        (* Outside the brackets of a count. *)
-        let close =
-          match String.rindex_opt text ')' with Some i -> i | None -> 0
-        in
-        match find_sub text sg close with
-        | Some i -> Some (sg, i)
-        | None -> (
-            match find_sub text sg 0 with
-            | Some i when String.index_opt text '(' = None -> Some (sg, i)
-            | Some i
-              when match String.index_opt text '(' with
-                   | Some p -> i < p
-                   | None -> true ->
-                Some (sg, i)
-            | _ -> None))
-      signs
-  with
-  | None ->
-      Error
-        (Printf.sprintf
-           "%s is not a condition. Write two values with one of =, !=, <, <=, \
-            >, >= between them, as `count(loans where copy is {copy}) > 0`."
-           (quoted text))
-  | Some (sg, i) ->
-      let k = String.length sg in
-      let* l = eval d st env (String.sub text 0 i) in
-      let* r =
-        eval d st env (String.sub text (i + k) (String.length text - i - k))
-      in
-      let str = function Some (Data.One x) -> lower x | _ -> "missing" in
-      let l = str l and r = str r in
-      let c =
-        match (float_of_string_opt l, float_of_string_opt r) with
-        | Some a, Some b -> compare a b
-        | _ -> compare l r
-      in
-      Ok
-        (match String.trim sg with
-        | ">=" -> c >= 0
-        | "<=" -> c <= 0
-        | "!=" -> c <> 0
-        | ">" -> c > 0
-        | "<" -> c < 0
-        | _ -> c = 0)
-
-(** One line of a body, taken apart: what is done, to which record, how it is
-    found, and the fields set. *)
+(** One line of a body, read. *)
 type statement =
-  | Add of Data.record * (string * string) list
-  | Change of Data.record * string * (string * string) list  (** by key *)
-  | Change_every of string * (string * string) list  (** by a question *)
-  | Remove of Data.record * string
-  | Remove_every of string
-  | Give of string
+  | Add of Data.record * sets
+  | Add_to of Data.record * Expr.t * string * sets
+      (** to a list held inside another record *)
+  | Change of target * sets
+  | Change_every of Expr.t * sets
+  | Remove of target
+  | Remove_every of Expr.t
+  | Give of Expr.t
 
 let statement (d : Data.t) (n : Source.node) : (statement, string) Stdlib.result
     =
   let t = String.trim n.text in
   let head, inline =
-    match String.index_opt t ':' with
+    (* The colon that ends the head stands outside slots and quotes. *)
+    let depth = ref 0 and quote = ref false and at = ref None in
+    String.iteri
+      (fun i c ->
+        if c = '"' then quote := not !quote
+        else if not !quote then
+          if c = '{' then incr depth
+          else if c = '}' then decr depth
+          else if c = ':' && !depth = 0 && !at = None then at := Some i)
+      t;
+    match !at with
     | Some i ->
         ( String.trim (String.sub t 0 i),
           String.trim (String.sub t (i + 1) (String.length t - i - 1)) )
     | None -> (t, "")
   in
-  let sets =
-    List.filter
-      (fun x -> x <> "")
-      (Data.split_top "," inline
-      @ List.map (fun (c : Source.node) -> String.trim c.text) n.children)
-  in
-  let rec assigns acc = function
-    | [] -> Ok (List.rev acc)
-    | a :: rest -> (
-        match find_sub a " = " 0 with
-        | Some i ->
-            assigns
-              (( String.trim (String.sub a 0 i),
-                 String.trim (String.sub a (i + 3) (String.length a - i - 3)) )
-              :: acc)
-              rest
-        | None ->
-            Error
-              (Printf.sprintf "%s does not set a field. Write `FIELD = VALUE`."
-                 (quoted a)))
-  in
-  let fields (r : Data.record) sets =
-    match
-      List.find_opt
-        (fun (f, _) ->
-          not
-            (List.exists
-               (fun (x : Data.field) -> lower x.fname = lower f)
-               r.fields))
-        sets
-    with
-    | Some (f, _) ->
-        Error
-          (Printf.sprintf "%s has no field %s.%s"
-             (String.capitalize_ascii (Data.article r.rname))
-             (quoted f)
-             (System.closest f
-                (List.map (fun (x : Data.field) -> x.fname) r.fields)))
-    | None -> Ok sets
+  let sets () =
+    let rec go acc = function
+      | [] -> Ok (List.rev acc)
+      | a :: rest -> (
+          match find_sub a " = " 0 with
+          | Some i ->
+              let* e =
+                Expr.parse (String.sub a (i + 3) (String.length a - i - 3))
+              in
+              go ((String.trim (String.sub a 0 i), e) :: acc) rest
+          | None ->
+              Error
+                (Printf.sprintf
+                   "%s does not set a field. Write `FIELD = VALUE`." (quoted a))
+          )
+    in
+    go []
+      (List.filter
+         (fun x -> x <> "")
+         (Data.split_top "," inline
+         @ List.map (fun (c : Source.node) -> String.trim c.text) n.children))
   in
   let no_record what =
     Error
@@ -381,56 +121,192 @@ let statement (d : Data.t) (n : Source.node) : (statement, string) Stdlib.result
          (String.concat ", "
             (List.map (fun (r : Data.record) -> r.rname) d.records)))
   in
-  if starts "give " t then Ok (Give (after "give" t))
+  let target what =
+    let what = String.trim what in
+    if starts "{" what then
+      let* e = Expr.parse what in
+      Ok (Held e)
+    else
+      match record_of_prefix d what with
+      | Some (r, key) when key <> "" ->
+          let* e = Expr.parse key in
+          Ok (Keyed (r, e))
+      | Some (r, _) ->
+          Error
+            (Printf.sprintf
+               "%s does not say which %s. Name it by the slot that holds it \
+                (`{%s}`) or by what identifies it (`%s KEY`)."
+               (quoted what) r.rname r.rname r.rname)
+      | None -> no_record what
+  in
+  let rows what =
+    let* e = Expr.parse what in
+    match e with
+    | Expr.Word p -> Ok (Expr.Rows (p, None))
+    | Expr.Rows _ -> Ok e
+    | _ ->
+        Error
+          (Printf.sprintf
+             "%s does not say which records: `every RECORDS where CONDITION`."
+             (quoted what))
+  in
+  if starts "give " t then
+    let* e = Expr.parse (after "give" t) in
+    Ok (Give e)
   else if starts "add " head then
     match record_of_prefix d (after "add" head) with
     | Some (r, "") ->
-        let* sets = assigns [] sets in
-        let* sets = fields r sets in
+        let* sets = sets () in
         Ok (Add (r, sets))
+    | Some (r, rest) when starts "to " rest -> (
+        let* e = Expr.parse (after "to" rest) in
+        let* sets = sets () in
+        match e with
+        | Expr.Dot (base, f) -> Ok (Add_to (r, base, f, sets))
+        | _ ->
+            Error
+              (Printf.sprintf
+                 "`add %s to` is followed by the list it is added to, a field \
+                  of a record: `add %s to {RECORD}.FIELD: ...`."
+                 r.rname r.rname))
     | _ -> no_record (after "add" head)
   else if starts "change every " head then
-    let q = after "change every" head in
-    let* parsed = Data.parse_query d.records q in
-    let r = Option.get (Data.find_record d.records parsed.of_type) in
-    let* sets = assigns [] sets in
-    let* sets = fields r sets in
-    Ok (Change_every (q, sets))
+    let* r = rows (after "change every" head) in
+    let* sets = sets () in
+    Ok (Change_every (r, sets))
   else if starts "change " head then
-    match record_of_prefix d (after "change" head) with
-    | Some (r, key) when key <> "" ->
-        let* sets = assigns [] sets in
-        let* sets = fields r sets in
-        Ok (Change (r, key, sets))
-    | _ -> no_record (after "change" head)
+    let* tg = target (after "change" head) in
+    let* sets = sets () in
+    Ok (Change (tg, sets))
   else if starts "remove every " t then
-    let q = after "remove every" t in
-    let* _ = Data.parse_query d.records q in
-    Ok (Remove_every q)
+    let* r = rows (after "remove every" t) in
+    Ok (Remove_every r)
   else if starts "remove " t then
-    match record_of_prefix d (after "remove" t) with
-    | Some (r, key) when key <> "" -> Ok (Remove (r, key))
-    | _ -> no_record (after "remove" t)
+    let* tg = target (after "remove" t) in
+    Ok (Remove tg)
   else
     Error
       (Printf.sprintf
          "%s is not a line of a body. A body has `add RECORD: FIELD = VALUE, \
-          ...`, `change RECORD KEY: FIELD = VALUE`, `change every RECORDS \
-          where CONDITION: FIELD = VALUE`, `remove RECORD KEY`, `remove every \
-          RECORDS where CONDITION` and `give VALUE`."
+          ...`, `add RECORD to {RECORD}.FIELD: ...`, `change {RECORD}: FIELD = \
+          VALUE`, `change RECORD KEY: ...`, `change every RECORDS where \
+          CONDITION: ...`, `remove {RECORD}`, `remove RECORD KEY`, `remove \
+          every RECORDS where CONDITION` and `give VALUE`."
          (quoted t))
 
-(** The record a statement touches, for what its component may keep. *)
-let touched (d : Data.t) = function
-  | Add (r, _) -> Some ("adds", r)
-  | Change (r, _, _) -> Some ("changes", r)
-  | Remove (r, _) -> Some ("removes", r)
-  | Change_every (q, _) | Remove_every q -> (
-      match Data.parse_query d.records q with
-      | Ok p ->
-          Some ("changes", Option.get (Data.find_record d.records p.of_type))
-      | Error _ -> None)
-  | Give _ -> None
+(** What is wrong with a line of a body, with nothing run, and the record it
+    touches. *)
+let statement_faults (d : Data.t) slots (stmt : statement) :
+    (string * Data.record) option * string list =
+  let faults = ref [] in
+  let fault m = if not (List.mem m !faults) then faults := !faults @ [ m ] in
+  let check row e =
+    let s, fs = Expr.check d slots row e in
+    List.iter fault fs;
+    s
+  in
+  let set_faults what (r : Data.record) ~adding (sets : sets) =
+    List.iter
+      (fun (f, e) ->
+        let s = check None e in
+        match Expr.find_field r f with
+        | None -> fault (Expr.no_field r f)
+        | Some x -> (
+            (if not adding then
+               match Data.change_fault r x with Some m -> fault m | None -> ());
+            match Expr.fits d r x e s with Some m -> fault m | None -> ()))
+      sets;
+    if adding then
+      List.iter
+        (fun (x : Data.field) ->
+          match Data.bare x.ty with
+          | Data.Back _ | Data.Open _ | Data.Bad | Data.List _ | Data.Set _
+          | Data.Map _ ->
+              ()
+          | _ ->
+              if
+                (not x.optional) && x.numbered = None
+                && not
+                     (List.exists (fun (f, _) -> lower f = lower x.fname) sets)
+              then
+                fault
+                  (Printf.sprintf
+                     "`%s` does not set %s, which is never missing." what
+                     (quoted x.fname)))
+        r.fields
+  in
+  let target = function
+    | Held e -> (
+        match check None e with
+        | Expr.Ty t -> (
+            match Data.bare t with
+            | Data.Record n when Data.keyed d.records n ->
+                Data.find_record d.records n
+            | _ ->
+                fault
+                  (Printf.sprintf
+                     "%s does not hold a record that is identified, so it \
+                      cannot be changed or removed by name."
+                     (quoted (Expr.written e)));
+                None)
+        | _ -> None)
+    | Keyed (r, e) ->
+        ignore (check None e);
+        if r.key = [] then
+          fault
+            (Printf.sprintf
+               "%s is not identified by anything, so one cannot be named. Use \
+                `every %s where CONDITION`."
+               (String.capitalize_ascii (Data.article r.rname))
+               r.plural);
+        Some r
+  in
+  let rows e = match check None e with Expr.Recs r -> Some r | _ -> None in
+  let touched =
+    match stmt with
+    | Give e ->
+        ignore (check None e);
+        None
+    | Add (r, sets) ->
+        set_faults ("add " ^ r.rname) r ~adding:true sets;
+        Some ("adds", r)
+    | Add_to (r, base, f, sets) -> (
+        set_faults ("add " ^ r.rname) r ~adding:true sets;
+        (match check None (Expr.Dot (base, f)) with
+        | Expr.Ty t -> (
+            match Data.bare t with
+            | Data.List (Data.Record m | Data.Private m)
+            | Data.Set (Data.Record m | Data.Private m)
+              when lower m = lower r.rname ->
+                ()
+            | t ->
+                fault
+                  (Printf.sprintf
+                     "%s is %s, not a list of %s, so %s cannot be added to it."
+                     (quoted (Expr.written (Expr.Dot (base, f))))
+                     (Data.held d.records t) r.plural (Data.article r.rname)))
+        | _ -> ());
+        match check None base with
+        | Expr.Ty t -> (
+            match Data.bare t with
+            | Data.Record n ->
+                Option.map
+                  (fun r -> ("changes", r))
+                  (Data.find_record d.records n)
+            | _ -> None)
+        | _ -> None)
+    | Change (tg, sets) ->
+        let r = target tg in
+        Option.iter (fun r -> set_faults "change" r ~adding:false sets) r;
+        Option.map (fun r -> ("changes", r)) r
+    | Change_every (e, sets) ->
+        let r = rows e in
+        Option.iter (fun r -> set_faults "change" r ~adding:false sets) r;
+        Option.map (fun r -> ("changes", r)) r
+    | Remove tg -> Option.map (fun r -> ("removes", r)) (target tg)
+    | Remove_every e -> Option.map (fun r -> ("removes", r)) (rows e)
+  in
+  (touched, !faults)
 
 let set_to vs =
   ": "
@@ -447,67 +323,147 @@ let set_to vs =
 
 (** Run one line of a body. Gives the state after, what was done in words, and
     what the operation gives back if this line says. *)
-let exec (d : Data.t) st env (n : Source.node) :
-    (Data.state * string list * string option, string) Stdlib.result =
+let exec (d : Data.t) (env : Expr.env) (n : Source.node) :
+    (Data.state * string list * Expr.bound option, string) Stdlib.result =
+  let st = env.st in
   let* stmt = statement d n in
-  let values sets =
+  let values (r : Data.record) (sets : sets) =
     let rec go acc = function
       | [] -> Ok (List.rev acc)
-      | (f, e) :: rest ->
-          let* v = eval d st env e in
-          go ((f, v) :: acc) rest
+      | (f, e) :: rest -> (
+          match Expr.find_field r f with
+          | None -> Error (Expr.no_field r f)
+          | Some x ->
+              let* v = Expr.eval_value env e in
+              go ((x.fname, v) :: acc) rest)
     in
     go [] sets
   in
-  let real (r : Data.record) f =
-    match
-      List.find_opt (fun (x : Data.field) -> lower x.fname = lower f) r.fields
-    with
-    | Some x -> x.fname
-    | None -> f
+  let find = function
+    | Held e -> (
+        let* r = Expr.eval env e in
+        match r with
+        | Expr.V (t, Some (Data.One k)) -> (
+            match Data.bare t with
+            | Data.Record n -> (
+                let r = Option.get (Data.find_record d.records n) in
+                match Expr.find_row env r k with
+                | Some row -> Ok (r, row)
+                | None ->
+                    Error
+                      (Printf.sprintf "There is no %s %s." r.rname (quoted k)))
+            | _ ->
+                Error
+                  (Printf.sprintf "%s does not hold a record."
+                     (quoted (Expr.written e))))
+        | _ ->
+            Error
+              (Printf.sprintf "%s does not hold a record."
+                 (quoted (Expr.written e))))
+    | Keyed (r, e) -> (
+        let* v = Expr.eval_value env e in
+        match v with
+        | Some (Data.One k) -> (
+            match Expr.find_row env r k with
+            | Some row -> Ok (r, row)
+            | None ->
+                Error
+                  (Printf.sprintf "There is no %s %s." r.rname
+                     (quoted (Data.norm_key k))))
+        | _ ->
+            Error
+              (Printf.sprintf "%s does not name a record."
+                 (quoted (Expr.written e))))
   in
-  let key_of e =
-    let* v = eval d st env e in
-    match v with
-    | Some (Data.One k) -> Ok (Data.norm_key k)
-    | _ -> Error (Printf.sprintf "%s does not name a record." (quoted e))
+  let rows e =
+    let* r = Expr.eval env e in
+    match r with
+    | Expr.R (r, rows) -> Ok (r, rows)
+    | _ -> Error (Printf.sprintf "%s is not records." (quoted (Expr.written e)))
   in
-  let find (r : Data.record) k =
-    match
-      List.find_opt
-        (fun (row : Data.row) -> Data.key_text r row.values = k)
-        (Data.rows_in st r.rname)
-    with
-    | Some row -> Ok row
-    | None -> Error (Printf.sprintf "There is no %s %s." r.rname (quoted k))
+  let present vs =
+    List.filter_map (fun (f, v) -> Option.map (fun v -> (f, v)) v) vs
   in
   match stmt with
   | Give e -> (
-      let* v = eval d st env e in
-      match v with
-      | Some (Data.One s) -> Ok (st, [], Some s)
-      | _ ->
-          Error (Printf.sprintf "%s is not a single value to give." (quoted e)))
+      let* r = Expr.eval env e in
+      match r with
+      | Expr.V (t, v) -> Ok (st, [], Some (t, v))
+      | Expr.B b ->
+          Ok
+            ( st,
+              [],
+              Some
+                ( Data.Simple Data.Yes_no,
+                  Some (Data.One (if b then "yes" else "no")) ) )
+      | Expr.R _ ->
+          Error
+            (Printf.sprintf "%s is records; an operation gives one value."
+               (quoted (Expr.written e))))
   | Add (r, sets) ->
-      let* vs = values sets in
-      let vs =
-        List.filter_map (fun (f, v) -> Option.map (fun v -> (real r f, v)) v) vs
-      in
-      let* st, row = Data.add d.records st r vs in
+      let* vs = values r sets in
+      let* st, row = Data.add d.records st r (present vs) in
       Ok
         ( st,
           [ "added " ^ Data.name_of r row ],
-          if r.key = [] then None else Some (Data.key_text r row.values) )
-  | Change (r, key, sets) ->
-      let* k = key_of key in
-      let* row = find r k in
-      let* vs = values sets in
+          if r.key = [] then None
+          else
+            Some
+              (Data.Record r.rname, Some (Data.One (Data.key_text r row.values)))
+        )
+  | Add_to (r, base, f, sets) -> (
+      let* o, row = find (Held base) in
+      let* vs = values r sets in
+      let vs = present vs in
+      (* What is held inside is checked as it is written. *)
+      let fault =
+        List.find_map
+          (fun (x : Data.field) ->
+            match (Data.bare x.ty, List.assoc_opt x.fname vs) with
+            | (Data.Simple _ as t), Some (Data.One s) ->
+                Data.literal_fault (quoted x.fname) t s
+            | ( ( Data.Back _ | Data.Open _ | Data.Bad | Data.List _
+                | Data.Set _ | Data.Map _ ),
+                _ ) ->
+                None
+            | _, None when not x.optional ->
+                Some
+                  (Printf.sprintf "%s has no %s, which is never missing."
+                     (String.capitalize_ascii (Data.article r.rname))
+                     (quoted x.fname))
+            | _ -> None)
+          r.fields
+      in
+      match (fault, Expr.find_field o f) with
+      | Some m, _ -> Error m
+      | None, None -> Error (Expr.no_field o f)
+      | None, Some x ->
+          let had =
+            match List.assoc_opt x.fname row.values with
+            | Some (Data.Many l) -> l
+            | _ -> []
+          in
+          let* st, row =
+            Data.change d.records st o row
+              [
+                (x.fname, Some (Data.Many (had @ [ Data.Inside (r.rname, vs) ])));
+              ]
+          in
+          Ok
+            ( st,
+              [
+                Printf.sprintf "added %s to %s of %s" (Data.article r.rname)
+                  (quoted x.fname) (Data.name_of o row);
+              ],
+              None ))
+  | Change (tg, sets) ->
+      let* r, row = find tg in
+      let* vs = values r sets in
       let* st, row = Data.change d.records st r row vs in
       Ok (st, [ "changed " ^ Data.name_of r row ^ set_to vs ], None)
-  | Change_every (q, sets) ->
-      let* q = subst d st env q in
-      let* rows, r = query d st q in
-      let* vs = values sets in
+  | Change_every (e, sets) ->
+      let* r, found = rows e in
+      let* vs = values r sets in
       let rec each st said = function
         | [] -> Ok (st, said, None)
         | row :: rest ->
@@ -516,15 +472,13 @@ let exec (d : Data.t) st env (n : Source.node) :
               (said @ [ "changed " ^ Data.name_of r row ^ set_to vs ])
               rest
       in
-      each st [] rows
-  | Remove (r, key) ->
-      let* k = key_of key in
-      let* row = find r k in
+      each st [] found
+  | Remove tg ->
+      let* r, row = find tg in
       let* st, also = Data.remove d.records st r row in
       Ok (st, ("removed " ^ Data.name_of r row) :: also, None)
-  | Remove_every q ->
-      let* q = subst d st env q in
-      let* rows, r = query d st q in
+  | Remove_every e ->
+      let* r, found = rows e in
       let rec each st said = function
         | [] -> Ok (st, said, None)
         | row :: rest ->
@@ -534,7 +488,26 @@ let exec (d : Data.t) st env (n : Source.node) :
               let* st, also = Data.remove d.records st r row in
               each st (said @ (("removed " ^ Data.name_of r row) :: also)) rest
       in
-      each st [] rows
+      each st [] found
+
+let simple_of = function
+  | "number" -> Data.Simple Data.Number
+  | "date" -> Data.Simple Data.Date
+  | "yes or no" -> Data.Simple Data.Yes_no
+  | _ -> Data.Simple Data.Text
+
+(** The type of each slot of an operation. *)
+let slot_types (d : Data.t) (o : System.operation) =
+  List.map
+    (fun sl ->
+      ( lower sl,
+        match List.assoc_opt sl o.plains with
+        | Some (_ as w) -> simple_of w
+        | None -> (
+            match Data.find_record d.records sl with
+            | Some r -> Data.Record r.rname
+            | None -> Data.Bad) ))
+    o.slots
 
 (** What can be seen wrong in the bodies before anything is run. *)
 let static (s : System.t) (d : Data.t) : (int * string) list =
@@ -544,37 +517,41 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
     (fun (p : System.participant) ->
       List.iter
         (fun (o : System.operation) ->
+          let slots = slot_types d o in
           List.iter
-            (fun (e, line, _) ->
+            (fun (e, line, cond) ->
               if not (List.exists (fun x -> lower x = lower e) o.oends) then
                 problem line
                   (Printf.sprintf
                      "`%s when:` names an ending that `%s` does not have%s." e
                      o.oname
                      (if o.oends = [] then ": it has no `ends:`"
-                      else " (" ^ String.concat ", " o.oends ^ ")")))
-            o.guards;
-          List.iter
-            (fun (_, line, cond) ->
-              if
-                not
-                  (List.exists
-                     (fun sg -> find_sub cond sg 0 <> None)
-                     [ " >= "; " <= "; " != "; " > "; " < "; " = " ])
-              then
-                problem line
-                  (Printf.sprintf
-                     "%s is not a condition. Write two values with one of =, \
-                      !=, <, <=, >, >= between them, as `count(loans where \
-                      copy is {copy}) > 0`."
-                     (quoted cond)))
+                      else " (" ^ String.concat ", " o.oends ^ ")"));
+              match Expr.parse cond with
+              | Error m -> problem line m
+              | Ok c -> (
+                  let sort, faults = Expr.check d slots None c in
+                  List.iter (problem line) faults;
+                  match sort with
+                  | Expr.Truth | Expr.Unknown -> ()
+                  | _ ->
+                      problem line
+                        (Printf.sprintf
+                           "%s is not a condition. A condition compares two \
+                            values (`=`, `!=`, `<`, `<=`, `>`, `>=`), or is \
+                            `... is empty`, `... is missing`, `... includes \
+                            ...` or `exists(...)`, as `exists(loans where copy \
+                            = {copy})`."
+                           (quoted cond))))
             o.guards;
           List.iter
             (fun (n : Source.node) ->
               match statement d n with
               | Error m -> problem n.line m
               | Ok stmt -> (
-                  match touched d stmt with
+                  let touched, faults = statement_faults d slots stmt in
+                  List.iter (problem n.line) faults;
+                  match touched with
                   | Some (verb, r) ->
                       let repo =
                         List.find_opt
@@ -671,6 +648,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   let st = ref (match example with Some e -> e.rows | None -> []) in
   let things = ref [] in
   let choices = ref [] in
+  let later = ref [] in
+  let plain_ref = ref (fun (_ : string) -> (None : string option)) in
   let trace = ref [] in
   let say m = trace := !trace @ [ m ] in
   let record_for kind =
@@ -696,18 +675,38 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   a.concerns
               with
               | None ->
-                  problem c.line
-                    (Printf.sprintf
-                       "%s is not something %s concerns at its start%s."
-                       (quoted k) (quoted a.aname)
-                       (if a.concerns = [] then ""
-                        else
-                          " (it concerns "
-                          ^ String.concat ", "
-                              (List.map
-                                 (fun (x : Domain.thing) -> x.name)
-                                 a.concerns)
-                          ^ ")"))
+                  (* Not a thing: a plain value some step speaks of. *)
+                  later :=
+                    (fun () ->
+                      match !plain_ref k with
+                      | Some w -> (
+                          let v = Data.unquote v in
+                          match
+                            Data.literal_fault (quoted k) (simple_of w) v
+                          with
+                          | Some m -> problem c.line m
+                          | None ->
+                              things :=
+                                !things
+                                @ [
+                                    (lower k, (simple_of w, Some (Data.One v)));
+                                  ])
+                      | None ->
+                          problem c.line
+                            (Printf.sprintf
+                               "%s is not something %s concerns at its \
+                                start%s, nor a plain value one of its steps \
+                                gives an operation."
+                               (quoted k) (quoted a.aname)
+                               (if a.concerns = [] then ""
+                                else
+                                  " (it concerns "
+                                  ^ String.concat ", "
+                                      (List.map
+                                         (fun (x : Domain.thing) -> x.name)
+                                         a.concerns)
+                                  ^ ")")))
+                    :: !later
               | Some x -> (
                   match record_for x.kind with
                   | None ->
@@ -732,7 +731,13 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                               else
                                 " There are: " ^ String.concat ", " have ^ ".")
                              (System.closest key have))
-                      else things := !things @ [ (lower k, key) ])))
+                      else
+                        things :=
+                          !things
+                          @ [
+                              ( lower k,
+                                (Data.Record r.rname, Some (Data.One key)) );
+                            ])))
       | k, Some v when String.length k > 8 && Data.ends_with " chooses" k ->
           choices :=
             !choices
@@ -747,10 +752,41 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             (Printf.sprintf
                "I can't read %s in a scenario. Its lines are `of: ACTIVITY`, \
                 `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each \
-                thing the activity concerns, `WHO chooses: WAY`, and \
-                `expect:`."
+                thing the activity concerns, `the NAME: VALUE` for a plain \
+                value a step gives, `WHO chooses: WAY`, and `expect:`."
                (quoted c.text)))
     n.children;
+  let op_of (stp : System.step) =
+    match stp.op with
+    | None -> None
+    | Some name ->
+        Option.bind
+          (List.find_opt
+             (fun (p : System.participant) -> p.pname = stp.towards)
+             s.participants)
+          (fun p ->
+            List.find_opt (fun (o : System.operation) -> o.oname = name) p.can)
+  in
+  (* A plain value the steps speak of by name, and its type. *)
+  let plain_named k =
+    match activity with
+    | None -> None
+    | Some a ->
+        List.find_map
+          (fun (stp : System.step) ->
+            match op_of stp with
+            | Some o when List.length o.slots = List.length stp.fills ->
+                List.find_map
+                  (fun (slot, fill) ->
+                    match List.assoc_opt slot o.plains with
+                    | Some w when fill = lower k -> Some w
+                    | _ -> None)
+                  (List.combine o.slots stp.fills)
+            | _ -> None)
+          a.steps
+  in
+  plain_ref := plain_named;
+  List.iter (fun f -> f ()) (List.rev !later);
   let ended = ref "" in
   (match activity with
   | Some a when example <> None && !problems = [] -> (
@@ -822,19 +858,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             (System.verb_word stp.verb)
             stp.towards stp.content
         in
-        let the_op =
-          match stp.op with
-          | None -> None
-          | Some name ->
-              Option.bind
-                (List.find_opt
-                   (fun (p : System.participant) -> p.pname = stp.towards)
-                   s.participants)
-                (fun p ->
-                  List.find_opt
-                    (fun (o : System.operation) -> o.oname = name)
-                    p.can)
-        in
+        let the_op = op_of stp in
         match the_op with
         | None ->
             say (head ^ "  (words: nothing is run)");
@@ -848,36 +872,66 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               say (head ^ "  !! " ^ m);
               raise (Over "not run to its end")
             in
-            let keys =
-              List.map
-                (fun fill ->
-                  match List.assoc_opt fill !things with
-                  | Some k -> k
-                  | None ->
+            if List.length o.slots <> List.length stp.fills then
+              fail
+                (Printf.sprintf
+                   "the step's words do not fill the slots of `%s`." o.oname);
+            let bounds =
+              List.map2
+                (fun slot fill ->
+                  match
+                    (List.assoc_opt fill !things, List.assoc_opt slot o.plains)
+                  with
+                  | Some b, _ -> b
+                  | None, Some w ->
+                      (* A plain value may be written in the step itself. *)
+                      let v = Data.unquote fill in
+                      let t = simple_of w in
+                      if
+                        (w = "text" && v <> fill)
+                        || (w <> "text" && Data.literal_fault "" t v = None)
+                      then (t, Some (Data.One v))
+                      else if starts "the " fill then
+                        fail
+                          (Printf.sprintf
+                             "the scenario does not say what %s is. Add `%s: \
+                              VALUE`."
+                             (quoted fill) fill)
+                      else
+                        fail
+                          (Printf.sprintf
+                             "{%s} of `%s` takes %s, and %s is not one. Write \
+                              the value in the step%s, or name it (`the %s`) \
+                              and give it in the scenario (`the %s: VALUE`)."
+                             slot o.oname
+                             (if w = "text" then "text" else Data.article w)
+                             (quoted fill)
+                             (if w = "text" then ", in quotes" else "")
+                             slot slot)
+                  | None, None ->
                       fail
                         (Printf.sprintf
                            "the scenario does not say which record %s is. Add \
                             `%s: KEY`."
                            (quoted fill) fill))
-                stp.fills
+                o.slots stp.fills
             in
-            let env =
-              {
-                slots =
-                  List.rev
-                    (List.fold_left2
-                       (fun acc sl k ->
-                         if List.mem_assoc (lower sl) acc then acc
-                         else (lower sl, k) :: acc)
-                       [] o.slots keys);
-                today;
-              }
+            let slots =
+              List.rev
+                (List.fold_left2
+                   (fun acc sl b ->
+                     if List.mem_assoc (lower sl) acc then acc
+                     else (lower sl, b) :: acc)
+                   [] o.slots bounds)
             in
+            let env () : Expr.env = { d; st = !st; slots; today; row = None } in
             let ordinary = match o.oends with e :: _ -> Some e | [] -> None in
             let ending =
               List.find_map
                 (fun (e, _, cond) ->
-                  match test d !st env cond with
+                  match
+                    Result.bind (Expr.parse cond) (Expr.eval_truth (env ()))
+                  with
                   | Ok true -> Some e
                   | Ok false -> None
                   | Error m -> fail m)
@@ -897,7 +951,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               let before = !st in
               List.iter
                 (fun (b : Source.node) ->
-                  match exec d !st env b with
+                  match exec d (env ()) b with
                   | Ok (st', said, g) ->
                       st := st';
                       done_ := !done_ @ said;
@@ -909,8 +963,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               match stp.given with
               | Some name -> (
                   match !gave with
-                  | Some k ->
-                      things := (name, k) :: List.remove_assoc name !things
+                  | Some b ->
+                      things := (name, b) :: List.remove_assoc name !things
                   | None ->
                       fail
                         (Printf.sprintf
@@ -982,21 +1036,83 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                        else Printf.sprintf "%s  (expected: %s)" !ended want),
                       ok )
               | qtext, Some want when want <> "" && !ended <> "not run" -> (
-                  let q =
+                  (* A question of the data model by its name, or anything
+                     of the plain form. *)
+                  let got =
                     match
                       List.find_opt
                         (fun (name, _, _) -> lower name = lower qtext)
                         d.questions
                     with
-                    | Some (_, _, q) -> Ok q
-                    | None -> Data.parse_query d.records qtext
+                    | Some (_, _, q) -> Ok (Data.answer d.records !st q)
+                    | None -> (
+                        let slots =
+                          List.map
+                            (fun (k, b) ->
+                              ( (if starts "the " k then after "the " k else k),
+                                b ))
+                            !things
+                        in
+                        let* e = Expr.parse qtext in
+                        let e =
+                          match e with
+                          | Expr.Word p when Expr.plural_record d p <> None ->
+                              Expr.Rows (p, None)
+                          | e -> e
+                        in
+                        let faults =
+                          match e with
+                          | Expr.Word _ ->
+                              [
+                                Printf.sprintf
+                                  "%s is neither a question of %s nor \
+                                   something of the plain form, as \
+                                   `count(loans)` or `loans where member = \
+                                   {member}`."
+                                  (quoted qtext) d.name;
+                              ]
+                          | _ ->
+                              snd
+                                (Expr.check d
+                                   (List.map (fun (k, (t, _)) -> (k, t)) slots)
+                                   None e)
+                        in
+                        match faults with
+                        | m :: _ -> Error m
+                        | [] -> (
+                            let* r =
+                              Expr.eval
+                                { d; st = !st; slots; today; row = None }
+                                e
+                            in
+                            match r with
+                            | Expr.R (_, []) -> Ok "none"
+                            | Expr.R (r, rows) ->
+                                Ok
+                                  (String.concat ", "
+                                     (List.map
+                                        (fun (row : Data.row) ->
+                                          Data.key_text r row.values)
+                                        rows))
+                            | Expr.B b -> Ok (if b then "yes" else "no")
+                            | Expr.V (_, Some (Data.One x)) -> Ok x
+                            | Expr.V (_, None) -> Ok "missing"
+                            | Expr.V (_, Some (Data.Many vs)) ->
+                                Ok
+                                  (if vs = [] then "none"
+                                   else
+                                     String.concat ", "
+                                       (List.map
+                                          (function
+                                            | Data.One x -> x | _ -> "...")
+                                          vs))
+                            | Expr.V _ -> Ok "..."))
                   in
-                  match q with
+                  match got with
                   | Error m ->
                       problem g.line m;
                       None
-                  | Ok q ->
-                      let got = Data.answer d.records !st q in
+                  | Ok got ->
                       let norm x =
                         List.sort compare
                           (List.map Data.norm_key (Data.commas (lower x)))
@@ -1030,7 +1146,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
 
 let all (s : System.t) (d : Data.t) : (int * string) list * result list =
   let results = List.map (scenario s d) s.scenarios in
-  (static s d @ List.concat_map (fun r -> r.problems) results, results)
+  let fixed = static s d in
+  (* What a body has wrong is said once, not again by each scenario that
+     runs into it. *)
+  let again (_, m) = List.exists (fun (_, f) -> find_sub m f 0 <> None) fixed in
+  ( fixed
+    @ List.filter
+        (fun x -> not (again x))
+        (List.concat_map (fun r -> r.problems) results),
+    results )
 
 let show (r : result) : string =
   let b = Buffer.create 256 in

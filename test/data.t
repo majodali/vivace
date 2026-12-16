@@ -1065,3 +1065,61 @@ never transferred.
       The customer "2" cannot be removed: it is pointed to by "lent to" of the bicycle F-1 and "helpers" of the job J-1. Remove or change those first.
     change the bicycle F-2
       "owner" of a bicycle is immutable: it is never changed once written.
+
+A record's key may be numbered by the model (D47): `numbered from J-1`.
+A record added without it is given the next number.
+
+  $ cat > numbered.data <<END
+  > data Tickets
+  > about: Tickets, numbered as they come.
+  > 
+  > a ticket has:
+  >   number: text, numbered from T-08
+  >   about what: text
+  >   raised on: date, numbered from 1
+  >   colour: text, numbered from red
+  >   identified by: number
+  > 
+  > repositories:
+  >   desk: keeps tickets
+  > 
+  > examples: two
+  >   tickets:
+  >     | number | about what | raised on  | colour |
+  >     | T-09   | a leak     | 2026-01-05 | red    |
+  >     |        | a draught  | 2026-01-06 | red    |
+  >   expect:
+  >     tickets where about what is a draught: T-10
+  > 
+  > examples: three
+  >   from: two
+  >   add a ticket:
+  >     about what: a squeak
+  >     raised on: 2026-01-07
+  >     colour: blue
+  >   expect:
+  >     tickets where about what is a squeak: T-11
+  > END
+  $ vivace check numbered.data
+  Tickets (a data model): 1 record type, 2 example sets
+  
+  Problems (2)
+    - `numbered from` is said of a text or a number, and "raised on" is neither. [line 7]
+    - `numbered from` gives the first value, which ends in a number, as `numbered from J-1`; "red" does not. [line 8]
+  
+  Not sound: 2 problems to fix.
+  [1]
+  $ sed 's/date, numbered from 1/date/; s/text, numbered from red/text/' numbered.data > good.data
+  $ vivace check good.data
+  Tickets (a data model): 1 record type, 2 example sets
+  
+  Sound: every type can be read, and every example fits its type. 2 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace show good.data three | sed -n '/tickets/,$p'
+  tickets (3)
+    | number | about what | raised on  | colour |
+    | T-09   | a leak     | 2026-01-05 | red    |
+    | T-10   | a draught  | 2026-01-06 | red    |
+    | T-11   | a squeak   | 2026-01-07 | blue   |
+  
+  Expected
+    tickets where about what is a squeak: T-11

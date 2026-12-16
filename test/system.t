@@ -1168,7 +1168,7 @@ What cannot be so is a problem.
     - Only a component keeps the system's records: "member" is a user. What a user knows or an external system stores is not in the system's data model. [line 7]
     - "shelf list" is not a repository of Library records. Its repositories: catalogue, membership, loans register, post book. [line 11]
     - "tittles" is not a type. What an operation gives is text, number, date, yes or no, a record of Library records (title, copy, member, address, loan, notice, notice line, hold), or a list or a set of one of these; `, if any` may follow. Did you mean "title"? [line 14]
-    - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 16]
+    - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. For a plain value write `{NAME: TYPE}`, as `{fault: text}`. [line 16]
     - `lend {copy} to {member}` adds a loan, and loans are kept in the repository "loans register", which "catalogue" does not keep. Leave them to whoever keeps that repository and ask it, or have "catalogue" keep it (`keeps: loans register`) if nothing else does. [line 19]
     - No repository of Library records keeps addresses, so nothing can change one. A record with nothing to identify it is kept inside the record that holds it: name that record. [line 21]
     - "a volume" is not a record of Library records. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 23]
@@ -1241,7 +1241,8 @@ the component holds them; to keep a repository is to hold every fact
 about the kinds its records are of (D44).
 
   $ grep -c "carries:\|holds:" ../examples/systems/library.system
-  3
+  0
+  [1]
   $ vivace show ../examples/systems/library.system "loans register" | sed -n '/^Holds/,/^$/p'
   Holds
     - a copy is lent to a member
@@ -1338,8 +1339,8 @@ may name what it is given.
   Afterwards
     ends: done
     still out: B-104 / 2026-12-10
-    loans where member is M-9: B-104 / 2026-12-10
-    how many holds: 0
+    loans where member = {member}: B-104 / 2026-12-10
+    count(holds): 0
   $ vivace show ../examples/systems/library.system "Tom asks twice"
   Tom asks twice (a scenario of "Get a title that is out", from "a quiet week")
   
@@ -1352,7 +1353,7 @@ may name what it is given.
   
   Afterwards
     ends: stopped, already held
-    how many holds: 1
+    count(holds where member = {member}): 1
   $ cat > lend.system <<END
   > system Desk
   > domain: library
@@ -1369,13 +1370,13 @@ may name what it is given.
   >       lend {copy} to {member}
   >         gives: a loan
   >         ends: lent, already out
-  >         already out when: count(loans where copy is {copy} and returned on is missing) > 0
+  >         already out when: exists(loans where copy = {copy} and returned on is missing)
   >         does:
   >           add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
   >         makes true: {copy} is lent to {member}
   >       extend {loan} by a week
   >         does:
-  >           change loan {loan}: due = {loan}.due + 7 days
+  >           change {loan}: due = {loan}.due + 7 days
   >       who has {copy}
   >         gives: a member, if any
   > 
@@ -1399,8 +1400,9 @@ may name what it is given.
   >   the member: M-9
   >   expect:
   >     ends: done
-  >     loans where member is M-9: B-220 / 2026-12-10
-  >     loans where due is 2027-01-07: B-220 / 2026-12-10
+  >     loans where member = {member}: B-220 / 2026-12-10
+  >     loans where due = 2027-01-07 and member.address.town = Ely: B-220 / 2026-12-10
+  >     {loan}.sent to.street: 4 Mill Lane
   > 
   > scenario Tom wants what Ana has
   >   of: Borrow
@@ -1410,7 +1412,7 @@ may name what it is given.
   >   the member: M-9
   >   expect:
   >     ends: stopped, already out
-  >     how many loans: 1
+  >     count(loans): 1
   > END
   $ vivace check lend.system
   Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
@@ -1435,8 +1437,9 @@ may name what it is given.
   
   Afterwards
     ends: done
-    loans where member is M-9: B-220 / 2026-12-10
-    loans where due is 2027-01-07: B-220 / 2026-12-10
+    loans where member = {member}: B-220 / 2026-12-10
+    loans where due = 2027-01-07 and member.address.town = Ely: B-220 / 2026-12-10
+    {loan}.sent to.street: 4 Mill Lane
   $ vivace show lend.system Borrow | sed -n '/^Steps/,$p'
   Steps, in order
     1. member asks register: lend the copy to the member  [operation]
@@ -1469,7 +1472,7 @@ What cannot be so, in a body, a step's answer or a scenario.
   >       lend {copy} to {member}
   >         gives: a loan
   >         ends: lent, already out
-  >         lost when: count(loans where copy is {copy}) > 0
+  >         lost when: count(loans where copy = {copy}) > 0
   >         already out when: {copy} is out
   >         does:
   >           add loan: copy = {copy}, member = {member}, lent on = today, colour = blue
@@ -1531,19 +1534,22 @@ What cannot be so, in a body, a step's answer or a scenario.
   $ vivace check bad.system
   Desk (a system): 1 user, 1 component, 0 external systems, 2 activities
   
-  Problems (15)
+  Problems (18)
     - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 31]
     - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
     - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
     - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 16]
-    - "{copy} is out" is not a condition. Write two values with one of =, !=, <, <=, >, >= between them, as `count(loans where copy is {copy}) > 0`. [line 17]
-    - A loan has no field "colour". [line 19]
+    - I can't read "{copy} is out". `is` is followed by `empty`, `missing`, `not empty` or `not missing`. To compare two values write `=` or `!=`. [line 17]
+    - A loan has no field "colour". Its fields: copy, member, lent on, due, returned on, sent to. [line 19]
+    - `add loan` does not set "due", which is never missing. [line 19]
+    - `add loan` does not set "sent to", which is never missing. [line 19]
     - `lend {copy} to {member}` adds holds, and "register" does not keep the repository they are in ("catalogue"). [line 20]
-    - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `change RECORD KEY: FIELD = VALUE`, `change every RECORDS where CONDITION: FIELD = VALUE`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 21]
-    - In the scenario "Refused", step 1: `scrap {copy}` was refused. "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 45]
+    - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `add RECORD to {RECORD}.FIELD: ...`, `change {RECORD}: FIELD = VALUE`, `change RECORD KEY: ...`, `change every RECORDS where CONDITION: ...`, `remove {RECORD}`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 21]
+    - "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 24]
+    - `add loan` does not set "sent to", which is never missing. [line 24]
     - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
-    - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member). [line 54]
-    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `WHO chooses: WAY`, and `expect:`. [line 55]
+    - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 54]
+    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, and `expect:`. [line 55]
     - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
     - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
     - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
@@ -1557,65 +1563,136 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 32]
     - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 45]
   
-  Not sound: 15 problems to fix.
+  Not sound: 18 problems to fix.
   Scenarios: 4 run, 0 as expected.
   [1]
 
-What the fourth system trial wrote is kept. After it: a goal and an
-operation's `makes true:` may speak of the record a step is given; a
-value that cannot be worked out, or is of the wrong shape for its
-field, is refused and not stored as text.
+One language for conditions and values (D47). What is wrong in a body
+is found with nothing run: a field that is not there, a value of the
+wrong type for its field, `empty` said of one value and `missing` of a
+list, a record of the wrong type, a field never set.
 
-  $ mkdir four && cp ../usability/system-4/written/* four/
-  $ vivace check four/shop.system | tail -2
-  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
-  Scenarios: 2 run, 2 as expected.
-  $ sed 's/^        adds: a repair job$/        makes true: {repair job} is for {bicycle}/; s/^  needs: the bicycle belongs to the customer$/  achieves: the repair job is for the bicycle, the repair job is collected/' four/shop.system > four/goal.system
-  $ vivace check four/goal.system | tail -2
-  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
-  Scenarios: 2 run, 2 as expected.
-  $ vivace show four/goal.system "Get a bicycle repaired" | sed -n '/5\./,/gives/p'
-    5. counter staff sets in job sheet: book a job for the bicycle  [operation]
-       carries: the repair job is for the bicycle
-       gives: the repair job
-    15. mechanic tells counter staff: the job is finished
-    16. counter staff asks text service: text the customer that the repair job is finished  [operation]
-       ends: sent, not delivered
-       when not delivered:
-         17. counter staff tells customer: your bicycle is ready (by telephone)
-         continues
-    18. customer tells counter staff: I have come for my bicycle
-    19. counter staff asks stockroom: what does the part cost  [operation]
-    20. counter staff tells customer: what there is to pay
-    21. customer tells counter staff: the payment
-    22. counter staff updates job sheet: mark the repair job collected  [operation]
-       carries: the repair job is collected
-       ends: collected, not finished
-       when not finished:
-         23. counter staff tells customer: it is not ready yet
-         stops
-    24. counter staff tells customer: here is your bicycle
+  $ cp "../examples/systems/bicycle repair.domain" ../examples/systems/repairs.data .
+  $ cat > faults.system <<END
+  > system Shop
+  > domain: bicycle repair
+  > data: Shop records
+  > about: A shop with faults in its bodies.
+  > 
+  > users:
+  >   mechanic: works
+  > 
+  > components:
+  >   job sheet: keeps the repair jobs
+  >     keeps: job sheet
+  >     can:
+  >       book {bicycle} in
+  >         gives: a repair job
+  >         ends: booked, here already, odd
+  >         here already when: exists(repair jobs where bike = {bicycle})
+  >         odd when: {bicycle}.owner.phones is empty
+  >         does:
+  >           add repair job: job number = count(repair jobs) + 1, bicycle = {bicycle}, booked in = tomorrow, status = new
+  >       start {repair job}
+  >         ends: started, not waiting, bare, late
+  >         not waiting when: {repair job}.status is empty
+  >         bare when: {repair job}.work done is missing
+  >         late when: {repair job}.booked in > 7
+  >         does:
+  >           change {repair job}: status = in progress, booked in = today, bicycle = {repair job}
+  >           change {part}: price = 3
+  >           add part to {repair job}.work done: name = Chain
+  >           add piece of work to {repair job}.work done: description = Oiled
+  >           give {repair job}.bicycle.owner.name + 1
+  >       count the jobs of {bicycle}
+  >         ends: some, none
+  >         none when: count(repair jobs where bicycle = {bicycle})
+  >         does:
+  >           remove every repair jobs where status = done and finished < today - 30 days
+  > END
+  $ vivace check faults.system | sed -n '/^Problems/,/^$/p'
+  Problems (17)
+    - A repair job has no field "bike". Its fields: job number, bicycle, booked in, finished, status, work done. [line 16]
+    - A customer has no field "phones". Did you mean "phone"? Its fields: name, phone, email. [line 17]
+    - "booked in" is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 19]
+    - "job number" of a repair job is text, and "count(repair jobs) + 1" is a number. [line 19]
+    - "status" is one of waiting, in progress, done, collected, not "new". [line 19]
+    - "{repair job}.status" is one of waiting, in progress, done, collected: one value, which is missing or not, never empty. Write `{repair job}.status is missing`. [line 22]
+    - "{repair job}.work done" is a list; each a piece of work, held inside, which is never missing: with nothing in it, it is empty. Write `{repair job}.work done is empty`. [line 23]
+    - "{repair job}.booked in" is a date, written YYYY-MM-DD, and "7" is not one. [line 24]
+    - "bicycle" of a repair job is a bicycle, and "{repair job}" is a repair job. [line 26]
+    - "booked in" of a repair job is immutable: it is never changed once written. [line 26]
+    - {part} is not a slot here. The slots: {repair job}. [line 27]
+    - "{repair job}.work done" is a list; each a piece of work, held inside, not a list of parts, so a part cannot be added to it. [line 28]
+    - `add part` does not set "part number", which is never missing. [line 28]
+    - `add part` does not set "price", which is never missing. [line 28]
+    - `add piece of work` does not set "minutes", which is never missing. [line 29]
+    - "{repair job}.bicycle.owner.name" is not a number. `+` and `-` join two numbers, or move a date by days (`today + 21 days`). [line 30]
+    - "count(repair jobs where bicycle = {bicycle})" is not a condition. A condition compares two values (`=`, `!=`, `<`, `<=`, `>`, `>=`), or is `... is empty`, `... is missing`, `... includes ...` or `exists(...)`, as `exists(loans where copy = {copy})`. [line 33]
   
-  Where it can finish
-    - at its last step
-    - stopped when step 5 ends "already in the workshop"
-    - stopped when step 9 ends "already started"
-    - stopped when step 10 ends "out of stock"
-    - stopped when step 14 ends "nothing done"
-    - stopped when step 22 ends "not finished"
-  $ sed 's/job number = count(repair jobs) + 1/job number = "J-" + count(repair jobs) + 1/' four/shop.system > four/key.system
-  $ vivace check four/key.system | sed -n '/^Problems/,/^$/p'
-  Problems (1)
-    - In the scenario "Mei has her cargo bicycle repaired", step 5: `book a job for {bicycle}` was refused. ""J-" + count(repair jobs)" cannot be worked out: `+` and `-` move a date by days (`today + 21 days`) or join two numbers. [line 106]
-  
-  $ sed 's/status = in progress$/status = in progress, work done = fitted/' four/shop.system > four/list.system
-  $ vivace check four/list.system | sed -n '/^Problems/,/^$/p'
-  Problems (1)
-    - In the scenario "Mei has her cargo bicycle repaired", step 9: `start {repair job}` was refused. "work done" of a repair job is a list; each a piece of work, held inside, and it was given a single value. [line 114]
-  
-  $ vivace show four/list.system "Mei has her cargo bicycle repaired" | tail -4
-  Ended: not run to its end
-  
-  Problems
-    - In the scenario "Mei has her cargo bicycle repaired", step 9: `start {repair job}` was refused. "work done" of a repair job is a list; each a piece of work, held inside, and it was given a single value. [line 114]
 
+The same language in a scenario, with plain values in slots, a record
+numbered by the model, and a list held inside a record added to.
+
+  $ vivace check ../examples/systems/repairs.system | tail -2
+  Sound so far: 1 thing is still open.
+  Scenarios: 2 run, 2 as expected.
+  $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in"
+  Kit brings a first bicycle in (a scenario of "Bring a first bicycle in", from "a week in March")
+  
+  What happened
+    1. customer tells counter staff: my bicycle needs repairing  (words: nothing is run)
+    2. counter staff asks customer book: is the phone known  -> not known
+    4. counter staff sets in customer book: register the name with the phone
+         added the customer 555 0199
+    5. counter staff sets in customer book: enter the customer's bicycle the frame number, make the make, kind the kind
+         added the bicycle KW70001
+    6. counter staff sets in job sheet: book a job for the bicycle  -> booked
+         added the repair job J-6
+    7. mechanic updates job sheet: start the repair job  -> started
+         changed the repair job J-6: status = in progress
+    8. mechanic updates job sheet: log 30 minutes of the work on the repair job
+         added a piece of work to "work done" of the repair job J-6
+    9. mechanic updates job sheet: finish the repair job  -> finished
+         changed the repair job J-6: status = done, finished = 2026-03-09
+    10. mechanic tells counter staff: the job is finished  (words: nothing is run)
+  
+  Ended: done
+  
+  Afterwards
+    ends: done
+    customers where name = "Kit Wu": 555 0199
+    {repair job}.job number: J-6
+    {repair job}.status: done
+    {repair job}.bicycle.owner.name: Kit Wu
+    count(repair jobs where finished = today): 1
+    not yet finished: J-2, J-4
+  $ vivace show ../examples/systems/repairs.system "customer book" | sed -n '/^Can/,/^$/p'
+  Can
+    - is {phone: text} known
+        ends: not known, known
+        reads: customers
+        used: by counter staff in Bring a first bicycle in, step 2
+    - register {name: text} with {phone: text}
+        gives: a customer
+        adds: a customer
+        used: by counter staff in Bring a first bicycle in, step 4
+    - enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}
+        gives: a bicycle
+        makes true: {bicycle} belongs to {customer}
+        adds: a bicycle
+        used: by counter staff in Bring a first bicycle in, step 5
+  
+  $ sed 's/^  the work: .*$//; s/log 30 minutes/log some minutes/' ../examples/systems/repairs.system > ../examples/systems/unsaid.system
+  $ vivace check ../examples/systems/unsaid.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - In the scenario "Kit brings a first bicycle in", step 8: {minutes} of `log {minutes: number} minutes of {work: text} on {repair job}` takes a number, and "some" is not one. Write the value in the step, or name it (`the minutes`) and give it in the scenario (`the minutes: VALUE`). [line 86]
+  
+  $ sed 's/^  the phone: 555 0199$/  the phone: 555 0199\n  the minutes: many/; s/log 30 minutes/log the minutes minutes/' ../examples/systems/repairs.system > ../examples/systems/unsaid.system
+  $ vivace check ../examples/systems/unsaid.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - "the minutes" is a number, and "many" is not one. [line 102]
+  
+  $ rm ../examples/systems/unsaid.system
+  $ vivace show ../examples/systems/repairs.data "repair job" | grep "numbered"
+    job number: text; numbered from J-1: given when a record is added without it

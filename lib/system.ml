@@ -17,6 +17,8 @@ type operation = {
   oabout : string;
   words : string list;  (** the words around the slots, one more than slots *)
   slots : string list;  (** the record each slot takes *)
+  plains : (string * string) list;
+      (** the slots that take a plain value, and its type in words *)
   gives : string;  (** the type of what it gives back; empty when nothing *)
   oends : string list;  (** the ways it can end; the first is the ordinary *)
   effects : (string * string) list;
@@ -327,7 +329,8 @@ let template s : (string list * string list, string) result =
 
 (** What stands in each slot, if these words are that sentence. *)
 let fit (words : string list) (text : string) : string list option =
-  let text = lower (String.trim text) in
+  let raw = String.trim text in
+  let text = lower raw in
   let words = List.map lower words in
   let n = String.length text in
   let at i w =
@@ -336,7 +339,10 @@ let fit (words : string list) (text : string) : string list option =
   in
   let filled a b =
     let f = String.trim (String.sub text a (b - a)) in
-    if f = "" then None else Some f
+    (* A value written in quotes keeps its capitals. *)
+    if f = "" then None
+    else if f.[0] = '"' then Some (String.trim (String.sub raw a (b - a)))
+    else Some f
   in
   let rec go pos = function
     | [] -> if pos = n then Some [] else None
@@ -569,26 +575,58 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         err k.line m;
         None
     | Ok (words, slots) ->
-        if slots <> [] then no_data k.line "A slot (`{RECORD}`)";
+        (* A slot takes a record, or a plain value: `{date}`, or `{NAME:
+           TYPE}` to name it. *)
+        let simple w =
+          List.mem (lower w) [ "text"; "number"; "date"; "yes or no" ]
+        in
+        let plains =
+          List.filter_map
+            (fun sl ->
+              match String.index_opt sl ':' with
+              | Some i ->
+                  let name = String.trim (String.sub sl 0 i) in
+                  let ty =
+                    lower
+                      (String.trim
+                         (String.sub sl (i + 1) (String.length sl - i - 1)))
+                  in
+                  if not (simple ty) then
+                    problem k.line
+                      (Printf.sprintf
+                         "The slot {%s} takes a plain value, and %s is not a \
+                          type of one. The types: text, number, date, yes or \
+                          no. A slot for a record is the record's name alone."
+                         sl (quoted ty));
+                  Some (sl, (name, ty))
+              | None ->
+                  if simple sl then Some (sl, (lower sl, lower sl)) else None)
+            slots
+        in
+        if List.length plains < List.length slots then
+          no_data k.line "A slot (`{RECORD}`)";
         let slots =
           List.map
             (fun sl ->
-              match (record_named sl, !store) with
-              | Some (one, _, _), _ -> one
-              | None, Some st ->
+              match (List.assoc_opt sl plains, record_named sl, !store) with
+              | Some (name, _), _, _ -> name
+              | None, Some (one, _, _), _ -> one
+              | None, None, Some st ->
                   problem k.line
                     (Printf.sprintf
                        "A slot names a record of the data model, and %s is not \
-                        one. Its records: %s.%s"
+                        one. Its records: %s.%s For a plain value write \
+                        `{NAME: TYPE}`, as `{fault: text}`."
                        (quoted sl)
                        (String.concat ", "
                           (List.map (fun (one, _, _) -> one) st.records))
                        (closest sl
                           (List.map (fun (one, _, _) -> one) st.records)));
                   sl
-              | None, None -> sl)
+              | None, None, None -> sl)
             slots
         in
+        let plains = List.map snd plains in
         let about = ref "" and gives = ref "" and oends = ref [] in
         let effects = ref [] and makes = ref [] in
         let guards = ref [] and body = ref [] in
@@ -713,6 +751,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             oabout = !about;
             words;
             slots;
+            plains;
             gives = !gives;
             oends = !oends;
             effects = !effects;
@@ -1218,13 +1257,14 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               match
                 match
                   List.find_opt
-                    (fun (_, fills) ->
-                      List.for_all
-                        (fun fill ->
-                          List.exists
-                            (fun (x : Domain.thing) -> lower x.name = fill)
-                            !things_now)
-                        fills)
+                    (fun ((o : operation), fills) ->
+                      List.for_all2
+                        (fun slot fill ->
+                          List.mem_assoc slot o.plains
+                          || List.exists
+                               (fun (x : Domain.thing) -> lower x.name = fill)
+                               !things_now)
+                        o.slots fills)
                     fits
                 with
                 | Some f -> Some f
@@ -1243,39 +1283,40 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               | Some (o, fills) ->
                   List.iter2
                     (fun slot fill ->
-                      let kind =
-                        match record_named slot with
-                        | Some (one, _, k) -> Option.value k ~default:one
-                        | None -> slot
-                      in
-                      let is_kind =
-                        List.exists
-                          (fun (k : Domain.kind) ->
-                            lower k.singular = lower kind)
-                          !kinds
-                      in
-                      match
-                        List.find_opt
-                          (fun (x : Domain.thing) -> lower x.name = fill)
-                          !things_now
-                      with
-                      | Some x when lower x.kind <> lower kind ->
-                          problem c.line
-                            (Printf.sprintf
-                               "`%s` takes %s where this step gives it %s, \
-                                which is %s."
-                               o.oname (article slot) (quoted fill)
-                               (article x.kind)
-                            ^ read_as o)
-                      | Some _ -> ()
-                      | None when is_kind ->
-                          problem c.line
-                            (not_concerned fill kind
-                               (List.map
-                                  (fun (x : Domain.thing) -> x.name)
-                                  !things_now)
-                            ^ read_as o)
-                      | None -> ())
+                      if not (List.mem_assoc slot o.plains) then
+                        let kind =
+                          match record_named slot with
+                          | Some (one, _, k) -> Option.value k ~default:one
+                          | None -> slot
+                        in
+                        let is_kind =
+                          List.exists
+                            (fun (k : Domain.kind) ->
+                              lower k.singular = lower kind)
+                            !kinds
+                        in
+                        match
+                          List.find_opt
+                            (fun (x : Domain.thing) -> lower x.name = fill)
+                            !things_now
+                        with
+                        | Some x when lower x.kind <> lower kind ->
+                            problem c.line
+                              (Printf.sprintf
+                                 "`%s` takes %s where this step gives it %s, \
+                                  which is %s."
+                                 o.oname (article slot) (quoted fill)
+                                 (article x.kind)
+                              ^ read_as o)
+                        | Some _ -> ()
+                        | None when is_kind ->
+                            problem c.line
+                              (not_concerned fill kind
+                                 (List.map
+                                    (fun (x : Domain.thing) -> x.name)
+                                    !things_now)
+                              ^ read_as o)
+                        | None -> ())
                     o.slots fills;
                   (* How the step ends, against how the operation can. *)
                   if o.oends <> [] then (
