@@ -104,9 +104,11 @@ D46: the model's engine stands apart from the reader, the new parts
 are in a plain form, and increment 4 is built: the answer of a step,
 operation bodies, scenarios.
 
-**Waiting on the maintainer:** the proposals after the trial of
-increment 4, in
-[domains/data.md §14](domains/data.md#14-after-the-trial-of-increment-4-proposed-next).
+D47: the five proposals after the trial of increment 4 are approved
+and built: one expression language for the plain form, bodies
+checked with nothing run, numbered keys, adding to a list held
+inside, plain values in slots
+([domains/data.md §15](domains/data.md#15-increment-5-as-built)).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

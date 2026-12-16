@@ -402,3 +402,13 @@ My view: it is workable and I would not want words instead yet, but as it stands
    - `Step 10: the scenario does not say which record "the part" is. Add `the part: KEY`. [line 118]` (good, though it is raised at a step with no body, and only when reached)
    - `Step 22: `mark {repair job} collected` was refused. "booked in" of a repair job is immutable: it is never changed once written. [line 139]` (good)
 7. `./vivace show shop.system "Get a bicycle repaired"`: "Where it can finish" lists the last step and stops at steps 5, 9, 10, 14, 22, as intended.
+
+---
+
+*Note added with D47.* `written/shop.system` is kept as the subject
+wrote it, in the plain form of increment 4. That form was replaced by
+one expression language (D47), so the file no longer passes `check`:
+`where phone is {customer}` is now `where phone = {customer}`, and
+`job number = count(repair jobs) + 1` is refused as a number written
+to a text field. `examples/systems/repairs.system` is the same shop
+in the present notation.

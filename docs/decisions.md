@@ -1020,3 +1020,73 @@ questions; that a step in free words is passed over; that a
 **Not built.** Plain values in slots (D45.2 and D45.4: when a
 scenario first needs one); a full separation of the two readers from
 their checks.
+
+## D47. One language for the plain form; numbered keys; lists held inside; plain values
+
+2026-12-16. On the five proposals of
+[domains/data.md §14](domains/data.md#14-after-the-trial-of-increment-4-proposed-next):
+"All recommendations approved, go ahead in the recommended order".
+
+1. One expression language for the plain form: a condition is the
+   same after `where`, in `WAY when:` and in a scenario; a field is
+   reached one way.
+2. A new key is declared on the record in the data model, not worked
+   out in a body.
+3. A record is added to a list held inside another with `add RECORD
+   to {SLOT}.FIELD: ...`.
+4. Plain values stand in slots (D45.2), with the scenario giving the
+   values.
+5. Bodies are checked against the data model with nothing run.
+
+Order: 1 and 5 together, then 2, 3, 4.
+
+**Built.** All five.
+
+- `lib/expr.ml`: an expression is read once into a tree, checked
+  against the data model (`Expr.check`, `Expr.fits`), and worked out
+  against the records kept (`Expr.eval`). Guards, bodies and what a
+  scenario expects all use it; `lib/run.ml` no longer reads values
+  itself (debt H12 paid for the system side).
+- `FIELD: text, numbered from J-1` on a field; `Data.add` gives the
+  next number, in a body and in an example set.
+- `add RECORD to {SLOT}.FIELD: ...`; `change {SLOT}: ...`, `remove
+  {SLOT}`.
+- `{NAME: TYPE}` and `{TYPE}` slots; a step fills one with the value
+  or with `the NAME`; a scenario line `the NAME: VALUE`.
+- The examples are `examples/systems/library.system`, converted, and
+  `repairs.system` with `repairs.data`, new.
+
+**Chosen in building, open to correction.**
+
+- The words and signs: `.` for a field; `=`, `!=`, `<`, `<=`, `>`,
+  `>=`; `is empty`, `is missing` and their `not`; `includes`;
+  `exists(...)`, `count(...)`; `and`, `or`, `not`; `/` in a key.
+  `is` no longer compares: `copy is {copy}` is refused with a message
+  that says to write `=`.
+- After `where`, a name that is a field of the record is the field;
+  anything else is a value written out. A value with `and`, `or`,
+  `is`, `not`, `where`, `includes`, a comma, a sign or a dot between
+  letters in it must be quoted.
+- Types are strict where they are known: a number worked out is not
+  written to a text field (`job number = count(repair jobs) + 1` is
+  refused; the fourth trial wrote it and got `6` among `J-1`...).
+  Text and `one of` are one type to the check.
+- `numbered from FIRST`: the next number is one more than the highest
+  there is with the same words before it, and never less than FIRST;
+  leading zeros are kept. A removed record's number can be given
+  again if it was the highest.
+- A scenario's expectation is a named question of the data model or
+  an expression; the things of the activity are slots in it
+  (`{member}`, `{repair job}`).
+- What a body has wrong is reported once by `check`, not again by
+  each scenario that runs into it.
+
+**Not built.** The questions and example sets of a `.data` file are
+still in words (`loans where returned on is missing and due is before
+2026-12-20`) and read by their own code: two languages for conditions
+remain across the two documents, one within each. Bringing questions
+onto `Expr` waits on whether the words stay as a second form of the
+same model (D46). A step's answer that is a list or a plain value;
+text joined to text; changing one record held inside a list; a sum
+across a list.
+

@@ -584,7 +584,8 @@ That is what a functional test is for (F45).
 
 ## 14. After the trial of increment 4: proposed next
 
-From F47 and F48. None is built.
+From F47 and F48. All five were approved (D47) and are built; see
+§15.
 
 1. **One expression language** for the plain form, replacing the
    three: a condition is the same after `where`, in `WAY when:` and
@@ -609,3 +610,40 @@ From F47 and F48. None is built.
    field's type without running a scenario. Follows from 1.
 
 Order recommended: 1 and 5 together, then 2, 3, 4.
+
+## 15. Increment 5, as built
+
+D47. The notation is in
+[reference/system.md](../reference/system.md#what-an-operation-does-and-scenarios)
+and, for `numbered from`, [reference/data.md](../reference/data.md#a-record).
+The examples are `examples/systems/library.system` and
+`examples/systems/repairs.system`.
+
+**The model of an expression** (`lib/expr.ml`) is a tree of twenty
+kinds of node: a word (a field of the record at hand, or a value
+written out), quoted text, `missing`, `today`, a slot, a field of a
+record, a span of days, a key of several parts, records with a
+condition, `count`, `exists`, sum and difference, a comparison, `is
+empty`, `is missing`, `includes`, `and`, `or`, `not`. Three things
+are done with a tree, and none reads text:
+
+- *checked*: its sort (a known type, a value written out, missing, a
+  condition, records) and what is wrong with it, given the type of
+  each slot and the record at hand;
+- *fitted* to a field: whether a value of that sort may be written
+  there;
+- *worked out* against the records kept, to a value with its type, a
+  truth or records.
+
+A written form is then only a reader that makes the tree. The plain
+form is the first; the words of questions (`returned on is missing
+and due is before 2026-12-20`) could be a second reader onto the same
+tree, and that is the natural next step for the data model's own
+questions (not built; see D47).
+
+**What the static check found at once.** Run on what the fourth
+trial's subject wrote, it reported `job number = count(repair jobs) +
+1` as a number written to a text field, the fault that had given a
+job the number `6` among `J-1` to `J-5` and was seen then only in a
+scenario's answer.
+

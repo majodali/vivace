@@ -1,0 +1,80 @@
+data Clinic records
+domain: clinic
+about: The records a small clinic keeps of patients, clinicians and appointments.
+
+a patient has:
+  record of: patient
+  patient number: text
+  name: text
+  born: date
+  phone: text, if any
+  appointments: every appointment whose patient is this patient
+  identified by: patient number
+
+a clinician has:
+  record of: clinician
+  initials: text
+  name: text
+  identified by: initials
+
+a note has:
+  about: Something a clinician wrote down at an appointment.
+  written on: date
+  words: text
+
+an appointment has:
+  record of: appointment
+  reference: text
+  patient: a patient
+  clinician: a clinician
+  day: date
+  state: one of booked, kept, missed, cancelled
+  notes: a list of notes
+  identified by: reference
+
+repositories:
+  patient list: keeps patients
+  staff list: keeps clinicians
+  diary: keeps appointments
+
+questions:
+  still to come: appointments where state is booked
+  with Dr Osei: appointments where clinician is KO
+
+examples: an ordinary Monday
+  patients:
+    | patient number | name        | born       | phone    |
+    | P-1            | Ana Lima    | 1984-02-11 | 555 0101 |
+    | P-2            | Tom Okafor  | 1990-07-30 |          |
+    | P-3            | Mei Chen    | 1975-11-02 | 555 0103 |
+  clinicians:
+    | initials | name          |
+    | KO       | Kwame Osei    |
+    | RS       | Ruth Silva    |
+  appointments:
+    an appointment:
+      reference: A-1
+      patient: P-1
+      clinician: KO
+      day: 2026-05-04
+      state: kept
+      notes:
+        | written on | words                 |
+        | 2026-05-04 | Blood pressure normal |
+    an appointment:
+      reference: A-2
+      patient: P-2
+      clinician: KO
+      day: 2026-05-11
+      state: booked
+      notes:
+    an appointment:
+      reference: A-3
+      patient: P-3
+      clinician: RS
+      day: 2026-05-11
+      state: booked
+      notes:
+  expect:
+    still to come: A-2, A-3
+    with Dr Osei: A-1, A-2
