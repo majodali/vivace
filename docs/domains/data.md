@@ -760,3 +760,30 @@ Still to build of D48: 3 (a slot that may be left unfilled), which
 has a question of notation put to the maintainer first, and 2 (a
 field of each of a list).
 
+## 18. A slot that may be left unfilled: what the step writes (asked)
+
+D48 approved `{phone: text, if any}`. D49 then refused two sentences
+where one is the other with words added, which is the pair this slot
+is meant to replace (`register {name} born {born}` beside `register
+{name} born {born} with phone {phone}`). What is not settled is what
+a step writes when it has no phone.
+
+- **A. The sentence is always whole.** The step names the slot
+  (`register the name born the date with phone the phone`) and the
+  scenario says `the phone: missing`, or leaves the line out. Cost:
+  none to build beyond the type; the step still reads "with phone"
+  when there is none.
+- **B. The words around the slot are optional with it.** The
+  sentence marks the part: `register {name: text} born {born: date}
+  [with phone {phone: text}]`, and a step writes it with or without.
+  Cost: a new mark in a sentence, and the reader must show that the
+  two forms of one sentence cannot be confused with any other
+  (checked where declared, as D49 does for two sentences).
+- **C. Both:** A now, B when a trial shows the whole sentence reads
+  badly.
+
+*Recommended:* B. The pair of sentences is what authors wrote
+unprompted in two trials, and it is the step without the words that
+they wanted to write; A keeps the type honest and leaves the step
+saying something untrue. B's check is the one D49 already makes.
+
