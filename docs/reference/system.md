@@ -252,7 +252,7 @@ activity Reserve a stay
 | `domain: NAME` | the top | The metamodel whose kinds and facts the system speaks in |
 | `facts:` | the top | Facts of the system's own, added to the domain's. Written as in a domain document |
 | `concerns: a KIND, the ROLE` | an activity | The things the activity is about. `a KIND` is then written `the KIND`; tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay`. `the ROLE` names a user of the system who is also a thing of the domain |
-| `needs: FACT, FACT` | an activity | What holds before it starts |
+| `needs: FACT, CONDITION` | an activity | What holds before it starts: facts of the domain about the things of `concerns:`, and conditions of the plain form on what the activity starts with (`count(customers where phone = {phone}) = 0`), each thing and each plain value a scenario gives being a slot |
 | `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
 | `holds: KINDS, FACT` | beneath a component or an external system | What it keeps. A kind in the plural (`stays`) is every fact about stays. One fact is written of any thing of its kind: `a stay is reserved`. Not beneath a user |
 | `carries: FACT, FACT` | beneath a step | Facts the step carries beyond its words. A value may be named alone: `the price of the stay` |
@@ -584,8 +584,22 @@ lent to the member: yes`). Facts join with `and`, `or` and `not`, and
 with conditions of the plain form. A scenario also works out, on the
 records, what its activity `needs:` at the start and `achieves:` at
 the end, for each such fact that has a meaning; the trace says
-`needed, and so:` and `achieved, and so:`, and one that is not so is
-a problem.
+`needed, and so:` and `achieved, and so:`.
+
+What is achieved and not so at the end is a problem. What is needed
+and not so at the start **refuses** the activity: it does not start,
+nothing changes, and the scenario ends `refused`. A scenario written
+to show that expects it (`ends: refused` under `expect:`); one that
+does not is not as expected, and that is then its one problem. A
+condition of the plain form under `needs:` is worked out the same
+way. Where a fact under `achieves:` has a meaning, the records at
+the end of each scenario judge it, and it is not also reported under
+"Goals not guaranteed".
+
+After `where`, a fact can speak of the record at hand as `this`:
+`repair jobs where this is finished`, `count(repair jobs where not
+this is finished)`. `this` must be a record of the kind the fact
+speaks of.
 
 **A scenario** is one run of an activity against an example set of
 the data model, with what is expected afterwards:
@@ -617,7 +631,8 @@ scenario Kit brings a first bicycle in
 | `expect:` | `ends:` and how the activity ended; then lines `WHAT: ANSWER` |
 
 What is expected is a question of the data model by its name (`not
-yet finished`), or anything of the plain form: records (`loans where
+yet finished`, and inside the plain form `count(not yet finished)`),
+or anything of the plain form: records (`loans where
 member = {member}`, answered by what identifies each, or `none`), a
 value (`{repair job}.status`, `count(holds)`), or a condition
 (answered `yes` or `no`). Each thing of the activity is a slot
@@ -625,10 +640,13 @@ there, under its name without `the`: the things of `concerns:`, the
 plain values, and what steps were given (`gives: the repair job`).
 
 After the count of scenarios, `check` says what they left untested:
-operations with a body that no scenario ran, endings no scenario
-reached, and facts an operation makes true that have no meaning in
-the data model and so were not checked. These are open points, not
-problems.
+activities no scenario runs, `when` blocks beneath a step that no
+scenario went into, operations with a body that no scenario ran,
+endings no scenario reached, and facts an operation makes true that
+have no meaning in the data model and so were not checked. These are
+open points, not problems, and are said once every scenario is as
+expected. `show FILE SCENARIO` of a scenario that is not as expected
+exits with 1.
 
 An answer that is several values is written with commas between
 them, and a value with a comma in it in quotes (`{repair job}.work

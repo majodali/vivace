@@ -333,10 +333,43 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                 | Error _ -> None
                 | Ok (c, _) -> Some (System.fact_form (Model.domain c.model)))
           in
+          (* The facts of the domain the data model gives no meaning. *)
+          let unmeant (d : Data.t) =
+            match (fact, line_after "domain:" text) with
+            | Some form, Some name -> (
+                match model ~read:read_file ~dir name with
+                | Error _ -> ""
+                | Ok (c, _) ->
+                    let (module D : Domain.S) = Model.domain c.model in
+                    let key t = Result.to_option (Result.map fst (form t)) in
+                    let meant =
+                      List.filter_map
+                        (fun (m : Data.meaning) -> key m.mfact)
+                        d.meanings
+                    in
+                    let without =
+                      List.filter_map
+                        (fun (f : D.fact Domain.form) ->
+                          if not f.shown then None
+                          else
+                            match key f.yes with
+                            | Some k when not (List.mem k meant) -> Some f.yes
+                            | _ -> None)
+                        D.forms
+                    in
+                    if without = [] then ""
+                    else
+                      "\n\
+                       Facts of the domain with no meaning here, so never \
+                       checked on the records\n"
+                      ^ String.concat ""
+                          (List.map (fun f -> "  " ^ f ^ "\n") without))
+            | _ -> ""
+          in
           match (q, Data.read ?kinds ?fact text) with
           | (Check | Show _), Error errors -> unreadable "data model" errors
           | Check, Ok c -> ((if c.problems = [] then 0 else 1), Data.report c)
-          | Show None, Ok c -> (0, Data.show c.data)
+          | Show None, Ok c -> (0, Data.show c.data ^ unmeant c.data)
           | Show (Some name), Ok c -> (
               match Data.show_one c.data name with
               | Ok text -> (0, text)
@@ -621,12 +654,61 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                     if l = [] then ""
                     else Printf.sprintf "%s: %s.\n" what (String.concat "; " l)
                   in
-                  line "Run by no scenario, so what they do is not tested" never
-                  ^ line "Endings no scenario reached" unreached
-                  ^ line
-                      "Made true with no meaning in the data model, so not \
-                       checked"
-                      unmeant )
+                  (* Of an activity some scenario runs: the `when` blocks
+                     beneath its steps that none went into (D52, 6). *)
+                  let run_of (a : System.activity) =
+                    List.exists
+                      (fun (r : Run.result) ->
+                        System.lower r.activity = System.lower a.aname)
+                      results
+                  in
+                  let no_scenario =
+                    List.filter_map
+                      (fun (a : System.activity) ->
+                        if run_of a then None else Some (System.quoted a.aname))
+                      c.system.activities
+                  in
+                  let blocks =
+                    List.concat_map
+                      (fun (a : System.activity) ->
+                        if not (run_of a) then []
+                        else
+                          List.concat_map
+                            (fun (st : System.step) ->
+                              List.filter_map
+                                (fun (b : System.branch) ->
+                                  if
+                                    List.exists
+                                      (fun (r : Run.result) ->
+                                        List.mem b.bline r.entered)
+                                      results
+                                  then None
+                                  else
+                                    Some
+                                      (Printf.sprintf
+                                         "`when %s:` of %s (line %d)" b.bname
+                                         (System.quoted a.aname) b.bline))
+                                st.whens)
+                            a.steps)
+                      c.system.activities
+                  in
+                  if
+                    List.exists
+                      (fun (r : Run.result) -> r.problems <> [])
+                      results
+                  then
+                    "What the scenarios leave untested is said once each is as \
+                     expected.\n"
+                  else
+                    line "Activities no scenario runs" no_scenario
+                    ^ line "`when` blocks no scenario went into" blocks
+                    ^ line "Run by no scenario, so what they do is not tested"
+                        never
+                    ^ line "Endings no scenario reached" unreached
+                    ^ line
+                        "Made true with no meaning in the data model, so not \
+                         checked"
+                        unmeant )
           | Show None, Ok (c, results) ->
               ( 0,
                 System.show c.system
@@ -650,7 +732,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                     = String.lowercase_ascii (String.trim name))
                   results
               with
-              | Some r -> (0, Run.show r)
+              | Some r -> ((if r.problems = [] then 0 else 1), Run.show r)
               | None -> (
                   match System.show_one c.system name with
                   | Ok text -> (0, text)

@@ -79,11 +79,11 @@ records checked against them (D35, D36).
     Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
   
   Questions
-    still out: loans where returned on is missing
-    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
-    worn copies of novels: copies where condition is worn and title's subjects includes novels
-    loans to Ely: loans where member's address's town is Ely
-    members with nothing out: members where loans is empty
+    still out: loans where returned on is missing  (read in words)
+    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20  (read in words)
+    worn copies of novels: copies where condition is worn and title's subjects includes novels  (read in words)
+    loans to Ely: loans where member's address's town is Ely  (read in words)
+    members with nothing out: members where loans is empty  (read in words)
   
   What facts of the domain mean in these records
     {copy} is lent to {member}
@@ -97,6 +97,10 @@ records checked against them (D35, D36).
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
     before Tom asks: 2 titles, 3 copies, 2 members, 1 loan, 1 notice
+  
+  Facts of the domain with no meaning here, so never checked on the records
+    {copy} is a copy of {title}
+    {copy} is on the shelf
   $ vivace show ../examples/systems/library.data loan
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
@@ -572,11 +576,11 @@ answers in an example set may be expected and is then checked.
     Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
   
   Questions
-    still out: loans where returned on is missing
-    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20
-    worn copies of novels: copies where condition is worn and title's subjects includes novels
-    loans to Ely: loans where member's address's town is Ely
-    members with nothing out: members where loans is empty
+    still out: loans where returned on is missing  (read in words)
+    overdue on the 20th: loans where returned on is missing and due is before 2026-12-20  (read in words)
+    worn copies of novels: copies where condition is worn and title's subjects includes novels  (read in words)
+    loans to Ely: loans where member's address's town is Ely  (read in words)
+    members with nothing out: members where loans is empty  (read in words)
   
   What facts of the domain mean in these records
     {copy} is lent to {member}
@@ -590,6 +594,10 @@ answers in an example set may be expected and is then checked.
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
     before Tom asks: 2 titles, 3 copies, 2 members, 1 loan, 1 notice
+  
+  Facts of the domain with no meaning here, so never checked on the records
+    {copy} is a copy of {title}
+    {copy} is on the shelf
   $ vivace show ../examples/systems/library.data "after the return" | sed -n '1,4p;/^loans/,/^notices/p;/^Expected/,$p'
   after the return (an example set of Library records)
     begins as "a quiet week"

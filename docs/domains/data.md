@@ -938,3 +938,45 @@ the maintainer's to rule.
 Order recommended: 1 with 5, then 3, 4, 2, with 6 to 8 alongside.
 The other course is to leave these and take the plan and fact
 readers under D49 first, as planned.
+
+## 22. Increment 8, as built (D52)
+
+All eight proposals of §21, as ruled.
+
+**1. An unmet need.** In a scenario, a fact under `needs:` that has
+a meaning and is not so at the start ends the run at once: `refused,
+since FACT is not so`, with nothing changed. `ends: refused` under
+`expect:` expects it. With no `ends:` line, or another, the refusal
+is the scenario's one problem.
+
+**5. `achieves:` judged once.** A fact under `achieves:` whose form
+has a meaning in the data model is not looked for among carried
+facts; the records at the end of each scenario judge it.
+
+**3. `this`.** In `RECORDS where ...`, a fact's words may have `this`
+where a thing of the record's kind stands. Read by the same
+expansion as a fact on slots (now in `lib/expr.ml`), which goes into
+brackets and past `where`; the record at hand is bound to a slot as
+each record is tried. In a data model's questions too. `this` of the
+wrong kind is refused with both kinds named.
+
+**4. A question inside a question.** Before a plain-form text is
+read, a question's name standing where records are asked for is
+replaced by what it was written as; further conditions join with
+`and`. Words-form questions are written back in the plain form for
+this, which is where F59 was found.
+
+**2. A plain need.** A part of `needs:` in the plain form is kept
+beside the facts and worked out at the start of a scenario, with the
+things and plain values the scenario gives as slots.
+
+**6 to 8.** `check` lists activities no scenario runs and `when`
+blocks none went into, once every scenario is as expected. A meaning
+is checked for each `{KIND}` of its fact. `show` of a data model
+lists the domain's facts with no meaning and each question's form.
+A missing repository carries no line number.
+
+Not done, and said: a plain need's slots are not checked until a
+scenario runs; `WHO chooses:` ways are not in the coverage; a fact
+with `this` has no words form.
+

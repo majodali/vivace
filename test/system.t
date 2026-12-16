@@ -758,8 +758,8 @@ user is told things and holds nothing (D29).
   Library (a system): 3 users, 3 components, 1 external system, 1 activity
   
   Still open (3)
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
     - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
   
   Suggestions (1)
@@ -767,6 +767,7 @@ user is told things and holds nothing (D29).
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
   Endings no scenario reached: "it is not" of `is {title} held`.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
@@ -1050,8 +1051,8 @@ sentences (data model increment 3).
   Library (a system): 3 users, 3 components, 1 external system, 1 activity
   
   Still open (3)
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
     - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
   
   Suggestions (1)
@@ -1059,6 +1060,7 @@ sentences (data model increment 3).
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
   Endings no scenario reached: "it is not" of `is {title} held`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
@@ -1184,9 +1186,9 @@ What cannot be so is a problem.
     - `updates` changes what is kept, and `who has {copy}` only reads. Write `asks` or `gets from`. [line 46]
   
   Still open (4)
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
     - The system has no `about:`: a line on what it is for. [line 1]
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
     - "member" tells "catalogue" can end "lost", and nothing says what happens then (`when lost:`). [line 42]
   
   Suggestions (1)
@@ -1285,9 +1287,9 @@ about the kinds its records are of (D44).
     - The library domain has no fact like "a copy is very nice". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}. Run `vivace domain library` to see every fact it has. [line 11]
   
   Still open (4)
-    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component).
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
     - The user "member" has no description. Write it after the name: `member: ...`. [line 5]
   
   Suggestions (1)
@@ -1428,9 +1430,9 @@ may name what it is given.
   Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
   
   Still open (3)
-    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component).
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
   
   Sound so far: 3 things are still open.
   Scenarios: 2 run, 2 as expected.
@@ -1566,9 +1568,9 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
   
   Still open (3)
-    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
-    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
-    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component).
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
   
   Suggestions (2)
     - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 32]
@@ -1941,10 +1943,12 @@ A meaning is a condition, of a fact the domain has, said once.
   >   {copy} is a copy of {title}
   > END
   $ vivace check library.data | sed -n '/^Problems/,/^$/p'
-  Problems (5)
+  Problems (7)
     - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 183]
     - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 184]
+    - The meaning of "{copy} is lent to {member}" does not speak of {member}: it would be so, or not so, of every member alike. Say it with {member} in it. [line 184]
     - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 185]
+    - The meaning of "{copy} is on the shelf" does not speak of {copy}: it would be so, or not so, of every copy alike. Say it with {copy} in it. [line 188]
     - {shelf} is not a slot here. The slots: {copy}. [line 188]
     - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 189]
   
@@ -2081,25 +2085,106 @@ scenario as expected, and every body run by some scenario.
   $ vivace check clinic.data | tail -1
   Sound: every type can be read, and every example fits its type. 5 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check clinic.system | tail -2
-  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
   Scenarios: 7 run, 7 as expected.
+  `when` blocks no scenario went into: `when clinician full:` of "See a clinician" (line 68); `when already has one:` of "See a clinician" (line 71); `when no note:` of "See a clinician" (line 79).
   $ cd ..
 
 The seventh trial's files, as the subject left them: every scenario
-as expected; and the scenario the subject could not write, where what
-an activity needs is not so at the start (F58).
+as expected. The scenario the subject could not write then, where
+what an activity needs is not so at the start (F58): the activity is
+refused, nothing changes, and the scenario can expect that (D52, 1).
 
   $ mkdir seven && cd seven && cp "../../usability/system-7/given/bicycle repair.domain" ../../usability/system-7/written/* .
   $ vivace check repairs.data | tail -1
   Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check repairs.system | tail -1
-  Scenarios: 11 run, 11 as expected.
-  $ vivace check collect-unfinished.system | grep "needs\|Scenarios"
-    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" needs `the repair job is finished`, and in the records it begins with that is not so. [line 197]
+  `when` blocks no scenario went into: `when already in the workshop:` of "Bring a first bicycle in" (line 90); `when already started:` of "Bring a first bicycle in" (line 94); `when nothing done:` of "Bring a first bicycle in" (line 100); `when already finished:` of "Bring a first bicycle in" (line 102); `when not finished:` of "Collect a bicycle" (line 115); `when already collected:` of "Collect a bicycle" (line 118).
+  $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
+    - In the scenario "Ana comes too early for her Gazelle", the activity was expected to end "stopped, not finished", and it ended: refused, since `the repair job is finished` is not so. [line 205]
+  Scenarios: 12 run, 11 as expected.
+  $ sed -i 's/    ends: stopped, not finished/    ends: refused/' collect-unfinished.system
+  $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
+  Scenarios: 12 run, 12 as expected.
+  $ vivace show collect-unfinished.system "Ana comes too early for her Gazelle"
+  Ana comes too early for her Gazelle (a scenario of "Collect a bicycle", from "a week in March")
+  
+  What happened
+      needed, and so: the bicycle belongs to the customer
+      needed, and so: the repair job is for the bicycle
+      needed, and NOT so: the repair job is finished  (so not started)
+  
+  Ended: refused, since `the repair job is finished` is not so
+  
+  Afterwards
+    ends: refused, since `the repair job is finished` is not so
+    {repair job}.status: waiting
+  $ sed -i '/    ends: refused/d' collect-unfinished.system
+  $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
+    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" was refused, since `the repair job is finished` is not so, so it did not start and nothing changed. If that is what the scenario is for, expect it: `ends: refused` beneath `expect:`. [line 197]
   Scenarios: 12 run, 11 as expected.
   $ vivace ask repairs.data "a week in March" "how many repair jobs where estimate > 10"
   "how many repair jobs where estimate > 10" is partly in words (as `is before`, `is more than`, `how many`) and partly in the plain form (as `=`, `<`, `.`, `count(...)`). A question is in one or the other. Read as the plain form: "how many repair jobs" names no records. Its records: customers, bicycles, parts, pieces of work, repair jobs.
   [2]
+What an activity needs, said in the plain form of what it starts with
+(D52, 2): here, that the phone is not yet known.
+
+  $ sed -i 's/^  achieves: the bicycle belongs to the customer, the repair job is for the bicycle, the repair job is finished$/  needs: count(customers where phone = {phone}) = 0\n&/' repairs.system
+  $ vivace show repairs.system "Kit brings a first bicycle in" | sed -n 3,5p
+  What happened
+      needed, and so: count(customers where phone = {phone}) = 0
+    1. customer tells counter staff: my bicycle needs repairing  (words: nothing is run)
+  $ vivace show repairs.system "Ana is known already" | sed -n 3,7p
+  What happened
+      needed, and NOT so: count(customers where phone = {phone}) = 0  (so not started)
+  
+  Ended: refused, since `count(customers where phone = {phone}) = 0` is not so
+  
+  $ vivace check repairs.system | grep "Ana is known\|Scenarios\|untested"
+    - In the scenario "Ana is known already", the activity was expected to end "stopped, known", and it ended: refused, since `count(customers where phone = {phone}) = 0` is not so. [line 163]
+  Scenarios: 11 run, 10 as expected.
+  What the scenarios leave untested is said once each is as expected.
+
+A fact about the record at hand, after `where` (D52, 3); a question
+by its name inside another (D52, 4); and a condition written back
+with its brackets (F59).
+
+  $ vivace ask repairs.data "a week in March" "repair jobs where this is finished and status = done" | tail -1
+  2 of 5 repair jobs
+  $ vivace ask repairs.data "a week in March" "count(repair jobs where not this is finished)" | tail -1
+  2, of 5 repair jobs
+  $ vivace ask repairs.data "a week in March" "customers where exists(bicycles where this belongs to {this customer})" | tail -1
+  3 of 4 customers
+  $ vivace ask repairs.data "a week in March" "bicycles where this is finished"
+  In "this is finished", `this` is a bicycle, the record at hand, and the fact `{repair job} is finished` does not speak of one there.
+  [2]
+  $ vivace ask repairs.data "a week in March" "how many repair jobs where this is finished"
+  A repair job has no field "this". Its fields: job number, bicycle, booked in, finished, status, work done. A fact about the record at hand (`this is ...`) stands in the plain form: `RECORDS where this ...`, `count(RECORDS where this ...)`.
+  [2]
+  $ vivace ask repairs.data "a week in March" "count(not yet finished)" | tail -1
+  2, of 5 repair jobs
+  $ vivace ask repairs.data "a week in March" "not yet finished where bicycle.kind = cargo" | tail -1
+  1 of 5 repair jobs
+  $ vivace ask repairs.data "a week in March" "count(dear parts)"
+  The question "dear parts" is a number (`how many`), not records, so nothing can be asked of it.
+  [2]
+  $ vivace ask repairs.data "a week in March" "count(repair jobs where (status = done or status = collected) and status = waiting)" | tail -1
+  0, of 5 repair jobs
+  $ sed -i 's/^questions:$/&\n  finished jobs: repair jobs where this is finished\n  finished and dear: count(finished jobs where bicycle.kind = cargo)/' repairs.data
+  $ vivace check repairs.data | tail -1
+  Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace show repairs.data | grep "finished jobs\|finished and dear\|no meaning\|in stock"
+    finished jobs: repair jobs where this is finished  (read in the plain form)
+    finished and dear: count(finished jobs where bicycle.kind = cargo)  (read in the plain form)
+  Facts of the domain with no meaning here, so never checked on the records
+    {part} is in stock
+  $ vivace ask repairs.data "a week in March" "finished and dear" | tail -1
+  0, of 5 repair jobs
+
+A meaning that does not speak of what the fact speaks of (D52, 7).
+
+  $ sed -i 's/^    means: {repair job}.status = collected$/    means: count(repair jobs where status = collected) > 0/' repairs.data
+  $ vivace check repairs.data | grep "does not speak"
+    - The meaning of "{repair job} is collected" does not speak of {repair job}: it would be so, or not so, of every repair job alike. Say it with {repair job} in it. [line 64]
   $ cd ..
 
 A fact wherever a condition stands (D51, 1): by its words in
@@ -2117,12 +2202,10 @@ and what an activity needs and achieves is worked out on the records.
   $ sed -i 's/^  needs: the copy is a copy of the title, the copy is lent to the borrower/  needs: the copy is a copy of the title, the copy is lent to the member/' library.system
   $ sed -i 's/already out when: exists(loans where copy = {copy} and returned on is missing)/already out when: {copy} is lent to {member} or exists(loans where copy = {copy} and returned on is missing)/' library.system
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
-  Problems (5)
-    - In the scenario "Tom gets the copy Ana brings back", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 136]
-    - "the copy is on the shelf" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 150]
-    - In the scenario "Tom lets it lapse", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 154]
-    - "the copy is on the shelf" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 167]
-    - In the scenario "Tom asks twice", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 169]
+  Problems (3)
+    - In the scenario "Tom gets the copy Ana brings back", the activity was expected to end "done", and it ended: refused, since `the copy is lent to the member` is not so. [line 146]
+    - In the scenario "Tom lets it lapse", the activity was expected to end "stopped", and it ended: refused, since `the copy is lent to the member` is not so. [line 164]
+    - In the scenario "Tom asks twice", the activity was expected to end "stopped, already held", and it ended: refused, since `the copy is lent to the member` is not so. [line 178]
   
   Scenarios: 5 run, 2 as expected.
   $ cd ..

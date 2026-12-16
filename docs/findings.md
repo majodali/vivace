@@ -1168,5 +1168,25 @@ twice, once on carried facts (paused by D31) and once on records
 a test must be able to say "this is refused because the need is not
 met", so an unmet need has to be an outcome and not a fault of the
 test.
-*Status.* Plain faults fixed; proposals put, not ruled.
+*Status.* Plain faults fixed; proposals ruled (D52) and built. Not trialled.
+
+### F59. A condition written back lost its brackets, and answered wrongly
+
+*Found.* While building D52 (4). A question in the plain form is
+kept as text and read again when asked. The text was written from
+the tree without brackets, so `(a or b) and c` came back as `a or b
+and c`. `count(repair jobs where (status = done or status =
+collected) and status = waiting)` answered 2; it is 0. Nothing
+reported it: both readings are sound.
+*Evidence.* `test/system.t` ("a condition written back with its
+brackets"); `Expr.written`.
+*Consequence for Vivace.* Fixed: a part that is itself `and`, `or`
+or a `where` keeps its brackets. Since D51 (4), any bracketed
+plain-form question could have been wrong; none of the pinned
+examples was. The cause is the same as H13: a model kept as text
+and read twice. The tree should be what is kept.
+*Consequence for Allegro.* A notation that is both read and written
+needs the round trip tested as a property (read, write, read: the
+same tree), not case by case.
+*Status.* Fixed. The round trip is not yet tested as a property.
 

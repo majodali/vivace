@@ -335,7 +335,20 @@ A question you will ask again has a name:
 ```
 questions:
   still out: loans where returned on is missing
+  out to Ely: count(still out where member.address.town = Ely)
+  finished jobs: repair jobs where this is finished
 ```
+
+In the plain form a question that finds records can stand by its
+name where records are asked for: at the start, or straight after
+`count(` or `exists(`, alone or followed by `where`. It stands for
+the records it finds; a question above it in the file, not below. A
+`how many` question is a number and cannot be asked of. A name that
+is also a field is refused there, having two readings.
+
+A fact the model gives a meaning (below) can be said of the record
+at hand, in the plain form, as `this`: `repair jobs where this is
+finished`. `show` says of each question in which form it was read.
 
 `repositories:`, `questions:`, `facts:`, records and example sets may stand in
 any order, except that an example set must come after one it begins
@@ -372,7 +385,11 @@ facts:
 
 The fact is given its meaning; its denial (`{copy} is not lent to
 {member}`) is then the opposite. A fact is given a meaning once, and
-a fact with two slots of one kind cannot be given one yet. Where an
+a fact with two slots of one kind cannot be given one yet. A meaning
+must speak of each kind the fact speaks of (`{copy}` somewhere in
+it); one that does not would be so of every copy alike, and is a
+problem. `show` lists the facts of the domain that have no meaning
+here. Where an
 operation of a system says `makes true:` such a fact, a scenario
 checks it against the records after the operation's body has run.
 The fact can then also be written by its words where a system has a
@@ -454,7 +471,8 @@ what was done, and each expected answer.
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`), in words (the plain form has
-them); adding up across records; a question asked of another
-question's answer (`count(overdue)`); examples in a file of their own. How a
+them); adding up across records; a fact about the record at hand
+in words (`how many repair jobs that are finished`); examples in a
+file of their own. How a
 system's components keep and use these records is in
 [system.md](system.md).

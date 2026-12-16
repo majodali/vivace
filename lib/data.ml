@@ -285,7 +285,41 @@ let words_query records text : (query, string) result =
     (`loans where returned on = missing`, `count(loans where ...)`). Words are
     tried first; a text both forms read (`loans`, `... is missing`) means the
     same in each. *)
-let parse_query records text : (query, string) result =
+let rec parse_query ?(meanings = []) records text : (query, string) result =
+  (* A fact by its words in it: the question is of the plain form. *)
+  let with_facts =
+    if meanings = [] then None
+    else
+      let d : t =
+        {
+          name = "";
+          domain = None;
+          summary = "";
+          records;
+          repos = [];
+          questions = [];
+          meanings;
+          examples = [];
+        }
+      in
+      match Expr.expand d text with
+      | Ok t when t <> text -> Some (Ok t)
+      | Ok _ -> None
+      | Error m -> Some (Error m)
+  in
+  match with_facts with
+  | Some (Error m) -> Error m
+  | Some (Ok t) -> (
+      match parse_query records t with
+      | Ok q -> Ok q
+      | Error m ->
+          Error
+            (Printf.sprintf
+               "%s With each fact given its meaning, this reads: %s" m t))
+  | None -> parse_plainly records text
+
+and parse_plainly records text : (query, string) result =
+  let meanings = [] in
   match words_query records text with
   | Ok q -> Ok q
   | Error in_words
@@ -293,7 +327,21 @@ let parse_query records text : (query, string) result =
            (List.exists (String.contains text) [ '='; '<'; '>'; '('; '.'; '!' ])
     ->
       (* Nothing of the plain form in it: it is in words, and wrong there. *)
-      Error in_words
+      let t = " " ^ lower text ^ " " in
+      let has w =
+        let k = String.length w in
+        let rec go i =
+          i + k <= String.length t && (String.sub t i k = w || go (i + 1))
+        in
+        go 0
+      in
+      Error
+        (if has " this " then
+           in_words
+           ^ " A fact about the record at hand (`this is ...`) stands in the \
+              plain form: `RECORDS where this ...`, `count(RECORDS where this \
+              ...)`."
+         else in_words)
   | Error in_words -> (
       let d =
         {
@@ -303,9 +351,16 @@ let parse_query records text : (query, string) result =
           records;
           repos = [];
           questions = [];
-          meanings = [];
+          meanings;
           examples = [];
         }
+      in
+      (* A fact of the domain by its words, about the record at hand
+         (`repair jobs where this is finished`), stands for its meaning. *)
+      let text, fact_fault =
+        match Expr.expand d text with
+        | Ok t -> (t, None)
+        | Error m -> (text, Some m)
       in
       let looks_plain =
         List.exists (String.contains text) [ '='; '<'; '>'; '('; '.'; '!' ]
@@ -363,11 +418,13 @@ let parse_query records text : (query, string) result =
                (quoted text) m
            else m)
       in
-      match Expr.parse (String.trim text) with
-      | Ok (Expr.Count x) -> (
+      match (fact_fault, Expr.parse (String.trim text)) with
+      | Some m, _ -> Error m
+      | None, Ok (Expr.Count x) -> (
           match rows true x with Ok q -> Ok q | Error m -> fail m)
-      | Ok e -> ( match rows false e with Ok q -> Ok q | Error m -> fail m)
-      | Error m -> fail m)
+      | None, Ok e -> (
+          match rows false e with Ok q -> Ok q | Error m -> fail m)
+      | None, Error m -> fail m)
 
 (** Whether a question speaks of `today`. *)
 let asks_today (q : query) =
@@ -404,6 +461,105 @@ let rec to_expr : cond -> Expr.t = function
       | Empty -> Expr.Is_empty l
       | Includes -> Expr.Includes (l, v))
 
+(** A question by its name inside another, in the plain form (D52, 4): where
+    records are asked for, at the start or straight after `count(` or `exists(`,
+    and followed by the end, `)` or `where`. The name stands for the records it
+    finds. *)
+let with_questions records (questions : (string * string * query) list) text :
+    (string, string) result =
+  let n = String.length text in
+  let low = lower text in
+  let at i w =
+    i + String.length w <= n && String.sub low i (String.length w) = w
+  in
+  let names =
+    List.sort
+      (fun (a, _, _) (b, _, _) -> compare (String.length b) (String.length a))
+      questions
+  in
+  (* Where the brackets opened before [i] close, or the end. *)
+  let close_from i =
+    let rec go j depth =
+      if j >= n then n
+      else
+        match text.[j] with
+        | '(' -> go (j + 1) (depth + 1)
+        | ')' -> if depth = 0 then j else go (j + 1) (depth - 1)
+        | _ -> go (j + 1) depth
+    in
+    go i 0
+  in
+  let rec from i acc =
+    if i >= n then Ok (String.concat "" (List.rev acc))
+    else
+      let starts_here =
+        i = 0
+        || List.exists
+             (fun w ->
+               let k = String.length w in
+               i >= k && String.sub low (i - k) k = w)
+             [ "count("; "exists(" ]
+      in
+      let found =
+        if not starts_here then None
+        else
+          List.find_opt
+            (fun (name, _, _) ->
+              let k = String.length name in
+              at i (lower name)
+              && (i + k = n || text.[i + k] = ')' || at (i + k) " where "))
+            names
+      in
+      match found with
+      | None -> from (i + 1) (String.make 1 text.[i] :: acc)
+      | Some (name, _, q) -> (
+          let k = String.length name in
+          match find_record records q.of_type with
+          | None -> from (i + 1) (String.make 1 text.[i] :: acc)
+          | Some r ->
+              if q.counting then
+                Error
+                  (Printf.sprintf
+                     "The question %s is a number (`how many`), not records, \
+                      so nothing can be asked of it."
+                     (quoted name))
+              else if
+                List.exists
+                  (fun (x : record) ->
+                    List.exists
+                      (fun (f : field) -> lower f.fname = lower name)
+                      x.fields)
+                  records
+              then
+                Error
+                  (Printf.sprintf
+                     "%s can be read two ways here: as the question of that \
+                      name, and as a field. Nothing is chosen between them."
+                     (quoted name))
+              else
+                let own =
+                  match (q.cond, q.plain) with
+                  | Some c, _ -> Some (Expr.written (to_expr c))
+                  | None, p -> p
+                in
+                if at (i + k) " where " then
+                  let j = close_from (i + k + 7) in
+                  let more = String.sub text (i + k + 7) (j - i - k - 7) in
+                  let cond =
+                    match own with
+                    | Some c -> "(" ^ c ^ ") and (" ^ more ^ ")"
+                    | None -> more
+                  in
+                  from j ((r.plural ^ " where " ^ cond) :: acc)
+                else
+                  from (i + k)
+                    ((match own with
+                     | Some c -> r.plural ^ " where " ^ c
+                     | None -> r.plural)
+                    :: acc))
+  in
+  if questions = [] then Ok text else from 0 []
+
 (** The records a question finds: worked out on the one tree. *)
 let run ?today records (rows : (string * row list) list) (q : query) : row list
     =
@@ -433,7 +589,17 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
         (fun (row : row) ->
           match
             Expr.eval_truth
-              { d; st = rows; slots = []; today; row = Some (r, row.values) }
+              {
+                d;
+                st = rows;
+                slots =
+                  [
+                    ( Expr.this_slot r.rname,
+                      (Record r.rname, Some (One (key_text r row.values))) );
+                  ];
+                today;
+                row = Some (r, row.values);
+              }
               e
           with
           | Ok b -> b
@@ -1247,6 +1413,25 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                 in
                 let sort, faults = Expr.check d bound None e in
                 List.iter (problem line) faults;
+                (* A meaning that never looks at a thing the fact speaks of
+                   says nothing about it (D52, 7). *)
+                List.iter
+                  (fun k ->
+                    let w = "{" ^ lower k ^ "}" in
+                    let t = lower cond in
+                    let n = String.length w in
+                    let rec has i =
+                      i + n <= String.length t
+                      && (String.sub t i n = w || has (i + 1))
+                    in
+                    if not (has 0) then
+                      problem line
+                        (Printf.sprintf
+                           "The meaning of %s does not speak of {%s}: it would \
+                            be so, or not so, of every %s alike. Say it with \
+                            {%s} in it."
+                           (quoted fact_text) k k k))
+                  slots;
                 (match sort with
                 | Expr.Truth | Expr.Unknown -> ()
                 | _ ->
@@ -1264,6 +1449,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
       !meaning_nodes
   in
   let seen_questions = ref [] in
+  let known_questions = ref [] in
   let questions =
     List.filter_map
       (fun (c : Source.node) ->
@@ -1282,8 +1468,14 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                       could mean either. Give it another name."
                      (quoted qname))
             | Error _ -> ());
-            match parse_query records text with
-            | Ok q -> Some (qname, text, q)
+            match
+              Result.bind
+                (with_questions records !known_questions text)
+                (parse_query ~meanings records)
+            with
+            | Ok q ->
+                known_questions := !known_questions @ [ (qname, text, q) ];
+                Some (qname, text, q)
             | Error m ->
                 problem c.line
                   (Printf.sprintf "In the question %s: %s" (quoted qname) m);
@@ -1302,7 +1494,10 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
         questions
     with
     | Some (_, _, q) -> Ok q
-    | None -> parse_query records text
+    | None ->
+        Result.bind
+          (with_questions records questions text)
+          (parse_query ~meanings records)
   in
   (* Example sets. *)
   let cells line s =
@@ -2312,7 +2507,12 @@ let show (d : t) : string =
   if d.questions <> [] then (
     Buffer.add_string b "\nQuestions\n";
     List.iter
-      (fun (n, text, _) -> Printf.bprintf b "  %s: %s\n" n text)
+      (fun (n, text, (q : query)) ->
+        Printf.bprintf b "  %s: %s%s\n" n text
+          (match (q.cond, q.plain) with
+          | Some _, _ -> "  (read in words)"
+          | None, Some _ -> "  (read in the plain form)"
+          | None, None -> ""))
       d.questions);
   if d.meanings <> [] then (
     Buffer.add_string b "\nWhat facts of the domain mean in these records\n";
@@ -2427,7 +2627,12 @@ let ask (d : t) set text : (string, string) result =
             d.questions
         with
         | Some (_, written, q) -> Ok (q, Printf.sprintf "%s (%s)" text written)
-        | None -> Result.map (fun q -> (q, text)) (parse_query d.records text)
+        | None ->
+            Result.map
+              (fun q -> (q, text))
+              (Result.bind
+                 (with_questions d.records d.questions text)
+                 (parse_query ~meanings:d.meanings d.records))
       in
       match q with
       | Error m -> Error m

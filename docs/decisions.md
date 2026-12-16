@@ -1266,3 +1266,48 @@ of endings and of facts with no meaning, as open points), 4 (a
 question in either written form). 5 (the answer of a step as the
 user it creates) apart, as its own proposal. 7 is kept as evidence.
 
+## D52. After the seventh trial (2026-12-16)
+
+**Asked:** the proposals of
+[domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next).
+
+**Ruled.** "Approve proposals": all eight as recommended, in the
+order 1 with 5, then 3, 4, 2, with 6 to 8 alongside.
+
+1. An unmet need refuses the activity: it does not start, nothing
+   changes, and a scenario can expect that.
+2. `needs:` may also hold a condition of the plain form on what the
+   activity starts with. Not facts about things made on the way.
+3. A fact about the record at hand, after `where`, as `this`.
+4. A named question inside another, in the plain form only; `show`
+   says which form each question was read in.
+5. Where a fact under `achieves:` has a meaning, the records judge
+   it and the carried-fact note is not given.
+6. `when` blocks no scenario went into are open points; the untested
+   list waits until every scenario is as expected.
+7. A meaning that does not speak of a kind its fact speaks of is a
+   problem; `show` lists facts with no meaning.
+8. A line number only where a line is at fault; `show` of a scenario
+   not as expected exits non-zero.
+
+**Built**, all eight
+([domains/data.md §22](domains/data.md#22-increment-8-as-built-d52)).
+Chosen in building and open to correction:
+
+- The words for expecting a refusal are `ends: refused`, reusing
+  `ends:`. The run ends `refused, since FACT is not so`.
+- An unexpected refusal is the scenario's one problem; its other
+  expectations are not then reported.
+- A part of `needs:` is taken as plain form when it has `=`, `<`,
+  `>` or `(`. It is read when the file is checked, and its slots
+  only when a scenario runs.
+- Under the hood the record at hand is the slot `{this RECORD}`,
+  which also reaches an outer record from an inner `where`
+  (`customers where exists(bicycles where this belongs to {this
+  customer})`). That spelling works but is not offered as notation.
+- A named question stands only at the start or straight after
+  `count(` or `exists(`; one named above, not below.
+- Where 5 applies, an activity no scenario runs has its goal neither
+  flagged nor judged; it is listed under "Activities no scenario
+  runs".
+

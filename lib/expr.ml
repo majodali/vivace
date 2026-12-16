@@ -8,6 +8,12 @@ module Data = Data_model
 let lower = String.lowercase_ascii
 let quoted = System.quoted
 let ( let* ) = Result.bind
+let starts = System.starts
+let after = System.after
+
+(** The slot the record at hand is bound to after `RECORDS where`: how a fact
+    about it reaches it from inside a further `where`. *)
+let this_slot rname = "this " ^ lower rname
 
 type t =
   | Word of string
@@ -348,14 +354,29 @@ let rec written = function
   | Is_empty e -> written e ^ " is empty"
   | Is_missing e -> written e ^ " is missing"
   | Includes (a, b) -> written a ^ " includes " ^ written b
-  | And (a, b) -> written a ^ " and " ^ written b
-  | Or (a, b) -> written a ^ " or " ^ written b
-  | Not e -> "not " ^ written e
+  | And (a, b) -> inner a ^ " and " ^ inner b
+  | Or (a, b) -> inner a ^ " or " ^ inner b
+  | Not e -> "not " ^ inner e
+
+(* Beneath `and`, `or` and `not`, a part that is itself one of them keeps its
+   brackets: what is written reads back to the same tree. *)
+and inner e =
+  match e with
+  | And _ | Or _ | Rows (_, Some _) | Where _ -> "(" ^ written e ^ ")"
+  | _ -> written e
 
 (** The sort of an expression and what is wrong with it. [slots] gives the type
     of each slot; [row] the record at hand, after a [where]. *)
 let check (d : Data.t) (slots : (string * Data.ty) list)
     (row : Data.record option) (e : t) : sort * string list =
+  let slots =
+    ref
+      (match row with
+      | Some r -> (this_slot r.rname, Data.Record r.rname) :: slots
+      | None -> slots)
+  in
+  (* Slots a writer can name: not the one the record at hand is bound to. *)
+  let named l = List.filter (fun (n, _) -> not (starts "this " n)) l in
   let faults = ref [] in
   let fault m = if not (List.mem m !faults) then faults := !faults @ [ m ] in
   let truth what s =
@@ -393,15 +414,15 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
              (quoted (written e)));
         Unknown
     | Slot s -> (
-        match List.assoc_opt (lower s) slots with
+        match List.assoc_opt (lower s) !slots with
         | Some t -> Ty t
         | None ->
             fault
               (Printf.sprintf "{%s} is not a slot here. The slots: %s." s
-                 (if slots = [] then "none"
+                 (if named !slots = [] then "none"
                   else
                     String.concat ", "
-                      (List.map (fun (n, _) -> "{" ^ n ^ "}") slots)));
+                      (List.map (fun (n, _) -> "{" ^ n ^ "}") (named !slots))));
             Unknown)
     | Dot (Word w, f)
       when lower w = "this"
@@ -465,7 +486,10 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
             fault (no_records d p);
             Unknown
         | Some r ->
+            let outer = !slots in
+            slots := (this_slot r.rname, Data.Record r.rname) :: outer;
             Option.iter (fun c -> truth c (go (Some r) c)) c;
+            slots := outer;
             Recs r)
     | Where (e, c) -> (
         match go row e with
@@ -959,10 +983,13 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
       | None ->
           Error
             (Printf.sprintf "{%s} is not a slot here. The slots: %s." s
-               (if env.slots = [] then "none"
+               (let named =
+                  List.filter (fun (n, _) -> not (starts "this " n)) env.slots
+                in
+                if named = [] then "none"
                 else
                   String.concat ", "
-                    (List.map (fun (n, _) -> "{" ^ n ^ "}") env.slots))))
+                    (List.map (fun (n, _) -> "{" ^ n ^ "}") named))))
   | Dot (Word w, f)
     when lower w = "this"
          &&
@@ -1095,7 +1122,18 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
                 | None -> go (row :: acc) rest
                 | Some c ->
                     let* b =
-                      eval_truth { env with row = Some (r, row.values) } c
+                      eval_truth
+                        {
+                          env with
+                          row = Some (r, row.values);
+                          slots =
+                            ( this_slot r.rname,
+                              ( Data.Record r.rname,
+                                Some (Data.One (Data.key_text r row.values)) )
+                            )
+                            :: env.slots;
+                        }
+                        c
                     in
                     go (if b then row :: acc else acc) rest)
           in
@@ -1238,3 +1276,217 @@ let eval_value env e : (Data.value option, string) Stdlib.result =
       Error
         (Printf.sprintf "%s is records, not a value. Count them: `count(...)`."
            (quoted (written e)))
+
+(** A fact of the domain written by its words where a condition stands: the
+    condition the data model says it means, in its place (D51). Each thing the
+    fact speaks of is a slot (`{copy}`) or, in a scenario, a thing by its name
+    (`the copy`). A text with no fact in it comes back as it is. *)
+let rec expand_at (d : Data.t) (at_hand : string option) text :
+    (string, string) Stdlib.result =
+  if d.meanings = [] then Ok text
+  else
+    let n = String.length text in
+    let low = lower text in
+    (* Cut at `and` and `or` outside quotes and brackets. *)
+    let cuts =
+      let depth = ref 0 and quoted_now = ref false in
+      let out = ref [] in
+      let i = ref 0 in
+      while !i < n do
+        (match text.[!i] with
+        | '"' -> quoted_now := not !quoted_now
+        | ('(' | '{') when not !quoted_now -> incr depth
+        | (')' | '}') when not !quoted_now -> decr depth
+        | ' ' when (not !quoted_now) && !depth = 0 ->
+            List.iter
+              (fun w ->
+                let k = String.length w in
+                if !i + k <= n && String.sub low !i k = w then
+                  out := (!i, k) :: !out)
+              [ " and "; " or " ]
+        | _ -> ());
+        incr i
+      done;
+      List.rev !out
+    in
+    let pieces =
+      let rec go from = function
+        | [] -> [ (String.sub text from (n - from), "") ]
+        | (i, k) :: rest ->
+            (String.sub text from (i - from), String.sub text i k)
+            :: go (i + k) rest
+      in
+      go 0 cuts
+    in
+    let slot_of fill =
+      let f = String.trim fill in
+      let m = String.length f in
+      if m > 2 && f.[0] = '{' && f.[m - 1] = '}' then
+        Some (String.trim (String.sub f 1 (m - 2)))
+      else if starts "the " f then Some (after "the " f)
+      else if lower f = "this" then
+        (* The record at hand, after `where` (D52, 3). *)
+        Option.map (fun r -> this_slot r) at_hand
+      else None
+    in
+    let read piece =
+      List.concat_map
+        (fun (m : Data.meaning) ->
+          List.concat_map
+            (fun (tpl, so) ->
+              if tpl = "" then []
+              else
+                match System.template tpl with
+                | Error _ -> []
+                | Ok (words, kinds) ->
+                    List.filter_map
+                      (fun fills ->
+                        let names = List.map slot_of fills in
+                        if List.mem None names then None
+                        else
+                          Some
+                            ( m,
+                              so,
+                              List.combine (List.map lower kinds)
+                                (List.map Option.get names) ))
+                      (System.all_cuts words piece))
+            [ (m.mfact, true); (m.mdenial, false) ])
+        d.meanings
+      |> List.sort_uniq compare
+    in
+    let put (m : Data.meaning) pairs =
+      (* Each `{KIND}` of the meaning becomes the slot that stands for it. *)
+      let c = m.mcond in
+      let b = Buffer.create (String.length c) in
+      let k = String.length c in
+      let rec go i =
+        if i < k then
+          match (c.[i], String.index_from_opt c i '}') with
+          | '{', Some j -> (
+              let name =
+                lower (String.trim (String.sub c (i + 1) (j - i - 1)))
+              in
+              match List.assoc_opt name pairs with
+              | Some slot ->
+                  Buffer.add_string b ("{" ^ slot ^ "}");
+                  go (j + 1)
+              | None ->
+                  Buffer.add_char b c.[i];
+                  go (i + 1))
+          | ch, _ ->
+              Buffer.add_char b ch;
+              go (i + 1)
+      in
+      go 0;
+      Buffer.contents b
+    in
+    let rec each acc = function
+      | [] -> Ok (String.concat "" (List.rev acc))
+      | (piece, sep) :: rest -> (
+          let body = String.trim piece in
+          let denied, body =
+            if starts "not " body then (true, after "not " body)
+            else (false, body)
+          in
+          match read body with
+          | [] ->
+              let* piece = inside d at_hand piece in
+              each ((piece ^ sep) :: acc) rest
+          | [ (m, _, pairs) ]
+            when List.exists
+                   (fun (kind, slot) ->
+                     match at_hand with
+                     | Some r when slot = this_slot r -> (
+                         lower r <> kind
+                         &&
+                         match Data.find_record d.records r with
+                         | Some x -> Option.map lower x.record_of <> Some kind
+                         | None -> true)
+                     | _ -> false)
+                   pairs ->
+              Error
+                (Printf.sprintf
+                   "In %s, `this` is %s, the record at hand, and the fact `%s` \
+                    does not speak of one there."
+                   (quoted body)
+                   (Data.article (Option.value at_hand ~default:""))
+                   m.mfact)
+          | [ (m, so, pairs) ] ->
+              if
+                match parse body with
+                | Ok (Word _) | Error _ -> false
+                | Ok _ -> true
+              then
+                Error
+                  (Printf.sprintf
+                     "%s can be read two ways: as the fact `%s`, and as a \
+                      condition of the plain form. Nothing is chosen between \
+                      them."
+                     (quoted body) m.mfact)
+              else
+                let c = "(" ^ put m pairs ^ ")" in
+                let c = if so then c else "not " ^ c in
+                let c = if denied then "not " ^ c else c in
+                each ((" " ^ c ^ " " ^ sep) :: acc) rest
+          | (m, _, _) :: (m2, _, _) :: _ ->
+              Error
+                (Printf.sprintf
+                   "%s can be read as more than one fact: `%s`, `%s`. Nothing \
+                    is chosen between them."
+                   (quoted body) m.mfact m2.mfact))
+    in
+    (* `RECORDS where CONDITION`: the condition is about each of them. *)
+    let where_at =
+      let depth = ref 0 and quoted_now = ref false and found = ref None in
+      String.iteri
+        (fun i ch ->
+          match ch with
+          | '"' -> quoted_now := not !quoted_now
+          | ('(' | '{') when not !quoted_now -> incr depth
+          | (')' | '}') when not !quoted_now -> decr depth
+          | ' '
+            when (not !quoted_now) && !depth = 0 && !found = None
+                 && i + 7 <= n
+                 && String.sub low i 7 = " where " ->
+              found := Some i
+          | _ -> ())
+        text;
+      !found
+    in
+    match where_at with
+    | Some i ->
+        let head = String.sub text 0 i in
+        let tail = String.sub text (i + 7) (n - i - 7) in
+        let hand =
+          Option.map
+            (fun (r : Data.record) -> r.rname)
+            (plural_record d (String.trim head))
+        in
+        let* tail = expand_at d hand tail in
+        Ok (head ^ " where " ^ tail)
+    | None -> Result.map String.trim (each [] pieces)
+
+(** What stands in brackets, each read in its turn. *)
+and inside d at_hand piece =
+  match String.index_opt piece '(' with
+  | None -> Ok piece
+  | Some i -> (
+      let n = String.length piece in
+      let rec close j depth =
+        if j >= n then None
+        else
+          match piece.[j] with
+          | '(' -> close (j + 1) (depth + 1)
+          | ')' -> if depth = 0 then Some j else close (j + 1) (depth - 1)
+          | _ -> close (j + 1) depth
+      in
+      match close (i + 1) 0 with
+      | None -> Ok piece
+      | Some j ->
+          let* mid =
+            expand_at d at_hand (String.sub piece (i + 1) (j - i - 1))
+          in
+          let* rest = inside d at_hand (String.sub piece (j + 1) (n - j - 1)) in
+          Ok (String.sub piece 0 (i + 1) ^ mid ^ ")" ^ rest))
+
+let expand d text = expand_at d None text

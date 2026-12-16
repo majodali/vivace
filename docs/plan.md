@@ -141,14 +141,20 @@ the trace; what the scenarios left untested; a question in either
 written form
 ([domains/data.md §20](domains/data.md#20-increment-7-as-built-so-far-d51)).
 The seventh trial closed the increment (F58): sound after ten check
-runs, every planted mistake reported, plain faults fixed, and eight
-proposals put
-([domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next)),
-not ruled.
+runs, every planted mistake reported, plain faults fixed.
+
+D52: the eight proposals after the seventh trial, approved and built
+([domains/data.md §22](domains/data.md#22-increment-8-as-built-d52)):
+an unmet need refuses the activity and can be expected; `achieves:`
+judged on the records; a fact about the record at hand (`this`); a
+named question inside another; a plain condition under `needs:`;
+coverage of `when` blocks. Found on the way and fixed: F59. Not yet
+trialled.
 
 **Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
 as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
-the user it creates) as its own proposal; a ruling on §21.
+the user it creates) as its own proposal; a trial of increment 8; a
+round-trip test of the plain form (F59).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

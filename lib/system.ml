@@ -116,6 +116,8 @@ type activity = {
   bound : (string * string) list;
       (** a thing that is also a participant: the thing, the participant *)
   needs : fact list;  (** what holds before it *)
+  needs_plain : (int * string) list;
+      (** what holds before it, said in the plain form (D52, 2) *)
   achieves : fact list;  (** what holds after it: the goal's formal part *)
 }
 
@@ -509,7 +511,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let err line m = errors := (line, m) :: !errors in
   let problems = ref [] and opens = ref [] and suggestions = ref [] in
   let flags = ref [] in
-  let at line m = Printf.sprintf "%s [line %d]" m line in
+  (* A line number only where a line is at fault: 0 for what is missing. *)
+  let at line m =
+    if line <= 0 then m else Printf.sprintf "%s [line %d]" m line
+  in
   let problem line m = problems := (line, at line m) :: !problems in
   (* A line that may stand once is a problem when it stands twice: the last
      is not taken over the first. *)
@@ -1168,6 +1173,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let carried : (int, fact list) Hashtbl.t = Hashtbl.create 16 in
   let given_of : (int, int * string) Hashtbl.t = Hashtbl.create 16 in
   let given_now = ref [] in
+  let plain_of : (int, (int * string) list) Hashtbl.t = Hashtbl.create 8 in
   let said_of : (int, Domain.thing list * fact list * fact list) Hashtbl.t =
     Hashtbl.create 8
   in
@@ -2326,10 +2332,38 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       (fun (c : Source.node) ->
         if starts "concerns:" c.text then ()
         else if starts "needs:" c.text then
-          needs :=
-            !needs
-            @ facts c.line ~undeclared:not_concerned !things_now
-                (after "needs:" c.text)
+          (* Cut at commas outside brackets and quotes; a part of the plain
+             form is a condition on what the activity starts with. *)
+          let text = after "needs:" c.text in
+          let parts =
+            let out = ref [] and from = ref 0 in
+            let depth = ref 0 and q = ref false in
+            String.iteri
+              (fun i ch ->
+                match ch with
+                | '"' -> q := not !q
+                | ('(' | '{') when not !q -> incr depth
+                | (')' | '}') when not !q -> decr depth
+                | ',' when (not !q) && !depth = 0 ->
+                    out := String.sub text !from (i - !from) :: !out;
+                    from := i + 1
+                | _ -> ())
+              text;
+            List.rev (String.sub text !from (String.length text - !from) :: !out)
+          in
+          let plain t =
+            List.exists (String.contains t) [ '='; '<'; '>'; '(' ]
+          in
+          List.iter
+            (fun t ->
+              if plain t then
+                Hashtbl.replace plain_of n.line
+                  (Option.value (Hashtbl.find_opt plain_of n.line) ~default:[]
+                  @ [ (c.line, String.trim t) ])
+              else
+                needs :=
+                  !needs @ facts c.line ~undeclared:not_concerned !things_now t)
+            parts
         else if starts "achieves:" c.text then
           (* What a step gives may be spoken of: read once the steps are. *)
           late := !late @ [ (c.line, after "achieves:" c.text) ]
@@ -2452,6 +2486,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               bound =
                 Option.value (Hashtbl.find_opt bound_of n.line) ~default:[];
               needs;
+              needs_plain =
+                Option.value (Hashtbl.find_opt plain_of n.line) ~default:[];
               achieves;
             };
           ])
@@ -2562,7 +2598,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               not
                 (List.exists (fun p -> List.mem r p.keeps) system.participants)
             then
-              still 1
+              still 0
                 (Printf.sprintf
                    "No component keeps the repository %s of %s yet (`keeps: \
                     %s` beneath a component)."
@@ -2780,7 +2816,57 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                            system.activities)
                 already items
             in
-            if not (through false a.body) then
+            (* Where the data model says what the fact means, the records
+               at the end of a scenario judge it, not this (D52, 5). *)
+            let judged_on_records =
+              match (!store, !read_fact) with
+              | Some st, Some read ->
+                  let strip (form : string) =
+                    let d = " (denied)" in
+                    if String.ends_with ~suffix:d form then
+                      String.sub form 0 (String.length form - String.length d)
+                    else form
+                  in
+                  List.exists
+                    (fun (mfact, _, _) ->
+                      match template mfact with
+                      | Error _ -> false
+                      | Ok (words, sl) -> (
+                          let kind k =
+                            List.find_map
+                              (fun (x : Domain.kind) ->
+                                if lower x.singular = lower k then
+                                  Some x.singular
+                                else None)
+                              !kinds
+                          in
+                          let ks = List.map kind sl in
+                          (not (List.mem None ks))
+                          &&
+                          let things =
+                            List.map2
+                              (fun x k ->
+                                Domain.
+                                  { kind = Option.get k; name = "the " ^ x })
+                              sl ks
+                          in
+                          let rec join ws xs =
+                            match (ws, xs) with
+                            | w :: ws, x :: xs -> w ^ "the " ^ x ^ join ws xs
+                            | [ w ], [] -> w
+                            | _ -> ""
+                          in
+                          match
+                            read
+                              ~undeclared:(fun _ _ _ -> "")
+                              things (join words sl)
+                          with
+                          | Ok m -> m.form <> "" && strip m.form = strip f.form
+                          | Error _ -> false))
+                    st.meanings
+              | _ -> false
+            in
+            if (not judged_on_records) && not (through false a.body) then
               flags :=
                 (let line =
                    match carriers with
@@ -3163,7 +3249,9 @@ let show_one (s : t) name : (string, string) result =
                  Printf.sprintf "%s (a %s)" x.name x.kind
              | Some _ | None -> x.name)
            a.concerns);
-      line "needs" (List.map (fun (f : fact) -> f.said) a.needs);
+      line "needs"
+        (List.map (fun (f : fact) -> f.said) a.needs
+        @ List.map snd a.needs_plain);
       line "achieves" (List.map (fun (f : fact) -> f.said) a.achieves);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
       let i = ref 0 in
