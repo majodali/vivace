@@ -1137,8 +1137,11 @@ working practice does not allow. The audit asked for is
   (`lib/data.ml`), with the expression tree between them; a
   question in words is read to that tree (`Data.to_expr`) and worked
   out by `Expr.eval`. One evaluator; every pinned output unchanged.
-  Not yet: a question's checks (`Data.cond_faults`) on the tree;
-  `today` in a question.
+  A question's own checks (`Data.cond_faults`) stay with the words:
+  they are about which word goes with which type (`before` of a
+  date, `more than` of a number), and both are `<` on the tree. Not
+  yet: `today` in a question, which needs an example set to say what
+  day it is.
 
 **Waiting on the maintainer:** the policy for more than one reading,
 [ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer),

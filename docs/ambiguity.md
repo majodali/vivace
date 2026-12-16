@@ -58,7 +58,10 @@ A case is one of three kinds.
 
 ## 4. Plans and facts (`lib/pex.ml`, `lib/model.ml`)
 
-See §6.
+Not yet in this file: the audit of the plan and fact readers was
+still running when this was written, and is added as §6 when it is
+done. The ruling asked for in §5 does not wait on it; the three
+groups are the same.
 
 ## 5. What is asked of the maintainer
 

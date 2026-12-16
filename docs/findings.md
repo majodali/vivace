@@ -972,13 +972,13 @@ pay first.
 *Consequence for Allegro.* None beyond the above.
 *Status.* Open; (1) to (4) and (6) put to the maintainer.
 
-### F53. A tie-break added as a fix was a decision of notation, and there were twenty more
+### F53. A tie-break added as a fix was a decision of notation, and it was one of many
 
 *Found.* After the fifth trial a rule was added without being put
 to the maintainer: of two sentences a step fits, the longer wins. An
 audit then found, across the system, data and expression readers,
-some twenty-five places where a text has more than one reading; ten
-were resolved in silence by first match, longest match or a
+twenty-five places where a text has more than one reading; about
+fifteen were resolved in silence by first match, longest match or a
 fallback to free words, and four of those were plain faults (a cut
 made inside quotes, a record taken as a text, two records of one
 plural, two files of one name).
