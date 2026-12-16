@@ -984,3 +984,39 @@ continue as now if it is not slowing the work too much. The response
 is in [plan.md](plan.md).
 
 **Built.** Nothing yet.
+
+## D46. The model apart from its reader; a plain form for the new parts
+
+2026-12-16. On whether the natural-language style slows the work, the
+position put was: keep the words already built; separate the model
+from its reader first; write the new parts that carry most of the
+semantics in a plain, unambiguous form, and give them words once the
+semantics have settled. This reverses D35 (words first, a concise
+form later) for operation bodies, values and scenarios only. "I agree
+with your recommendations. Go ahead with increment 4."
+
+**Built.**
+
+- *The engine.* `Data.add`, `Data.change`, `Data.remove` and
+  `Data.row_faults` keep and change records by the model's rules and
+  read no text. Example sets remove records through it; scenarios
+  run wholly on it. Not yet moved: an example set's own adding and
+  changing, which still check values as they read them (debt H11).
+- *The answer of a step* (D45.1): `gives: the NAME` beneath a step.
+- *Bodies* (D45.3), in the plain form: `WAY when: VALUE SIGN VALUE`,
+  and `does:` with `add`, `change`, `change every`, `remove`, `remove
+  every`, `give`; values `{slot}`, `{slot}.field`, `today`, `+ N
+  days`, `count(...)`.
+- *Scenarios* (D33): `scenario NAME` in a system, with `of:`, `from:`,
+  `today:`, `the THING: KEY`, `WHO chooses: WAY`, `expect:`; run by
+  `check`, shown by `show FILE SCENARIO`. The library system has
+  three.
+
+**Chosen in building, open to correction.** Every word and sign of
+the plain form; that conditions after `where` stay those of
+questions; that a step in free words is passed over; that a
+`repeats until` block is run once; `ends: done` and `stopped, WAY`.
+
+**Not built.** Plain values in slots (D45.2 and D45.4: when a
+scenario first needs one); a full separation of the two readers from
+their checks.

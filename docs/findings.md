@@ -35,6 +35,8 @@ listed here until a model replaces it.
 | H6 | What differs between two versions of a plan is worked out by an OCaml function that knows each element and property, with a sentence for each (`lib/pex.ml`, `differences`) | Nothing more than the model itself: its elements, what identifies one, and its properties. A comparison should follow from those |
 | H7 | The comparisons a value takes, their words, how each kind of value is written and read, and the sentences made for a named value are OCaml (`lib/model.ml`, `comparisons`, `scan_*`, `domain`). "At most one" is the only rule a domain can state, and it is a keyword | A kind of value as a model element with its order and its written form; a rule as a statement over facts, of which "at most one" is an instance; a derived fact as a definition |
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
+| H11 | `lib/data.ml` and `lib/system.ml` read, check and give meaning in one pass. The engine (`Data.add`, `change`, `remove`, `row_faults`) and the scenario runner (`lib/run.ml`) work on the model alone, but an example set still checks values as it reads them, and a system's checks are inside its reader | The model as data apart from any notation, with its rules stated on it; each notation a mapping to it (the grammar-to-model metamodel the maintainer plans) |
+| H12 | The plain form of bodies and conditions (`lib/run.ml`): values, signs, `count(...)`, statements, all parsed by hand | A model of expressions and statements, shared with questions and with the logic side of the fact notation |
 
 ### H8. Reading and reporting, three times over
 

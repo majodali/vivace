@@ -100,13 +100,9 @@ operation says what it makes true.
 
 D45: the four recommendations for increment 4 are approved.
 
-**Waiting on the maintainer:** how to build increment 4, after the
-question of whether the natural-language style is slowing the work.
-The position put: keep the words already built; first separate the
-model from its reader, so that checks and running work on the model
-alone; write the new parts that carry most of the semantics (values,
-conditions in bodies, scenarios) in a plain unambiguous form first,
-and give them words afterwards.
+D46: the model's engine stands apart from the reader, the new parts
+are in a plain form, and increment 4 is built: the answer of a step,
+operation bodies, scenarios.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
@@ -143,3 +139,4 @@ notation (rules, "every");
 | 2026-12-16 | Data model increment 3 (D43): `data:` on a system; `keeps:` and `can:` beneath a component; operations as sentences with record slots, with `gives:`, `ends:`, `adds:`, `changes:`, `removes:`, `reads:`; steps checked against them; examples gathered in `examples/systems/` | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | The third system trial (`usability/system-3`): a repair shop's system with operations, sound at the second check; overlapping sentences, two messages and `show` fixed after it (F41 to F44) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | D44 built: `makes true:` beneath an operation; a step naming the operation carries those facts; a component holds what its operations make true and every fact about the kinds it keeps | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | Data model increment 4 (D45, D46): the engine (`Data.add`, `change`, `remove`) apart from the reader; `gives: the NAME` beneath a step; operation bodies in a plain form (`WAY when:`, `does:`); `scenario NAME` run by `check` against an example set, shown step by step (`lib/run.ml`) | the branch `claude/dreamy-cerf-apf9g4` |

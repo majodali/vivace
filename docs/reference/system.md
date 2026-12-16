@@ -370,6 +370,7 @@ morning has come`. Beneath it, all optional:
 | `about: ...` | Anything worth saying about it |
 | `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
+| `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see "What an operation does, and scenarios" |
 | `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}` |
 | `adds: a RECORD` | It adds records of this type |
 | `changes: a RECORD` | It changes them |
@@ -419,10 +420,111 @@ component with `keeps:` and `can:` seldom needs `holds:`, and its
 steps seldom need `carries:`; both remain for what operations do not
 say.
 
-Not yet in the notation: a slot for a plain value such as a date or
-a number; what an operation needs to be true beforehand; using the
-answer of one step in a later one; the steps inside a component that
-carry an operation out.
+## The answer of a step
+
+A step that names an operation may name what the operation gives
+back. It is then a thing of the activity from that step on, and is
+not listed in `concerns:`, which holds what exists at the start.
+
+```
+  concerns: a copy, the member
+  member asks register: lend the copy to the member
+    gives: the loan
+  member asks register: extend the loan by a week
+```
+
+The operation must say what it gives (`gives: a loan`), and only a
+single record can be named so far, not a list or a plain value.
+
+## What an operation does, and scenarios
+
+These parts are written in a **plain form**: signs and brackets
+where the rest of the notation has words. The meaning is being
+worked out first; words will follow (D46). Conditions after `where`
+are those of questions in [data.md](data.md).
+
+```
+      lend {copy} to {member}
+        gives: a loan
+        ends: lent, already out
+        already out when: count(loans where copy is {copy} and returned on is missing) > 0
+        does:
+          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+        makes true: {copy} is lent to {member}
+```
+
+| Line beneath an operation | Meaning |
+|---|---|
+| `WAY when: VALUE SIGN VALUE` | The operation ends this way when the condition holds. Looked at in the order written; if none holds, it ends in the ordinary way (the first of `ends:`) |
+| `does:` | What it does to the records when it ends in the ordinary way, a line to each change, in order. If one is refused, none is made |
+
+| Line beneath `does:` | Meaning |
+|---|---|
+| `add RECORD: FIELD = VALUE, FIELD = VALUE` | A new record. The fields may also be written one to a line beneath |
+| `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY` |
+| `change every RECORDS where CONDITION: FIELD = VALUE` | Change each record found |
+| `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
+| `remove every RECORDS where CONDITION` | Remove each record found |
+| `give VALUE` | What the operation answers with. Without it, an operation that adds an identified record gives that record |
+
+| A value | Meaning |
+|---|---|
+| `{copy}` | The record in that slot: what identifies it |
+| `{member}.address` | A field of the record in a slot |
+| `today` | The day the scenario says it is |
+| `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
+| `count(RECORDS where CONDITION)` | How many records there are |
+| `2026-12-20`, `worn`, `"two words"`, `12` | A value written out |
+| `missing` | No value: in `change`, it takes away a field that is `if any` |
+
+The signs of a condition are `=`, `!=`, `<`, `<=`, `>`, `>=`. A key
+of several fields is written with `/`: `remove hold {title} /
+{member}`. A body may only touch records in the repositories its
+component keeps.
+
+**A scenario** is one run of an activity against an example set of
+the data model, with what is expected afterwards:
+
+```
+scenario Tom borrows Walden
+  of: Borrow
+  from: a quiet week
+  today: 2026-12-10
+  the copy: B-220
+  the member: M-9
+  expect:
+    ends: done
+    loans where member is M-9: B-220 / 2026-12-10
+    how many loans: 2
+```
+
+| Line | Meaning |
+|---|---|
+| `of: ACTIVITY` | The activity to run |
+| `from: EXAMPLE SET` | The records it begins with |
+| `today: DATE` | The day, where a body speaks of `today` |
+| `the THING: KEY` | Which record each thing of `concerns:` is |
+| `WHO chooses: WAY` | The way taken at a `WHO chooses:` of the activity, one line for each choice met, in order |
+| `expect:` | `ends:` and how the activity ended, then questions and their answers, as in an example set |
+
+The steps are run in order. A step that names an operation with a
+body is run: its conditions decide how it ends, its `does:` changes
+the records, and the step's `when` block for that ending is followed.
+A step in free words, or naming an operation with no body, is passed
+over and ends in its ordinary way. A `repeats until` block is run
+once. The activity ends `done` at its last step, or `stopped, WAY`
+where a block stops, WAY being the ending or the way chosen; `ends:
+stopped` alone is satisfied by any stop.
+
+`vivace check` runs every scenario and counts those that went as
+expected; one that did not is a problem. `vivace show FILE SCENARIO`
+shows what happened, step by step.
+
+Not yet in the notation: a slot for a plain value such as a date or a
+number; a step given a list or a plain value; what a user answers in
+a scenario; repeating more than once; what an operation makes true
+when it does not end in the ordinary way; the steps inside a
+component that carry an operation out.
 
 ## Unfinished is allowed
 

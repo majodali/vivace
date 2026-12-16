@@ -569,3 +569,16 @@ activity ended.
 4. Order. *Recommended:* 12.1, then 12.3 (A) with only as many
    values as the library example needs, then scenarios (12.4); plain
    values in slots (12.2) when a scenario first needs one.
+
+## 13. Increment 4, as built
+
+D45, D46. The notation is in
+[reference/system.md](../reference/system.md#what-an-operation-does-and-scenarios);
+the examples are the three scenarios of
+`examples/systems/library.system`.
+
+The first run of the first scenario found a fault in the example
+itself: the member it sent to ask for a title already had a hold on
+it in the example set, so the activity stopped at its second step.
+That is what a functional test is for (F45).
+
