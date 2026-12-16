@@ -288,6 +288,12 @@ let words_query records text : (query, string) result =
 let parse_query records text : (query, string) result =
   match words_query records text with
   | Ok q -> Ok q
+  | Error in_words
+    when not
+           (List.exists (String.contains text) [ '='; '<'; '>'; '('; '.'; '!' ])
+    ->
+      (* Nothing of the plain form in it: it is in words, and wrong there. *)
+      Error in_words
   | Error in_words -> (
       let d =
         {

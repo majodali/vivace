@@ -665,6 +665,17 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                      (quoted (written x)))));
         Truth
     | Is_missing x ->
+        (* A field of the record at hand that is never missing. *)
+        (match (x, row) with
+        | Word w, Some r -> (
+            match find_field r w with
+            | Some f when not f.optional ->
+                fault
+                  (Printf.sprintf
+                     "%s is never missing: its type does not say `if any`."
+                     (quoted f.fname))
+            | _ -> ())
+        | _ -> ());
         (match go row x with
         | Ty t when many (Data.bare t) ->
             fault

@@ -688,9 +688,8 @@ A question that does not fit the types is refused, with why.
   "name" is text, so there is nothing of its own to ask about (`name's length`).
   [2]
   $ vivace ask ../examples/systems/library.data "a quiet week" "loans where due is missing"
-  loans where due is missing, in "a quiet week"
-  
-  None, of 1 loan.
+  "due" is never missing: its type does not say `if any`.
+  [2]
   $ vivace ask ../examples/systems/library.data "a quiet week" "loans where borrower is M-7"
   A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to.
   [2]
