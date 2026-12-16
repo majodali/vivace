@@ -1,0 +1,6 @@
+domain: trip
+kinds: bed
+facts:
+  {bed} is dug
+    about: x
+    not so: {bed} is not dug

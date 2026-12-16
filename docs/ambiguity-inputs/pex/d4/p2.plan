@@ -1,0 +1,5 @@
+plan P
+domain: h
+must: Z
+goal G
+  check: c

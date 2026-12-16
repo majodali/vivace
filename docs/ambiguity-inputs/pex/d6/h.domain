@@ -1,0 +1,9 @@
+domain: h
+kinds: patient
+facts:
+  history of {patient} is taken
+    about: x
+    not so: history of {patient} is not taken
+  plan: {patient} is seen
+    about: x
+    not so: plan: {patient} is not seen

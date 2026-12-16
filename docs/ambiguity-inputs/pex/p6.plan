@@ -1,0 +1,12 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X costs 1
+  X is 3 metres long
+  X has motto "Menu"
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: X costs 1.0, the length of X is 3.0, the length of X is at most 3.0

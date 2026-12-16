@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  the status of X is known
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: the status of X is not known

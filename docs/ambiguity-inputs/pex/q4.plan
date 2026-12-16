@@ -1,0 +1,8 @@
+plan P
+domain: g
+beds: X, Y
+goal G
+  done when: X is sown
+  check: c
+  outcome Dig It
+  outcome dig it:

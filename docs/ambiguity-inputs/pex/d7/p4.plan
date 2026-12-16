@@ -1,0 +1,8 @@
+plan P
+domain: h
+beds: X, Y
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: nothing

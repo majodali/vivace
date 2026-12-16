@@ -1,0 +1,9 @@
+plan P
+domain: h
+dates: Monday
+known:
+  5 is tiny
+goal 2027-01-02 is free
+  check: c
+  by W
+    needs: 6 is BIG

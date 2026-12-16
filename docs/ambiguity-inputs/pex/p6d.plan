@@ -1,0 +1,12 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X is sown on 2027-03-10
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: the sowing day of X is before 2.9 days before 2027-03-13
+  or by W2
+    needs: the sowing day of X is before -5 days before 2027-03-01

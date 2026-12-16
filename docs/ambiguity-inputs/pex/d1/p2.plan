@@ -1,0 +1,10 @@
+plan P
+domain: h
+beds: X
+crops: X
+known:
+  X is not dug over
+goal G
+  check: c
+  by W
+    needs: X is dug over

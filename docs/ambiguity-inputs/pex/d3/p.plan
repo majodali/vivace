@@ -1,0 +1,7 @@
+plan P
+domain: h
+dates: Monday
+goal Monday is free
+  check: c
+  by W
+    needs: nothing

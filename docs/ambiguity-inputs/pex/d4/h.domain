@@ -1,0 +1,15 @@
+domain: h
+kinds: bed (Beds), cot (beds), goal area, plan item, outcome type, need (must)
+facts:
+  {bed} is dug
+    about: x
+    not so: {bed} is not dug
+  {cot} is dug
+    about: x
+    not so: {cot} is not dug
+  {goal area} is set
+    about: x
+    not so: {goal area} is not set
+  {plan item} is set
+    about: x
+    not so: {plan item} is not set

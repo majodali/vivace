@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: A, B, C, A is next to B, B is next to C
+known:
+  A is next to B is next to C
+goal G
+  done when: C is dug over
+  check: c
+  by W
+    needs: nothing

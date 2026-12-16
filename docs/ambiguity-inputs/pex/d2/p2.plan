@@ -1,0 +1,10 @@
+plan P
+domain: h
+beds: X
+known:
+  X is not small
+goal G
+  done when: X is sown
+  check: c
+  by W
+    needs: X is small

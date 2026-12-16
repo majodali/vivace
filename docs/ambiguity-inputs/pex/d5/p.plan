@@ -1,0 +1,8 @@
+plan P
+Domain:   TRIP  
+domain: website
+beds: X
+goal X is dug
+  check: c
+  by W
+    needs: nothing

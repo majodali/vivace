@@ -1145,5 +1145,5 @@ working practice does not allow. The audit asked for is
 
 **Waiting on the maintainer:** the policy for more than one reading,
 [ambiguity.md §5](ambiguity.md#5-what-is-asked-of-the-maintainer),
-in three groups with a recommendation for each.
+in five groups with a recommendation for each.
 

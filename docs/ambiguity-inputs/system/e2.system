@@ -1,0 +1,54 @@
+system Desk
+domain: library
+data: Library records
+about: A desk.
+
+users:
+  member: borrows
+
+components:
+  register: knows the loans
+    keeps: loans register
+    can:
+      swap {copy} with {copy}
+        does:
+          change every loans where copy = {copy}: due = today
+      extend loans of {member} for {reason: text} to {day: date}
+        gives: text
+        does:
+          change every loans where member = {member} and copy = b-104: due = {day}
+          give {reason}
+      mark {loan} as {words: text}
+        gives: text
+        does:
+          change {loan}: returned on = today
+          give {words}
+
+activity Borrow
+  started by: member
+  goal: g
+  concerns: a copy, an old copy, the member
+  member asks register: swap the copy with the old copy
+  member asks register: extend loans of the member for "because" to 2027-01-01
+
+scenario S
+  of: Borrow
+  from: a quiet week
+  today: 2026-12-10
+  the copy: B-220
+  the old copy: B-104
+  the member: M-7
+  expect:
+    ends: done
+    still out: none
+    loans: z
+    loans where due = today: q
+    loans where member.name = ana lima: q
+    loans where member.name = Ana and Lima: q
+    loans where sent to.town = today: q
+    loans where sent to.street = 1 High Street: q
+    loans where sent to.street = 1 high street - 0 days: q
+    count(loans where copy = B-104 / 2026): q
+    loans where lent on = 2026-12-01 - 0 days: q
+    count(loans) = 1.0: q
+    loans where member = m-7: q

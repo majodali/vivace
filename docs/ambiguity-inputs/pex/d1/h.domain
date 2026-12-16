@@ -1,0 +1,9 @@
+domain: h
+kinds: bed, crop
+facts:
+  {bed} is dug over
+    about: x
+    not so: {bed} is undug
+  {crop} is dug over
+    about: x
+    not so: {crop} is not dug over

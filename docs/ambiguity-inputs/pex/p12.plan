@@ -1,0 +1,17 @@
+plan P
+domain: g
+beds: X, Y
+rules: independent
+goal G
+  done when: X is dug over
+  done when: Y is dug over
+  check: one
+  check: two
+  by Dig
+    needs: nothing
+    also gives: X is sown
+    also gives: Y is sown
+outcome Dig
+  done when: Y is small
+  by dig
+    needs: nothing

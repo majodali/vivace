@@ -1,0 +1,21 @@
+plan P
+domain: g
+beds: X, Y
+goal X is sown
+  check: c
+  outcome Z is dug over
+    by W1
+      needs: nothing
+  outcome x IS  dug over:
+    by W2
+      needs: nothing
+  outcome X is sown, Y is sown
+    by W3
+      needs: nothing
+  outcome Y is not sown
+    done when: Y is dug over
+    by W4
+      needs: nothing
+  outcome the length of Y is at most 5
+    by W5
+      needs: nothing

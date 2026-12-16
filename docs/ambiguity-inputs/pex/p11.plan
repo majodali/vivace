@@ -1,0 +1,13 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X is sown
+  X is not sown
+goal G
+  done when: X is dug over
+  done when: Y is dug over
+  check: one
+  check: two
+  by W
+    needs: X is sown

@@ -1,0 +1,48 @@
+system Desk
+domain: library
+data: Library records
+about: A desk.
+
+users:
+  member: borrows
+  desk: a piece of furniture
+  desk staff: people
+  staff: other people
+
+components:
+  register: knows the loans
+    keeps: loans register
+    can:
+      lend {copy} to {member}
+        gives: a loan
+        ends: lent, late, closed
+        late when: today > 2026-01-01
+        closed when: today > 2026-06-01
+      rate {copy} as {stars: number}
+        does:
+          change every loans where copy = {copy}: due = today + 1 days
+
+activity Borrow
+  started by: member
+  goal: g
+  concerns: a copy, the member
+  member tells desk staff: hello
+  member tells desk: the copy is lent to the member
+  member tells desk: the copy is lend to the member
+  desk staff tells staff: hello
+  member asks register: rate the copy as the copy
+  member asks register: lend the copy to the member
+    ends: lent, late, closed
+    when late:
+      stops
+    when closed:
+      stops
+
+scenario S
+  of: Borrow
+  from: a quiet week
+  today: 2026-12-10
+  the copy: B-220
+  the member: M-9
+  expect:
+    ends: stopped

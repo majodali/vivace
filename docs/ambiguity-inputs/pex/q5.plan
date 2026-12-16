@@ -1,0 +1,13 @@
+plan P
+domain: g
+beds: X, Y
+rules: not strict, strict
+goal G
+  done when: X is sown
+  check: c
+  by W
+    needs: Y is sown
+outcome Y is sown
+  check: look
+  by V
+    needs: nothing

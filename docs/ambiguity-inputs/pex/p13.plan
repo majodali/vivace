@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X costs 1,000
+goal G
+  done when: X is sown
+  check: c
+  by W
+    needs: nothing

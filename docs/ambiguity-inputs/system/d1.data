@@ -1,0 +1,56 @@
+data Things
+about: Ambiguity in a data model.
+
+a note has:
+  number: text
+  state: one of done, not done, before lunch
+  done: text, if any
+  tags: a set of text
+  identified by: number
+
+a note line has:
+  number: text
+  of: a note
+  identified by: number
+
+a bus has:
+  plate: text
+  identified by: plate
+
+a bu (buss) has:
+  plate: text
+  identified by: plate
+
+questions:
+  undone: notes where state is not done
+  literally: notes where state is "not done"
+  done ones: notes where state is done
+  odd: notes where done is done
+  early: notes where state is before lunch
+  tagged: notes where tags includes a, b
+  loud: notes where done is LOUD
+
+examples: one
+  notes:
+    | number | state    | done | tags |
+    | 1      | done     | done | a, b |
+    | 2      | not done | Loud | "a, b" |
+    | line 3 | before lunch |  | x |
+  note lines:
+    | number | of |
+    | 3      | 1  |
+  expect:
+    undone: x
+    literally: x
+    done ones: x
+    odd: x
+    early: x
+    tagged: x
+    loud: x
+
+examples: two
+  from: one
+  remove the note line 3
+  expect:
+    how many notes: x
+    how many note lines: x

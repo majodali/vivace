@@ -1,0 +1,12 @@
+plan P
+domain: h
+beds: X, sown, X is not
+known:
+  X is not small
+  X is 5 metres long
+  X is not sown
+goal G
+  done when: X is sown
+  check: c
+  by W
+    needs: the length of X is at least 3

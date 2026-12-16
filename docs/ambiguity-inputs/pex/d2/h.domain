@@ -1,0 +1,18 @@
+domain: h
+kinds: bed
+values:
+  size: small, not small
+facts:
+  {bed} is {size}
+    about: x
+    not so: {bed} is not {size}
+  {bed} is sown
+    about: x
+    not so: {bed} is not sown
+  {bed} is {number} metres long
+    about: x
+    at most one {number}
+    called: the length of {bed}
+  the length of {bed} is at least {number}
+    about: stated by hand
+    not so: the length of {bed} is under {number}

@@ -1,0 +1,18 @@
+plan P
+domain: h
+beds: X, Y
+rules: strict, not strict, strict
+known:
+  X is sown
+  the opening of X is 2027-01-01
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: nothing
+outcome x is  SOWN
+  by V
+    needs: Nothing
+outcome X is sown
+  by U
+    needs: the opening of X is 2027-01-01, the opening of X is known

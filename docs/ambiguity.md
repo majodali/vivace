@@ -56,12 +56,95 @@ A case is one of three kinds.
 | D6 | `remove the note line 3` with records `note` and `note line` | As E8 | The longer record name | **Silent** |
 | D7 | `done is done` where `done` is a field and a value | Field against field; field against value | Left a field, right a value, always | Stated (a question compares a field with a value) |
 
-## 4. Plans and facts (`lib/pex.ml`, `lib/model.ml`)
+## 4. Plans and facts (`lib/pex.ml`, `lib/model.ml`, `lib/domain.ml`, `lib/registry.ml`)
 
-Not yet in this file: the audit of the plan and fact readers was
-still running when this was written, and is added as §6 when it is
-done. The ruling asked for in §5 does not wait on it; the three
-groups are the same.
+Audited by a second pass, every case run; three were run again by
+hand (P13, P11, P4) and agreed. 44 cases: 33 silent, 7 reported, 4
+stated. The inputs are in `docs/ambiguity-inputs/pex/`. The silent
+ones that change what a plan means are in bold.
+
+**Reading a fact sentence**
+
+| # | Text | What the tool does | Kind |
+|---|---|---|---|
+| P1 | **One name in two kinds, with a form of fact for each** (`X is dug over`, X a bed and a crop) | The form declared first; the domain check says "no two read alike" | Silent |
+| P2 | **A value word that is also another form's own words** (`X is sown`; `sown` a size) | The form declared first | Silent |
+| P3 | **A value beginning `not `** against a denial (`X is not small`) | The statement of "not small", not the denial of "small" | Silent |
+| P4 | Names and words in a fact match without regard to capitals or spaces; the reference says "exactly as declared" | Accepted | Silent, and against the reference |
+| P5 | **A fact written by hand that reads as a comparison of a named value** (`the length of X is at least 3`) | The hand-written fact; the comparison is never made | Silent |
+| P6 | **A value word `known`** against `NAME is known` | "Some value is stated" | Silent |
+| P7 | A slot that could end in two places (things `A`, `B`, `A is next to B`) | The longest declared name first | Silent |
+| P8 | A thing declared twice, or in two spellings | The first | Silent |
+| P9 | **`1`, `1.0`, `03`** | Different facts, equal in comparisons | Silent |
+| P10 | **Text in quotes** | Capitals ignored in comparisons, kept in facts | Silent |
+| P11 | `2.9 days before`; `-5 days before` | 2 days; 5 days after | Silent |
+| P12 | `0x10 days after`, `tries: 0b11` | Read as 16 and 3 | Silent |
+| P13 | A sentence that is no fact: which form is blamed | The first that fits loosely, sometimes the wrong one | Reported, misleadingly |
+| P14 | A comma inside quotes or a number (`"a, b"`, `1,000`) | Splits the line into two facts | Reported, misleadingly |
+| P15 | `#` after a space, inside a name, a check or quotes | A comment begins: `by Plan #2` is the way "Plan" | Silent |
+| P16 | `needs: nothing` when the domain has a fact `nothing` | The keyword | Stated; the clash is not |
+| P17 | `and`, `or` between facts | Refused | Reported, stated |
+
+**The structure of a plan**
+
+| # | Text | What the tool does | Kind |
+|---|---|---|---|
+| P18 | An outcome named as a fact | The fact is its `done when` | Stated |
+| P19 | An outcome named as nearly a fact (`Z is dug over`, Z not declared) | A free name; only "does not say when it is done" | Reported, weakly |
+| P20 | **A name that is a fact, and a `done when:` that says another** | The name's fact is dropped | Silent |
+| P21 | Two outcomes named by one fact in two spellings | Both kept | Silent |
+| P22 | **A line given twice** (`done when:`, `needs:`, `check:`, `due:`...) | The last wins for some, others add up | Silent |
+| P23 | Two `plan` lines; two `domain:` lines | The last; the first | Silent |
+| P24 | **`rules: strict, not strict`** | The later word | Silent |
+| P25 | **`known:` with a fact and its denial** | The first listed | Silent |
+| P26 | **A kind whose plural begins `goal `, `plan `, `outcome `** | The line is read both as things and as a goal or title | Silent |
+| P27 | A kind whose plural is `must` or `should` | The domain is sound; the things can never be declared | Silent |
+| P28 | Two plurals that differ in capitals | The first kind | Silent |
+| P29 | A kind named `date`, `number` or `text` | The built-in value wins | Silent |
+
+**The domain document, and finding files**
+
+| # | Text | What the tool does | Kind |
+|---|---|---|---|
+| P30 | `not so:`, `about:`, `called:`, `domain:` given twice | The last | Silent |
+| P31 | A value kind given twice | The first list is used, both are shown | Silent |
+| P32 | Brackets in a kind (`a(b)(c)`, `person (people) of note`) | Taken whole, or cut at the first `(` | Silent |
+| P33 | Keywords and event verbs in any capitals, and unlisted spellings (`canceled`) | Accepted | Silent, harmless |
+| P34 | Two sentences that read alike, a kind given twice, a kind that is also a value | Refused by the domain check | Reported |
+| P35 | A domain file beside the plan with the name of a shipped one | The one beside | Stated; not said which was used |
+| P36 | `domain: Garden` | Sound as a domain; not found by a plan (lookup is in lower case) | Silent |
+| P37 | A line beginning `domain:` anywhere, at any depth | The first is the plan's domain | Silent |
+| P38 | Any line beginning `history of ` | The file is taken for a history | Reported, as an unrelated error |
+| P39 | A history with two `plan:` lines | The first | Silent |
+
+**A history**
+
+| # | Text | What the tool does | Kind |
+|---|---|---|---|
+| P40 | Two ways of one name; a way and an outcome of one name | "Say which"; told apart by the verb | Reported; stated |
+| P41 | **Two ways of one name that the plan no longer has** | The first is ended, the other stays | Silent |
+| P42 | **`ana` and `Ana` as who did it** | Two people, which gets round `independent` | Silent |
+| P43 | `2027-02-31` as an event's date | Accepted; refused in a fact | Silent |
+| P44 | A way's name with `"` in it | Cannot be named in a history | Reported |
+
+The plan and fact readers are the oldest code and have the most
+silent cases. The groups of §5 cover them: P1, P2, P5, P6, P8, P21,
+P26 to P29, P41 are between two things declared (a); P3, P19, P20
+are between something declared and free text (b); P14, P15, P32,
+P44 are where a value ends (c). Two further groups appear only
+here:
+
+**(d) A thing said twice** (P22 to P25, P30, P31, P39).
+*Recommended:* a line that may stand once is a problem when it
+stands twice; a fact and its denial under `known:`, or a rule and
+its opposite, is a problem. No "last wins".
+
+**(e) One value written several ways** (P4, P9 to P12, P42, P43).
+*Recommended:* one rule for each kind of value, in one place, used
+by every reader: names without regard to capitals or spacing
+everywhere (and the reference corrected to say so), people's names
+included; a number is its value, so `1` and `1.0` are one fact; a
+date must exist; whole days only.
 
 ## 5. What is asked of the maintainer
 
@@ -114,6 +197,12 @@ or a word of the language is written in quotes, and inside quotes
 nothing is read. The readers do not agree on this today (D2); they
 should share one tokenizer. A slot in a step that can be cut in more
 than one place, with no quotes, is a problem naming the cuts.
+
+**The order of work, if approved.** The system and data readers
+first, with the increment in hand (the new parts are built to the
+rule from the start); the plan and fact readers in the next P/Ex
+iteration, with F23, since most of their cases need a message
+reworded and a pinned output changed.
 
 **And as practice:** a tie-break is a decision of notation. None is
 added without being put first; each reader's choices are listed in

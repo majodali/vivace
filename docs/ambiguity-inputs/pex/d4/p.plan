@@ -1,0 +1,12 @@
+plan P
+domain: h
+beds: X
+goal areas: North
+plan items: One
+known:
+  X is not dug
+goal G
+  done when: North is set
+  check: c
+  by W
+    needs: X is dug, One is set

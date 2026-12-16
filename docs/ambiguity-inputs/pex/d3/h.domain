@@ -1,0 +1,13 @@
+domain: h
+kinds: date, number (numbers)
+values:
+  size: big, big
+  size: tiny
+facts:
+  {date} is free
+    about: x
+    not so: {date} is taken
+    not so: {date} is busy
+    about: y
+  {number} is {size}
+    not so: {number} is not {size}

@@ -977,8 +977,9 @@ pay first.
 *Found.* After the fifth trial a rule was added without being put
 to the maintainer: of two sentences a step fits, the longer wins. An
 audit then found, across the system, data and expression readers,
-twenty-five places where a text has more than one reading; about
-fifteen were resolved in silence by first match, longest match or a
+twenty-five places where a text has more than one reading, and the
+plan and fact readers a further forty-four; about
+fifteen of the first and thirty-three of the second were resolved in silence by first match, longest match or a
 fallback to free words, and four of those were plain faults (a cut
 made inside quotes, a record taken as a text, two records of one
 plural, two files of one name).

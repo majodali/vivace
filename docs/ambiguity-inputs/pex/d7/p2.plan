@@ -1,0 +1,18 @@
+plan P
+domain: h
+beds: X, Y
+known:
+  X is sown
+goal G
+  done when: Y is sown
+  check: c
+  by Say "hi" now
+    needs: X is small
+outcome one
+  done when: X is small
+  by a
+    needs: nothing
+outcome two
+  done when: X is small
+  by b
+    needs: nothing

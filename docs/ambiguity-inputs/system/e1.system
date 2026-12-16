@@ -1,0 +1,27 @@
+system Desk
+domain: library
+data: Library records
+about: A desk.
+
+users:
+  member: borrows
+
+components:
+  register: knows the loans
+    keeps: loans register
+    can:
+      lend {copy} to {member}
+        gives: a loan
+      lend {copy} to {member} to read
+      swap {copy} with {copy}
+        does:
+          change every loans where copy = {copy}: due = today
+      note {words: text} for {reason: text}
+
+activity Borrow
+  started by: member
+  goal: g
+  concerns: a copy, an old copy, the member, the member to read (a member)
+  member asks register: lend the copy to the member to read
+  member asks register: swap the copy with the old copy
+  member asks register: note "a for b" for "c for d"

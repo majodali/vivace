@@ -1,0 +1,14 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X is 3 metres long
+  X is 3.0 metres long
+  X is 03 metres long
+  X costs 1
+  X does not cost 1.0
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: nothing

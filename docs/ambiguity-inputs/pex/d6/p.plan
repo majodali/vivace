@@ -1,0 +1,9 @@
+plan P
+domain: h
+patients: Ann
+known:
+  history of Ann is taken
+goal G
+  done when:
+    history of Ann is taken
+  check: c
