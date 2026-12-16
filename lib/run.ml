@@ -639,11 +639,118 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
            "`today:` is a date, written YYYY-MM-DD, and %s is not one."
            (quoted t))
   | _ -> ());
+  (* A scenario of one operation: the unit beneath an activity (D48, 4). *)
+  let single =
+    Option.bind (line_of "of operation") (fun (line, sentence) ->
+        let norm x =
+          String.concat " "
+            (List.filter
+               (fun w -> w <> "")
+               (String.split_on_char ' ' (lower x)))
+        in
+        match
+          List.concat_map
+            (fun (p : System.participant) ->
+              List.filter_map
+                (fun (o : System.operation) ->
+                  if norm o.oname = norm sentence then Some (p, o) else None)
+                p.can)
+            s.participants
+        with
+        | [ found ] -> Some (line, found)
+        | [] ->
+            problem line
+              (Printf.sprintf
+                 "`of operation: %s` names nothing a participant of this \
+                  system can do. Write the sentence as it stands under `can:`, \
+                  slots and all.%s"
+                 sentence
+                 (System.closest sentence
+                    (List.concat_map
+                       (fun (p : System.participant) ->
+                         List.map (fun (o : System.operation) -> o.oname) p.can)
+                       s.participants)));
+            None
+        | many ->
+            problem line
+              (Printf.sprintf
+                 "`%s` is something %s can do, each in its own way. A scenario \
+                  of one operation cannot yet say whose is meant."
+                 sentence
+                 (String.concat " and "
+                    (List.map
+                       (fun ((p : System.participant), _) -> quoted p.pname)
+                       many)));
+            None)
+  in
+  (match (single, activity_name) with
+  | Some (line, _), Some _ ->
+      problem line
+        "A scenario runs an activity (`of:`) or one operation (`of \
+         operation:`), not both."
+  | _ -> ());
   let activity =
-    Option.bind activity_name (fun a ->
-        List.find_opt
-          (fun (x : System.activity) -> lower x.aname = lower a)
-          s.activities)
+    match single with
+    | Some (line, (p, o)) ->
+        let record sl = not (List.mem_assoc sl o.plains) in
+        let stp : System.step =
+          {
+            sline = line;
+            from = "the scenario";
+            verb = System.Asks;
+            towards = p.pname;
+            content =
+              (let rec join ws xs =
+                 match (ws, xs) with
+                 | w :: ws, x :: xs -> w ^ "the " ^ lower x ^ join ws xs
+                 | [ w ], [] -> w
+                 | _ -> ""
+               in
+               join o.words o.slots);
+            formal = false;
+            op = Some o.oname;
+            fills = List.map (fun sl -> "the " ^ lower sl) o.slots;
+            given = None;
+            carries = [];
+            ends = o.oends;
+            whens =
+              List.map
+                (fun e ->
+                  System.{ bname = e; bline = line; body = []; finish = Stops })
+                (match o.oends with _ :: rest -> rest | [] -> []);
+          }
+        in
+        Some
+          System.
+            {
+              aname = o.oname;
+              aline = line;
+              note = "";
+              starter = None;
+              goal = "";
+              body = [ Step stp ];
+              steps = [ stp ];
+              concerns =
+                List.filter_map
+                  (fun sl ->
+                    if record sl then
+                      Some Domain.{ kind = sl; name = "the " ^ lower sl }
+                    else None)
+                  o.slots;
+              bound = [];
+              needs = [];
+              achieves = [];
+            }
+    | None ->
+        Option.bind activity_name (fun a ->
+            List.find_opt
+              (fun (x : System.activity) -> lower x.aname = lower a)
+              s.activities)
+  in
+  let activity_name =
+    match (single, activity) with
+    | Some _, Some a -> Some a.aname
+    | _ -> activity_name
   in
   let example =
     Option.bind from_name (fun e ->
@@ -653,7 +760,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   in
   (match (activity_name, activity) with
   | None, _ ->
-      problem n.line "A scenario says which activity it runs: `of: ACTIVITY`."
+      if line_of "of operation" = None then
+        problem n.line
+          "A scenario says what it runs: `of: ACTIVITY`, or `of operation: \
+           SENTENCE` for one thing a participant can do."
   | Some a, None ->
       problem n.line
         (Printf.sprintf "`of: %s` names no activity of this system.%s" a
@@ -776,14 +886,18 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   v,
                   c.line );
               ]
-      | k, _ when List.mem (lower k) [ "of"; "from"; "today"; "expect" ] -> ()
+      | k, _
+        when List.mem (lower k)
+               [ "of"; "of operation"; "from"; "today"; "expect" ] ->
+          ()
       | _ ->
           problem c.line
             (Printf.sprintf
-               "I can't read %s in a scenario. Its lines are `of: ACTIVITY`, \
-                `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each \
-                thing the activity concerns, `the NAME: VALUE` for a plain \
-                value a step gives, `WHO chooses: WAY`, and `expect:`."
+               "I can't read %s in a scenario. Its lines are `of: ACTIVITY` or \
+                `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, \
+                `the THING: KEY` for each thing the activity concerns, `the \
+                NAME: VALUE` for a plain value a step gives, `WHO chooses: \
+                WAY`, and `expect:`."
                (quoted c.text)))
     n.children;
   let op_of (stp : System.step) =
@@ -1106,6 +1220,17 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
         ended := "done"
       with Over how -> ended := how)
   | _ -> ended := "not run");
+  (* Of one operation, the ending is the operation's own. *)
+  (match single with
+  | Some (_, (_, o)) ->
+      let pre = "stopped, " in
+      if !ended = "done" then
+        ended := match o.oends with e :: _ -> e | [] -> "done"
+      else if starts pre !ended then
+        ended :=
+          String.sub !ended (String.length pre)
+            (String.length !ended - String.length pre)
+  | None -> ());
   (* What was expected. Of a run that did not get to its end, the cause is
      the one problem. *)
   let broken = starts "not run" !ended in

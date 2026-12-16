@@ -766,7 +766,7 @@ user is told things and holds nothing (D29).
     - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
   
   Sound so far: 3 things are still open.
-  Scenarios: 3 run, 3 as expected.
+  Scenarios: 5 run, 5 as expected.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
@@ -1057,7 +1057,7 @@ sentences (data model increment 3).
     - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
   
   Sound so far: 3 things are still open.
-  Scenarios: 3 run, 3 as expected.
+  Scenarios: 5 run, 5 as expected.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
     catalogue: shows which copies are in, and keeps the holds
@@ -1300,12 +1300,14 @@ in each way and what it does to the records, in a plain form; a step
 may name what it is given.
 
   $ vivace check ../examples/systems/library.system | tail -1
-  Scenarios: 3 run, 3 as expected.
+  Scenarios: 5 run, 5 as expected.
   $ vivace show ../examples/systems/library.system | sed -n '/^Scenarios/,$p'
   Scenarios
     Tom gets the copy Ana brings back: of Get a title that is out, from before Tom asks; ended done
     Tom lets it lapse: of Get a title that is out, from before Tom asks; ended stopped, to let it lapse
     Tom asks twice: of Get a title that is out, from a quiet week; ended stopped, already held
+    A copy that is out cannot be lent: of lend {copy} to {member}, from before Tom asks; ended already out
+    A copy on the shelf is lent: of lend {copy} to {member}, from before Tom asks; ended lent
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back"
   Tom gets the copy Ana brings back (a scenario of "Get a title that is out", from "before Tom asks")
   
@@ -1550,7 +1552,7 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `add loan` does not set "sent to", which is never missing. [line 24]
     - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
     - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 54]
-    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, and `expect:`. [line 55]
+    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY` or `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, and `expect:`. [line 55]
     - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
     - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
     - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
@@ -1933,4 +1935,52 @@ A meaning is a condition, of a fact the domain has, said once.
     - {shelf} is not a slot here. The slots: {copy}. [line 188]
     - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 189]
   
+  $ cd ..
+
+A scenario of one operation (D48, 4): the sentence as it stands under
+`can:`, a record or a value for each slot, and the operation's own
+ending.
+
+  $ vivace show ../examples/systems/library.system "A copy that is out cannot be lent"
+  A copy that is out cannot be lent (a scenario of "lend {copy} to {member}", from "before Tom asks")
+  
+  What happened
+    1. the scenario asks loans register: lend the copy to the member  -> already out
+  
+  Ended: already out
+  
+  Afterwards
+    ends: already out
+    count(loans where copy = {copy}): 1
+  $ vivace show ../examples/systems/library.system "A copy on the shelf is lent" | sed -n '/^What happened/,/^Ended/p'
+  What happened
+    1. the scenario asks loans register: lend the copy to the member  -> lent
+         added the loan B-220 / 2026-12-10; so: the copy is lent to the member
+  
+  Ended: lent
+  $ mkdir one && cd one && cp ../../examples/systems/library.* .
+  $ cat >> library.system <<END
+  > 
+  > scenario Nobody can do this
+  >   of operation: lend {copy}
+  >   from: before Tom asks
+  > 
+  > scenario Both at once
+  >   of: Borrow a copy
+  >   of operation: lend {copy} to {member}
+  >   from: before Tom asks
+  > 
+  > scenario The copy is not said
+  >   of operation: lend {copy} to {member}
+  >   from: before Tom asks
+  >   today: 2026-12-10
+  >   the member: M-9
+  > END
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
+  Problems (3)
+    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 200]
+    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 205]
+    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 209]
+  
+  Scenarios: 8 run, 5 as expected.
   $ cd ..

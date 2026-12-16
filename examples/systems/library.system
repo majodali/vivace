@@ -174,3 +174,24 @@ scenario Tom asks twice
     ends: stopped, already held
     count(holds where member = {member}): 1
 
+# One operation, tried alone: an ending no activity above reaches.
+scenario A copy that is out cannot be lent
+  of operation: lend {copy} to {member}
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-104
+  the member: M-9
+  expect:
+    ends: already out
+    count(loans where copy = {copy}): 1
+
+scenario A copy on the shelf is lent
+  of operation: lend {copy} to {member}
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-220
+  the member: M-9
+  expect:
+    ends: lent
+    loans where member = {member}: B-220 / 2026-12-10
+

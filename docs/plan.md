@@ -129,7 +129,9 @@ so", once the metamodel is formally defined.
 question) and 5 (a fact's meaning in the records, checked after an
 operation's body runs;
 [domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)).
-Next: 3 and 4, then 2; then a trial.
+Also built: 4 (a scenario of one operation). Next: 3, once its
+notation is ruled (what a step writes when the slot is left out),
+then 2; then a trial.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

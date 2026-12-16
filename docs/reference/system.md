@@ -581,6 +581,7 @@ scenario Kit brings a first bicycle in
 | Line | Meaning |
 |---|---|
 | `of: ACTIVITY` | The activity to run |
+| `of operation: SENTENCE` | Instead of `of:`, one thing a participant can do, tried alone: the sentence as it stands under `can:`, slots and all (`of operation: lend {copy} to {member}`). Each slot is then `the SLOT: KEY` for a record or `the SLOT: VALUE` for a plain value, and `ends:` under `expect:` is the operation's own ending (`ends: already out`). For endings no activity reaches |
 | `from: EXAMPLE SET` | The records it begins with |
 | `today: DATE` | The day, where a body speaks of `today` |
 | `the THING: KEY` | Which record each thing of `concerns:` is |

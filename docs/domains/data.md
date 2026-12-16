@@ -722,6 +722,25 @@ to be so. The trace says `so: the copy is lent to the member`; a body
 that leaves it otherwise is a problem of the scenario, and the run
 goes on.
 
+**4. A scenario of one operation.**
+
+```
+scenario A copy that is out cannot be lent
+  of operation: lend {copy} to {member}
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-104
+  the member: M-9
+  expect:
+    ends: already out
+    count(loans where copy = {copy}): 1
+```
+
+It is run as an activity of one step would be, with the same
+checks (guards, body, what it makes true), and ends as the
+operation does. Two participants that can do the same sentence
+cannot be told apart yet, and are refused.
+
 **Chosen in building, and open to correction.**
 
 - The meanings stand in the data model (it is the document that
@@ -734,6 +753,10 @@ goes on.
   one kind; what an activity `achieves:` at its end, which could now
   be worked out the same way and is the natural next use.
 
-Still to build of D48: 3 (a slot that may be left unfilled) and 4 (a
-scenario of one operation), then 2 (a field of each of a list).
+- A scenario of one operation names each slot `the SLOT`, as a step
+  would, and has no line for what the operation gives.
+
+Still to build of D48: 3 (a slot that may be left unfilled), which
+has a question of notation put to the maintainer first, and 2 (a
+field of each of a list).
 
