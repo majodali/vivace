@@ -37,6 +37,7 @@ listed here until a model replaces it.
 | H3 | Every check is an OCaml function over the plan, and its message is a format string beside it (`lib/pex.ml`, `check`) | A check as a statement over the model's elements, with the explanation given when it fails |
 | H11 | Partly paid (D48): `lib/data_model.ml` holds the data model and its engine with no reader in it. Still: `lib/data.ml` and `lib/system.ml` read, check and give meaning in one pass. The engine (`Data.add`, `change`, `remove`, `row_faults`) and the scenario runner (`lib/run.ml`) work on the model alone, but an example set still checks values as it reads them, and a system's checks are inside its reader | The model as data apart from any notation, with its rules stated on it; each notation a mapping to it (the grammar-to-model metamodel the maintainer plans) |
 | H12 | Partly paid (D47): expressions are a tree with a check and an evaluator (`lib/expr.ml`), read by a hand-written parser. Statements are still read by hand in `lib/run.ml`, and the questions of a `.data` file have their own conditions and their own reader (`Data.parse_cond`, `Data.holds`) | One model of expressions and statements, shared by questions, bodies, scenarios and the logic side of the fact notation; each written form a mapping to it |
+| H13 | Each reader cuts its own text: what a value is, what quotes do and where a list is cut are written separately in `lib/system.ml`, `lib/data.ml`, `lib/expr.ml` and the plan and fact readers, and D49 made them agree case by case, by hand. What "one word away from a fact" means (`Domain.Tools.near`) is a measure in host code | A declared grammar with one tokenizer under it, which can be checked once for two rules that match one text |
 
 ### H8. Reading and reporting, three times over
 
@@ -59,16 +60,6 @@ domain's text and reads the whole. A model of one metamodel extending
 another (the modeling system's business) would replace it. Messages
 about a fault in the system's own facts give the system's line 2, not
 the line of the fact.
-
-### H13. Each reader cuts its own text
-
-What a value is, what quotes do and where a list is cut are written
-separately in `lib/system.ml`, `lib/data.ml`, `lib/expr.ml` and the
-plan and fact readers; D49 made them agree case by case, by hand.
-What "one word away from a fact" means (`Domain.Tools.near`) is a
-measure in host code. Both stand in for a declared grammar, with one
-tokenizer under it, that can be checked for two rules matching one
-text.
 
 ## Entries
 
