@@ -337,6 +337,7 @@ components:
         about: Only a copy that is in can be lent.
         gives: a loan
         ends: lent, already out
+        makes true: {copy} is lent to {member}
         adds: a loan
       who has {copy}
         gives: a member, if any
@@ -369,6 +370,7 @@ morning has come`. Beneath it, all optional:
 | `about: ...` | Anything worth saying about it |
 | `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
+| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}` |
 | `adds: a RECORD` | It adds records of this type |
 | `changes: a RECORD` | It changes them |
 | `removes: a RECORD` | It removes them |
@@ -407,22 +409,15 @@ A step's `ends:` and `when` blocks are written as for any step (see
 do, with the steps that use each operation, or "in no step yet". A
 repository no component keeps is listed under "Still open".
 
-`keeps:` and `holds:` say different things, and neither follows from
-the other yet: `keeps:` names repositories of the data model, and
-`holds:` names facts of the domain for the goal check below.
-
-A participant with no `can:` is not checked: its steps stay free
-words. So operations can be added one component at a time. `can:` may
-also stand beneath a user or an external system, to say what that
-role or service may be asked; only a component `keeps:`.
-
-Where a step should also carry a fact of the domain, add `carries:`
-beneath it:
-
-```
-  desk staff sets in loans register: lend the copy to the member
-    carries: the copy is lent to the member
-```
+**Facts follow from operations.** A step that names an operation
+carries what the operation `makes true:`, said of the things the step
+names: `lend the copy to the member` carries `the copy is lent to the
+member`. Nothing more is written on the step. The component holds
+every fact its operations make true, and to keep a repository is to
+hold every fact about the kinds its records are a `record of:`. So a
+component with `keeps:` and `can:` seldom needs `holds:`, and its
+steps seldom need `carries:`; both remain for what operations do not
+say.
 
 Not yet in the notation: a slot for a plain value such as a date or
 a number; what an operation needs to be true beforehand; using the

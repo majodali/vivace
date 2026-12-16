@@ -95,8 +95,11 @@ D42: `belongs to` is built, the removal phrases are withdrawn and
 
 D43: data model increment 3 is built and tried: a system names a data
 model, components keep repositories and say what they can do, and
-steps are checked against that. Next is increment 4, scenarios: an
-operation given a body, and an activity run against an example set.
+steps are checked against that. D44: the notation stands, and an
+operation says what it makes true.
+
+**Waiting on the maintainer:** the four questions on increment 4
+(scenarios) in [domains/data.md §12](domains/data.md#12-increment-4-proposed).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
@@ -132,3 +135,4 @@ notation (rules, "every");
 | 2026-12-16 | D42 built: `belongs to` (removed with its owner); the removal phrases of D40 withdrawn; `immutable` after the type | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | Data model increment 3 (D43): `data:` on a system; `keeps:` and `can:` beneath a component; operations as sentences with record slots, with `gives:`, `ends:`, `adds:`, `changes:`, `removes:`, `reads:`; steps checked against them; examples gathered in `examples/systems/` | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | The third system trial (`usability/system-3`): a repair shop's system with operations, sound at the second check; overlapping sentences, two messages and `show` fixed after it (F41 to F44) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | D44 built: `makes true:` beneath an operation; a step naming the operation carries those facts; a component holds what its operations make true and every fact about the kinds it keeps | the branch `claude/dreamy-cerf-apf9g4` |

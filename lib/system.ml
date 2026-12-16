@@ -21,6 +21,9 @@ type operation = {
   oends : string list;  (** the ways it can end; the first is the ordinary *)
   effects : (string * string) list;
       (** what it does to the records kept: adds, changes, removes, reads *)
+  makes : (int * string) list;
+      (** the facts of the domain true once it has ended in the ordinary way,
+          each written with the operation's slots *)
 }
 (** Something a participant can be asked to do: a sentence with slots, each a
     record of the system's data model. *)
@@ -491,6 +494,54 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             none. Add `data: NAME` near the top."
            what)
   in
+  (* A fact written with an operation's slots, with something put in each:
+     each `{RECORD}` takes the next unused slot of that record. *)
+  let filled (o : operation) (put : int -> string -> string) text :
+      (string, string) result =
+    let used = ref [] in
+    match template text with
+    | Error m -> Error m
+    | Ok (words, slots) -> (
+        let parts =
+          List.map
+            (fun sl ->
+              let want =
+                match record_named sl with
+                | Some (one, _, _) -> lower one
+                | None -> lower sl
+              in
+              let rec pick i = function
+                | [] -> None
+                | r :: rest ->
+                    if lower r = want && not (List.mem i !used) then (
+                      used := i :: !used;
+                      Some (put i r))
+                    else pick (i + 1) rest
+              in
+              match pick 0 o.slots with Some t -> Ok t | None -> Error sl)
+            slots
+        in
+        match List.find_opt Result.is_error parts with
+        | Some (Error sl) ->
+            Error
+              (Printf.sprintf
+                 "`makes true:` speaks of {%s}, and `%s` has no such slot \
+                  left. A fact here is written with the operation's own slots."
+                 sl o.oname)
+        | _ ->
+            let b = Buffer.create 64 in
+            let rec weave ws ps =
+              match (ws, ps) with
+              | w :: ws, Ok p :: ps ->
+                  Buffer.add_string b w;
+                  Buffer.add_string b p;
+                  weave ws ps
+              | w :: _, [] -> Buffer.add_string b w
+              | _ -> ()
+            in
+            weave words parts;
+            Ok (Buffer.contents b))
+  in
   (* What a participant can be asked to do. *)
   let operation ~who ~keeps (k : Source.node) : operation option =
     let sentence =
@@ -525,7 +576,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             slots
         in
         let about = ref "" and gives = ref "" and oends = ref [] in
-        let effects = ref [] in
+        let effects = ref [] and makes = ref [] in
         List.iter
           (fun (g : Source.node) ->
             (match g.children with
@@ -534,6 +585,12 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             if starts "about:" g.text then about := after "about:" g.text
             else if starts "ends:" g.text then
               oends := list_of (after "ends:" g.text)
+            else if starts "makes true:" g.text then
+              makes :=
+                !makes
+                @ List.map
+                    (fun f -> (g.line, f))
+                    (list_of (after "makes true:" g.text))
             else if starts "gives:" g.text then (
               no_data g.line "`gives:`";
               let w = after "gives:" g.text in
@@ -606,8 +663,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               | None ->
                   err g.line
                     "Under an operation belong `about:`, `gives: TYPE`, `ends: \
-                     WAY, WAY`, and what it does to the records kept: `adds:`, \
-                     `changes:`, `removes:`, `reads:`.")
+                     WAY, WAY`, `makes true: FACT`, and what it does to the \
+                     records kept: `adds:`, `changes:`, `removes:`, `reads:`.")
           k.children;
         Some
           {
@@ -619,6 +676,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             gives = !gives;
             oends = !oends;
             effects = !effects;
+            makes = !makes;
           }
   in
   (* Words that are all facts of the domain, or nothing. *)
@@ -878,7 +936,44 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     if
                       lower p.pname = lower pname
                       && p.pline = c.line && sort = Component
-                    then { p with keeps = p.keeps @ kept }
+                    then
+                      (* To keep the records of a kind is to hold every fact
+                         about it. *)
+                      let follows =
+                        match !store with
+                        | None -> []
+                        | Some st ->
+                            List.concat_map
+                              (fun r ->
+                                List.filter_map
+                                  (fun one ->
+                                    let kind =
+                                      match record_named one with
+                                      | Some (_, _, Some k) -> k
+                                      | _ -> one
+                                    in
+                                    Option.map
+                                      (fun (k : Domain.kind) ->
+                                        {
+                                          said = "every fact about " ^ k.plural;
+                                          form = "kind:" ^ k.singular;
+                                        })
+                                      (List.find_opt
+                                         (fun (k : Domain.kind) ->
+                                           lower k.singular = lower kind)
+                                         !kinds))
+                                  (Option.value
+                                     (List.assoc_opt r st.repos)
+                                     ~default:[]))
+                              kept
+                      in
+                      let fresh =
+                        List.filter
+                          (fun f ->
+                            not (List.exists (fun h -> h.form = f.form) p.holds))
+                          follows
+                      in
+                      { p with keeps = p.keeps @ kept; holds = p.holds @ fresh }
                     else p)
                   !participants)
             else if lower (String.trim g.text) = "can:" then (
@@ -905,6 +1000,31 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                              (quoted o.oname) (quoted pname)))
                     ops)
                 ops;
+              let made = ref [] in
+              List.iter
+                (fun o ->
+                  List.iter
+                    (fun (line, text) ->
+                      let kind_of r =
+                        match record_named r with
+                        | Some (_, _, Some k) -> k
+                        | _ -> r
+                      in
+                      match filled o (fun _ r -> article (kind_of r)) text with
+                      | Error m -> problem line m
+                      | Ok t ->
+                          made :=
+                            !made
+                            @ facts line
+                                ~undeclared:(fun written _ _ ->
+                                  Printf.sprintf
+                                    "Under `makes true:` a fact is written \
+                                     with the operation's slots, as `{copy} is \
+                                     lent to {member}`, not %s."
+                                    (quoted written))
+                                (any_of_a_kind ()) t)
+                    o.makes)
+                ops;
               if ops = [] then
                 still g.line
                   (Printf.sprintf "`can:` under %s lists nothing yet."
@@ -913,7 +1033,14 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 List.map
                   (fun p ->
                     if lower p.pname = lower pname && p.pline = c.line then
-                      { p with can = p.can @ ops }
+                      (* What it can make true, it holds. *)
+                      let fresh =
+                        List.filter
+                          (fun f ->
+                            not (List.exists (fun h -> h.form = f.form) p.holds))
+                          !made
+                      in
+                      { p with can = p.can @ ops; holds = p.holds @ fresh }
                     else p)
                   !participants)
             else
@@ -1159,6 +1286,25 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   Some o.oname)
           | _ -> None
         in
+        (* What the operation makes true, of the things this step names. *)
+        let made =
+          match (op, Option.bind towards find) with
+          | Some name, Some p -> (
+              match List.find_opt (fun o -> o.oname = name) p.can with
+              | None -> []
+              | Some o -> (
+                  match fit o.words content with
+                  | None -> []
+                  | Some fills ->
+                      List.concat_map
+                        (fun (_, text) ->
+                          match filled o (fun i _ -> List.nth fills i) text with
+                          | Ok t ->
+                              Option.value (as_facts !things_now t) ~default:[]
+                          | Error _ -> [])
+                        o.makes))
+          | _ -> []
+        in
         Some
           {
             st with
@@ -1168,6 +1314,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             formal = as_facts !things_now content <> None;
             carries =
               Option.value (as_facts !things_now content) ~default:[]
+              @ made
               @ Option.value (Hashtbl.find_opt carried c.line) ~default:[];
           }
   (* The steps beneath a line, and how the block finishes if it says. *)
@@ -2216,6 +2363,9 @@ let show_one (s : t) name : (string, string) result =
             if o.gives <> "" then Printf.bprintf b "      gives: %s\n" o.gives;
             if o.oends <> [] then
               Printf.bprintf b "      ends: %s\n" (String.concat ", " o.oends);
+            if o.makes <> [] then
+              Printf.bprintf b "      makes true: %s\n"
+                (String.concat ", " (List.map snd o.makes));
             List.iter
               (fun v ->
                 match

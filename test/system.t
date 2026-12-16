@@ -760,10 +760,10 @@ user is told things and holds nothing (D29).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 84. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 88. [line 18]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 113]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 111]
   
   Sound so far: 3 things are still open.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
@@ -1046,10 +1046,10 @@ sentences (data model increment 3).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 84. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 88. [line 18]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 113]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 111]
   
   Sound so far: 3 things are still open.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
@@ -1070,9 +1070,11 @@ sentences (data model increment 3).
   Can
     - lend {copy} to {member}
         gives: a loan
+        makes true: {copy} is lent to {member}
         adds: a loan
         used: by desk staff in Get a title that is out, step 16
     - take {copy} back from {member}
+        makes true: {copy} is not lent to {member}
         changes: a loan
         used: by desk staff in Get a title that is out, step 5
     - renew the loan of {copy}
@@ -1225,3 +1227,59 @@ kept.
   Problems (1)
     - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 82]
   
+
+An operation says what it makes true, in its own slots. A step that
+names the operation carries those facts of the things it names, and
+the component holds them; to keep a repository is to hold every fact
+about the kinds its records are of (D44).
+
+  $ grep -c "carries:\|holds:" ../examples/systems/library.system
+  0
+  [1]
+  $ vivace show ../examples/systems/library.system "loans register" | sed -n '/^Holds/,/^$/p'
+  Holds
+    - a copy is lent to a member
+    - a copy is not lent to a member
+  
+  $ vivace show ../examples/systems/library.system "Get a title that is out" | sed -n '/16\./,/17\./p'
+          16. desk staff sets in loans register: lend the copy to the member  [operation]
+             carries: the copy is lent to the member
+          17. desk staff updates catalogue: close the hold of the member on the title  [operation]
+  $ cat > makes.system <<END
+  > system Desk
+  > domain: library
+  > data: Library records
+  > about: A desk.
+  > users: member
+  > components:
+  >   register: knows the loans
+  >     keeps: loans register
+  >     can:
+  >       lend {copy} to {member}
+  >         makes true: {copy} is lent to {member}, {title} is popular, {copy} is very nice
+  > activity Borrow
+  >   started by: member
+  >   goal: the member has the copy
+  >   concerns: a copy, the member
+  >   achieves: the copy is lent to the member
+  >   member asks register: lend the copy to the member
+  > END
+  $ vivace check makes.system
+  Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
+  
+  Problems (2)
+    - `makes true:` speaks of {title}, and `lend {copy} to {member}` has no such slot left. A fact here is written with the operation's own slots. [line 11]
+    - The library domain has no fact like "a copy is very nice". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}. Run `vivace domain library` to see every fact it has. [line 11]
+  
+  Still open (4)
+    - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component). [line 1]
+    - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component). [line 1]
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component). [line 1]
+    - The user "member" has no description. Write it after the name: `member: ...`. [line 5]
+  
+  Suggestions (1)
+    - "Borrow" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 17]
+  
+  Not sound: 2 problems to fix.
+  [1]
+

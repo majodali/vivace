@@ -24,7 +24,6 @@ users:
 
 components:
   catalogue: shows which copies are in, and keeps the holds
-    holds: copies, titles
     keeps: catalogue
     can:
       is a copy of {title} in
@@ -32,30 +31,36 @@ components:
         reads: copies
       place a hold for {member} on {title}
         ends: placed, already held
+        makes true: {member} has a hold on {title}
         adds: a hold
       is {title} held
         gives: a hold, if any
         ends: it is held, it is not
         reads: holds
       set {copy} aside for {member}
+        makes true: {copy} is set aside for {member}
         changes: a hold, a copy
       put {copy} back on the shelf
+        makes true: {copy} is on the shelf
         changes: a copy
       close the hold of {member} on {title}
+        makes true: {member} has no hold on {title}
         removes: a hold
       which held copies have waited seven days
         gives: a list of copies
         reads: holds
       another morning has come
       note that {member} has been reminded that {copy} is waiting
+        makes true: {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
-    holds: a copy is lent to a member
     keeps: loans register
     can:
       lend {copy} to {member}
         gives: a loan
+        makes true: {copy} is lent to {member}
         adds: a loan
       take {copy} back from {member}
+        makes true: {copy} is not lent to {member}
         changes: a loan
       renew the loan of {copy}
         ends: refused, renewed
@@ -74,7 +79,6 @@ activity Get a title that is out
   member repeats until the title is found:
     member asks catalogue: is a copy of the title in
   member tells catalogue: place a hold for the member on the title
-    carries: the member has a hold on the title
     ends: placed, already held
     when already held:
       stops
@@ -84,14 +88,11 @@ activity Get a title that is out
       goes to: the renewal rule
   borrower tells desk staff: I am returning this copy
   desk staff updates loans register: take the copy back from the borrower
-    carries: the copy is not lent to the borrower
   desk staff asks catalogue: is the title held
     when it is held:
       desk staff updates catalogue: set the copy aside for the member
-        carries: the copy is set aside for the member
     when it is not:
       desk staff updates catalogue: put the copy back on the shelf
-        carries: the copy is on the shelf
       stops
   catalogue calls email service: tell the member a copy is waiting
   email service tells member: a copy of your title is waiting at the desk
@@ -100,19 +101,14 @@ activity Get a title that is out
     catalogue calls email service: remind the member
     email service tells member: your copy is still waiting
     email service tells catalogue: note that the member has been reminded that the copy is waiting
-      carries: the member has been reminded that the copy is waiting
   member chooses:
     to collect it:
       member tells desk staff: I have come for my held copy
       in any order:
         desk staff sets in loans register: lend the copy to the member
-          carries: the copy is lent to the member
         desk staff updates catalogue: close the hold of the member on the title
-          carries: the member has no hold on the title
     to let it lapse:
       desk staff asks catalogue: which held copies have waited seven days
       desk staff updates catalogue: put the copy back on the shelf
-        carries: the copy is on the shelf
       desk staff updates catalogue: close the hold of the member on the title
-        carries: the member has no hold on the title
       stops

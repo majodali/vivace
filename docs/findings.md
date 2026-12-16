@@ -808,7 +808,9 @@ was waiting for. A question for the maintainer.
 *Consequence for Allegro.* Operations, facts and records are three
 views of one state; the modelling system needs the mappings between
 them as models, not as repeated text.
-*Status.* Open.
+*Status.* Ruled and built in part (D44): `makes true:`, and `holds:`
+following from `keeps:` and from operations. Endings are still
+repeated under each step.
 
 ### F44. What an activity with operations still cannot say
 

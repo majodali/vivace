@@ -399,3 +399,173 @@ repository operations of §3 (add, get by key, find where, change,
 remove) applied to its slots. That is also where a business rule
 such as "when a customer leaves, remove their bicycles" is written
 (§10.3).
+
+## 12. Increment 4, proposed
+
+Scenarios: an activity run against repositories filled from an
+example set, with what is expected afterwards (D33). Three things are
+missing before an activity can be run. Each is put with options and
+a recommendation; none is built.
+
+### 12.1 The answer of a step, used later
+
+*Today.* Everything an activity speaks of is declared at its top,
+whether it exists yet or not:
+
+```
+activity Get a bicycle repaired
+  concerns: the customer, a bicycle, a repair job
+  counter staff asks job sheet: book a job for the bicycle
+  mechanic updates job sheet: start the repair job
+```
+
+`book a job for {bicycle}` gives a repair job, and nothing says that
+"the repair job" of the next step is that one. Run against data, the
+second step would not know which job to start.
+
+*Options.*
+
+- (A) The step names what it is given, beneath it:
+
+  ```
+    counter staff asks job sheet: book a job for the bicycle
+      gives: the repair job
+    mechanic updates job sheet: start the repair job
+  ```
+
+  `gives:` is the word the operation already uses. The repair job
+  exists from that step on, has the type the operation gives, and
+  leaves `concerns:`, which then lists only what exists at the start.
+  Using it before that step, or on a way that did not pass it, is a
+  problem.
+- (B) As an assignment, in the manner of a program (system.md
+  §10.1): `the repair job = counter staff asks job sheet: book a job
+  for the bicycle`. Shorter; reads less like a sentence, and puts the
+  result before the act.
+- (C) Leave it implicit: the first thing of the right type that is
+  not yet known takes the answer. Nothing to write; fails silently
+  when two of a type are in play.
+
+*Recommended:* (A). A list is named the same way (`gives: the waiting
+jobs`), and picking one from it is a step of the one who picks:
+`mechanic chooses from the waiting jobs: the repair job`.
+
+### 12.2 Plain values in slots
+
+*Today.* A slot takes a record. A text service cannot be given a
+phone number, nor a renewal a date:
+
+```
+      text {customer} that {repair job} is finished     # the gateway knows no customers
+```
+
+*Proposed.* The simple types of the data model may stand in a slot,
+as they already may in a fact of the domain (`{stay} costs
+{number}`). Two of one type are told apart by a name before a colon:
+
+```
+      send {text} to {phone: text}
+      renew the loan of {copy} until {date}
+```
+
+In a step, such a slot is filled by a value the activity has: one
+named in `concerns:` with its type (`a new due date (a date)`), a
+field of a thing (`the customer's phone`, as questions already write
+paths), the answer of an earlier step, or a value written out
+(`2026-12-20`, `"your bicycle is ready"`).
+
+*Options for the named form.* (a) `{phone: text}`, as fields are
+written; (b) `{text phone}`. *Recommended:* (a).
+
+*Cost.* Matching a step to a sentence gets harder when a slot may
+hold free text; a written-out text would need quotation marks.
+
+### 12.3 What an operation does
+
+*Today.* `lend {copy} to {member}` says `adds: a loan` and `ends:
+lent, already out`. It does not say which loan, with what in its
+fields, or when it ends "already out". Nothing can be run.
+
+*Options.*
+
+- (A) **A body in the data model's own words.** The lines an example
+  set already uses to change records (`add a RECORD:`, `change the
+  RECORD KEY:`, `remove the RECORD KEY`) and the conditions questions
+  already use, with the operation's slots as the values:
+
+  ```
+      lend {copy} to {member}
+        gives: a loan
+        ends: lent, already out
+        already out when: there are loans where copy is {copy} and returned on is missing
+        does:
+          add a loan:
+            copy: {copy}
+            member: {member}
+            lent on: today
+            due: 21 days after today
+        makes true: {copy} is lent to {member}
+  ```
+
+  `adds: a loan` then follows from the body and need not be written.
+  A business rule has its home here:
+
+  ```
+      close the account of {customer}
+        ends: closed, has open jobs
+        has open jobs when: there are repair jobs where bicycle's owner is {customer} and status is not collected
+        does:
+          remove every bicycle where owner is {customer}
+          remove the customer {customer}
+  ```
+
+  Cost: a small language of values is needed (`today`, `21 days
+  after`, a count, a sum), and "every ... where" for changing many.
+- (B) **A body as an activity inside the component**, between inner
+  components, the repositories being library components with fixed
+  operations (add, get, find, change, remove). This is the direction
+  of system.md §10.2 and §10.3 and is the general form. Cost: inner
+  components, private activities and 12.1 must all be built first,
+  and a one-line effect becomes several steps.
+- (C) **No body.** A scenario states the records expected after the
+  activity, and the tool checks only that the operations named could
+  have touched them (`adds:`, `changes:`). Cheapest; nothing is run,
+  so it is a review aid and not a test.
+
+*Recommended:* (A) for an operation on the repositories its own
+component keeps, since every word of it exists already in the data
+notation; (B) later, as the way a component is opened up, with (A)
+remaining the body of the innermost operations.
+
+### 12.4 A scenario, to show where these lead
+
+```
+scenario: Kai borrows the last copy
+  of: Borrow a copy
+  from: one shelf                       # an example set of the data model
+  the copy: B-104
+  the member: M-7
+  today: 2026-12-01
+  expect:
+    ends: lent
+    loans where member is M-7: B-104 / 2026-12-01
+    how many loans: 3
+```
+
+The activity's steps are run in order against the example set; a
+step to a user is passed over or answered by a line of the scenario;
+`expect:` is the block example sets already have, with how the
+activity ended.
+
+### 12.5 Questions
+
+1. The answer of a step: (A) `gives: the NAME` beneath the step, (B)
+   assignment, (C) implicit. *Recommended:* (A).
+2. Plain values in slots, with `{NAME: TYPE}` for two of a type.
+   *Recommended:* yes.
+3. An operation's body: (A) the data model's change lines and
+   conditions, (B) an inner activity, (C) none. *Recommended:* (A)
+   now, (B) later.
+4. Order. *Recommended:* 12.1, then 12.3 (A) with only as many
+   values as the library example needs, then scenarios (12.4); plain
+   values in slots (12.2) when a scenario first needs one.

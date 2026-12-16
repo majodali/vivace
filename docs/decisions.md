@@ -930,3 +930,30 @@ open to correction.
 beforehand and makes true; the answer of a step used later; the
 steps inside a component; a check that the data model and the system
 name the same domain.
+
+## D44. An operation says what it makes true; the notation of D43 stands
+
+2026-12-16. On the three asks after the third system trial:
+
+1. On saying one thing once (F43): "Agreed as recommended". An
+   operation says what it makes true as facts of the domain, and
+   `holds:` follows from `keeps:` where a record is a `record of:` a
+   kind.
+2. On what increment 4 needs first: "Can you give more details and
+   examples for this?" Answered in
+   [domains/data.md §12](domains/data.md#12-increment-4-proposed);
+   not ruled.
+3. On the notation of D43: "I accept the notation - it looks
+   reasonable, and we can always change it later if we uncover
+   issues with it."
+
+**Built (1).** `makes true: FACT, FACT` beneath an operation, written
+with the operation's slots. A step that names the operation carries
+those facts of the things it names. A component holds what its
+operations make true, and every fact about the kinds of the records
+it keeps. The library example now has no `carries:` and no `holds:`.
+This takes up the fact reasoning paused by D31, for this much only.
+
+**Chosen in building, open to correction.** The words `makes true:`;
+that it speaks of the ordinary ending only (what other endings make
+true is question 3 of §12).
