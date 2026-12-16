@@ -1316,7 +1316,7 @@ may name what it is given.
     member repeats until the title is found (run once)
     1. member asks catalogue: is a copy of the title in  (no body: nothing is run)
     2. member tells catalogue: place a hold for the member on the title  -> placed
-         added the hold Middlemarch / M-9; so: the member has a hold on the title
+         added the hold Middlemarch / M-9: title = Middlemarch, member = M-9, placed on = 2026-12-10; so: the member has a hold on the title
     3. borrower asks loans register: renew the loan of the copy  -> refused  (no body: nothing is run)
     4. borrower tells desk staff: I am returning this copy  (words: nothing is run)
     5. desk staff updates loans register: take the copy back from the borrower
@@ -1334,7 +1334,7 @@ may name what it is given.
     member chooses: to collect it
     15. member tells desk staff: I have come for my held copy  (words: nothing is run)
     16. desk staff sets in loans register: lend the copy to the member  -> lent
-         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
     17. desk staff updates catalogue: close the hold of the member on the title
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
       achieved, and so: the copy is lent to the member
@@ -1437,7 +1437,7 @@ may name what it is given.
   
   What happened
     1. member asks register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10; so: the copy is lent to the member
+         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
     2. member asks register: extend the loan by a week
          changed the loan B-220 / 2026-12-10: due = 2027-01-07
       achieved, and so: the copy is lent to the member
@@ -1653,15 +1653,15 @@ numbered by the model, and a list held inside a record added to.
     1. customer tells counter staff: my bicycle needs repairing  (words: nothing is run)
     2. counter staff asks customer book: is the phone known  -> not known
     4. counter staff sets in customer book: register the name with the phone
-         added the customer 555 0199
+         added the customer 555 0199: name = Kit Wu, phone = 555 0199, email = missing
     5. counter staff sets in customer book: enter the customer's bicycle the frame number, make the make, kind the kind
-         added the bicycle KW70001; so: the bicycle belongs to the customer
+         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer
     6. counter staff sets in job sheet: book a job for the bicycle  -> booked
-         added the repair job J-6
+         added the repair job J-6: bicycle = KW70001, booked in = 2026-03-09, status = waiting
     7. mechanic updates job sheet: start the repair job  -> started
          changed the repair job J-6: status = in progress
     8. mechanic updates job sheet: log 30 minutes of the work on the repair job
-         added a piece of work to "work done" of the repair job J-6
+         added a piece of work to "work done" of the repair job J-6: description = Fit a new chain, minutes = 30
     9. mechanic updates job sheet: finish the repair job  -> finished
          changed the repair job J-6: status = done, finished = 2026-03-09
     10. mechanic tells counter staff: the job is finished  (words: nothing is run)
@@ -1729,7 +1729,7 @@ run while a condition or a body has a problem.
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
     - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 19]
-    - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: (written on = 2026-05-12; words = Sore throat, rest and fluids). [line 95]
+    - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: "(written on = 2026-05-12; words = Sore throat, rest and fluids)". [line 95]
   
   $ sed 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.system > five/static.system
   $ vivace check five/static.system | sed -n '/^Problems/,$p'
@@ -1907,14 +1907,14 @@ its denial, a scenario checks it after the body has run.
 
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "so:"
       needed, and so: the copy is lent to the borrower
-         added the hold Middlemarch / M-9; so: the member has a hold on the title
+         added the hold Middlemarch / M-9: title = Middlemarch, member = M-9, placed on = 2026-12-10; so: the member has a hold on the title
          changed the loan B-104 / 2026-12-01: returned on = 2026-12-10; so: the copy is not lent to the borrower
          changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the member
-         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
       achieved, and so: the copy is lent to the member
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "so:"
-         added the bicycle KW70001; so: the bicycle belongs to the customer
+         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer
 
 A body that does not make its fact true is a problem of the scenario,
 and the run goes on.
@@ -1966,7 +1966,7 @@ ending.
   $ vivace show ../examples/systems/library.system "A copy on the shelf is lent" | sed -n '/^What happened/,/^Ended/p'
   What happened
     1. the scenario asks loans register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10; so: the copy is lent to the member
+         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
   
   Ended: lent
   $ mkdir one && cd one && cp ../../examples/systems/library.* .
@@ -2000,7 +2000,7 @@ A field of each of a list, `where` over a list held inside, and a sum
 (D48, 2).
 
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "work done"
-         added a piece of work to "work done" of the repair job J-6
+         added a piece of work to "work done" of the repair job J-6: description = Fit a new chain, minutes = 30
     {repair job}.work done.description: Fit a new chain
     sum({repair job}.work done.minutes): 30
     count({repair job}.work done where minutes >= 30): 1
@@ -2025,7 +2025,7 @@ A scenario of the operation leaves the slot's line out.
   $ vivace show ../examples/systems/repairs.system "A customer with an email" | sed -n '/^What happened/,$p'
   What happened
     1. the scenario asks customer book: register the name with the phone and email the email
-         added the customer 555 0142
+         added the customer 555 0142: name = Bo Li, phone = 555 0142, email = bo@example.org
   
   Ended: done
   
@@ -2070,10 +2070,12 @@ to a sentence.
   
   $ cd ..
 
-The sixth trial's files, as the subject left them: sound, every
+The sixth trial's files, as the subject left them but for quotes
+around a list's one value that has a comma in it (D51, 2): sound, every
 scenario as expected, and every body run by some scenario.
 
   $ mkdir six && cd six && cp ../../usability/system-6/given/clinic.domain ../../usability/system-6/written/* .
+  $ sed -i 's/notes.words: \(.*\)$/notes.words: "\1"/' clinic.system
   $ vivace check clinic.data | tail -1
   Sound: every type can be read, and every example fits its type. 5 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check clinic.system | tail -2
@@ -2087,7 +2089,7 @@ and what an activity needs and achieves is worked out on the records.
 
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "needed\|achieved\|is lent to the"
       needed, and so: the copy is lent to the borrower
-         added the loan B-104 / 2026-12-10; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
       achieved, and so: the copy is lent to the member
     the copy is lent to the member: yes
     the copy is lent to the borrower or the member has a hold on the title: no
@@ -2104,4 +2106,25 @@ and what an activity needs and achieves is worked out on the records.
     - In the scenario "Tom asks twice", "Get a title that is out" needs `the copy is lent to the member`, and in the records it begins with that is not so. [line 169]
   
   Scenarios: 5 run, 2 as expected.
+  $ cd ..
+
+A list answer is compared in order, and a value with a comma in it is
+in quotes (D51, 2); records found and sets are compared without order.
+
+  $ mkdir order && cd order && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
+  $ sed -i 's/^  mechanic updates job sheet: log 30 minutes of the work on the repair job/&\n  mechanic updates job sheet: log 5 minutes of "Oil, then test" on the repair job/' repairs.system
+  $ sed -i 's/^    {repair job}.work done.description: Fit a new chain/    {repair job}.work done.description: Fit a new chain, "Oil, then test"\n    {repair job}.work done.minutes: 5, 30\n    not yet finished: J-4, J-2/' repairs.system
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p' | grep -v "sum("
+  Problems (2)
+    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 116]
+  
+  $ vivace show repairs.system "Kit brings a first bicycle in" | grep "work done"
+         added a piece of work to "work done" of the repair job J-6: description = Fit a new chain, minutes = 30
+         added a piece of work to "work done" of the repair job J-6: description = Oil, then test, minutes = 5
+    {repair job}.work done.description: Fit a new chain, "Oil, then test"
+    {repair job}.work done.minutes: 30, 5  (expected: 5, 30)
+    sum({repair job}.work done.minutes): 35  (expected: 30)
+    count({repair job}.work done where minutes >= 30): 1
+    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 116]
+    - In the scenario "Kit brings a first bicycle in", "sum({repair job}.work done.minutes)" was expected to be 30, and it is: 35. [line 118]
   $ cd ..

@@ -861,3 +861,8 @@ read. A scenario works out what its activity `needs:` and
   message says where a meaning would go.
 - Not yet: a fact inside a body's `where`, or inside `count(...)`.
 
+**2. What a list answer is compared with.** In `expect:` a list is
+compared in its order, records found and a set without; a value
+with a comma in it is in quotes. **6. The trace shows values:** a
+record added is shown with what it was given.
+

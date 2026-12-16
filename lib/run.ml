@@ -432,7 +432,7 @@ let exec (d : Data.t) (env : Expr.env) (n : Source.node) :
       let* st, row = Data.add d.records st r (present vs) in
       Ok
         ( st,
-          [ "added " ^ Data.name_of r row ],
+          [ "added " ^ Data.name_of r row ^ set_to vs ],
           if r.key = [] then None
           else
             Some
@@ -479,8 +479,9 @@ let exec (d : Data.t) (env : Expr.env) (n : Source.node) :
           Ok
             ( st,
               [
-                Printf.sprintf "added %s to %s of %s" (Data.article r.rname)
-                  (quoted x.fname) (Data.name_of o row);
+                Printf.sprintf "added %s to %s of %s%s" (Data.article r.rname)
+                  (quoted x.fname) (Data.name_of o row)
+                  (set_to (List.map (fun (f, v) -> (f, Some v)) vs));
               ],
               None ))
   | Change (tg, sets) ->
@@ -1480,6 +1481,9 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               | qtext, Some want when want <> "" && !ended <> "not run" -> (
                   (* A question of the data model by its name, or anything
                      of the plain form. *)
+                  (* How the answer is compared: one value whole, a list in
+                     order, anything else without order (D51, 2). *)
+                  let shape = ref `Cut in
                   let got =
                     match
                       List.find_opt
@@ -1547,8 +1551,26 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                           Data.key_text r row.values)
                                         rows))
                             | Expr.B b -> Ok (if b then "yes" else "no")
-                            | Expr.V (_, Some (Data.One x)) -> Ok x
+                            | Expr.V (_, Some (Data.One x)) ->
+                                shape := `One;
+                                Ok x
                             | Expr.V (_, None) -> Ok "missing"
+                            | Expr.V (t, Some (Data.Many vs)) ->
+                                let each = List.map plainly vs in
+                                (shape :=
+                                   match Data.bare t with
+                                   | Data.List _ -> `Ordered each
+                                   | _ -> `Loose each);
+                                Ok
+                                  (if each = [] then "none"
+                                   else
+                                     String.concat ", "
+                                       (List.map
+                                          (fun x ->
+                                            if String.contains x ',' then
+                                              quoted x
+                                            else x)
+                                          each))
                             | Expr.V (_, Some v) -> Ok (plainly v)))
                   in
                   match got with
@@ -1566,7 +1588,20 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                  (Data.commas (Data.unquote v)))
                              (Data.commas (lower x)))
                       in
-                      let ok = norm got = norm want in
+                      let one x = Data.norm_key (lower (Data.unquote x)) in
+                      let cut x =
+                        if lower (String.trim x) = "none" then []
+                        else List.map one (Data.commas x)
+                      in
+                      let ok =
+                        match !shape with
+                        | `One -> one want = one got || norm got = norm want
+                        | `Ordered vs -> List.map one vs = cut want
+                        | `Loose vs ->
+                            List.sort compare (List.map one vs)
+                            = List.sort compare (cut want)
+                        | `Cut -> norm got = norm want
+                      in
                       if not ok then
                         problem g.line
                           (Printf.sprintf

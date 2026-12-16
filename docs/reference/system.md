@@ -622,6 +622,12 @@ value (`{repair job}.status`, `count(holds)`), or a condition
 there, under its name without `the`: the things of `concerns:`, the
 plain values, and what steps were given (`gives: the repair job`).
 
+An answer that is several values is written with commas between
+them, and a value with a comma in it in quotes (`{repair job}.work
+done.description: Fit a new chain, "Oil, then test"`). A list is
+compared in its order; records found, and a set, without regard to
+order. The trace says of each record added what it was given.
+
 The steps are run in order. A step that names an operation with a
 body is run: its conditions decide how it ends, its `does:` changes
 the records, and the step's `when` block for that ending is followed.
