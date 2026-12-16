@@ -813,3 +813,22 @@ record pointed to and not on the pointer.
 (`bicycles's make is Trek`). Questions 2 to 4 of that section are not
 answered yet.
 
+## D40. No synonyms yet; what removal does is declared
+
+2026-12-16. On questions 2 to 4 of the second data model trial.
+
+2 and 3. "Let's hold off on any synonyms and shorthand forms for
+now." No second name for a record; no everyday variants of the
+conditions.
+
+4. "I agree, the behavior needs to be declarable."
+
+**Built.** On the pointing field: nothing (the removal is refused),
+`, removed with the RECORD`, or `, cleared when the RECORD is
+removed`. Removal with a record follows on along every pointer that
+says the same. `show` says what a removal did.
+
+Chosen in building and open to correction: both phrases; that they
+name the record pointed to and leave "this record" unsaid; that in a
+list or set of pointers "cleared" takes that one out.
+

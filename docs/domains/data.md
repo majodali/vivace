@@ -312,3 +312,4 @@ their own.
    *Recommended:* say it on the field when it is not the default,
    in words to be chosen with you.
 
+Ruled by D40: 2 and 3 held off; 4 built.

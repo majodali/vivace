@@ -161,6 +161,26 @@ Whatever keeps these records must keep the two ends in step: no
 pointer to a record that is not there, and no removing a record that
 is pointed to. The tool checks both in every example set.
 
+## When a record that is pointed to is removed
+
+Unless you say otherwise, a record cannot be removed while another
+points to it. Say otherwise on the field that points:
+
+```
+a bicycle has:
+  owner: a customer, removed with the customer
+  lent to: a customer, if any, cleared when the customer is removed
+```
+
+| On the field | When the record pointed to is removed |
+|---|---|
+| nothing | The removal is refused |
+| `, removed with the RECORD` | This record is removed too, and so on along what points to it in the same way |
+| `, cleared when the RECORD is removed` | The field becomes missing; it must be `if any`. In a list or a set of pointers, that one is taken out |
+
+`RECORD` is the record the field points to. These go last on the
+line, after `if any` and `unique`.
+
 ## Examples
 
 An example set has a name, and under it records by their type.
@@ -364,6 +384,5 @@ what was done, and each expected answer.
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`); counting or
-adding up across records; what happens to pointers when a record is
-removed, other than refusal; any link from a system; examples in a
+adding up across records; any link from a system; examples in a
 file of their own.

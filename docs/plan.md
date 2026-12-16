@@ -87,11 +87,10 @@ D35, D36: data model iteration 1 is built and tried.
 
 D38: data model increment 2 is built and tried.
 
-D39: a relationship declared two-way is built.
-
-**Waiting on the maintainer:** questions 2 to 4 from the trial in
-[domains/data.md §9](domains/data.md#9-iteration-2-as-built), and any
-correction to the notation chosen in building (D38). Next is
+D39, D40: two-way relationships and declared removal are built; no
+synonyms or shorthand for now. Nothing waits on the maintainer for
+the data model beyond corrections to the wording chosen in building
+(D38 to D40). Next is
 increment 3: a system's component keeps repositories and declares
 typed operations, and steps are checked against them.
 
@@ -125,3 +124,4 @@ notation (rules, "every");
 | 2026-12-15 | D37 built: `identified by:` (compound, and several lines for secondary keys), `unique` on a field, each checked across an example set; a table beneath a field | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-15 | Data model increment 2 (D38): `repositories:`; questions with conditions, named and asked with `vivace ask`; example sets that begin as another and are changed; `expect:` and `refused:`, both checked; `immutable`, identity and pointers enforced on changes; the second trial (accepted at the first check; eight faults, all addressed) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | D39 built: the other way along a pointer, declared on the record pointed to (`every bicycle whose owner is this customer`), usable in questions | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-16 | D40 built: what a removal does to a record that points, said on the field (`removed with the RECORD`, `cleared when the RECORD is removed`); refusal otherwise | the branch `claude/dreamy-cerf-apf9g4` |
