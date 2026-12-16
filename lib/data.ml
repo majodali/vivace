@@ -1347,6 +1347,29 @@ let read ?kinds text : (checked, (int * string) list) result =
     if List.exists (fun r -> lower r.rname = lower base.rname) !records then
       problem n.line
         (Printf.sprintf "The record %s is written twice." (quoted base.rname))
+    else if
+      List.exists
+        (fun r ->
+          List.exists
+            (fun a -> List.mem a [ lower r.rname; lower r.plural ])
+            [ lower base.rname; lower base.plural ])
+        !records
+    then
+      problem n.line
+        (let r =
+           List.find
+             (fun r ->
+               List.exists
+                 (fun a -> List.mem a [ lower r.rname; lower r.plural ])
+                 [ lower base.rname; lower base.plural ])
+             !records
+         in
+         Printf.sprintf
+           "%s (%s) and %s (%s) share a name, so a text that says it could \
+            mean either. Give one another plural in brackets: `a NAME (PLURAL) \
+            has:`."
+           (String.capitalize_ascii (article base.rname))
+           base.plural (article r.rname) r.plural)
     else
       records :=
         !records

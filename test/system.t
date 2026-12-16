@@ -1572,8 +1572,8 @@ is found with nothing run: a field that is not there, a value of the
 wrong type for its field, `empty` said of one value and `missing` of a
 list, a record of the wrong type, a field never set.
 
-  $ cp "../examples/systems/bicycle repair.domain" ../examples/systems/repairs.data .
-  $ cat > faults.system <<END
+  $ mkdir shop && cp "../examples/systems/bicycle repair.domain" ../examples/systems/repairs.data shop/
+  $ cat > shop/faults.system <<END
   > system Shop
   > domain: bicycle repair
   > data: Shop records
@@ -1610,7 +1610,7 @@ list, a record of the wrong type, a field never set.
   >         does:
   >           remove every repair jobs where status = done and finished < today - 30 days
   > END
-  $ vivace check faults.system | sed -n '/^Problems/,/^$/p'
+  $ vivace check shop/faults.system | sed -n '/^Problems/,/^$/p'
   Problems (17)
     - A repair job has no field "bike". Its fields: job number, bicycle, booked in, finished, status, work done. [line 16]
     - A customer has no field "phones". Did you mean "phone"? Its fields: name, phone, email. [line 17]
@@ -1727,9 +1727,56 @@ run while a condition or a body has a problem.
   Still open (1)
     - The component "staff list" takes part in no activity. [line 24]
   
+  Suggestions (1)
+    - "register the name born the date of birth with phone the phone" fits more than one thing "patient list" can do. The step was read as `register {name: text} born {born: date} with phone {phone: text}`; its words also fit `register {name: text} born {born: date}`. The one with more words of its own was taken. Reword one sentence so that no step can be read as both. [line 59]
+  
   Not sound: 2 problems to fix.
   Scenarios: 2, not run while a condition or a body has a problem.
   $ vivace show five/static.system "Sam Reyes becomes a patient and is seen"
   Sam Reyes becomes a patient and is seen (a scenario of "See a clinician", from "an ordinary Monday")
   
   Ended: not run: a condition or a body has a problem
+
+More than one reading (D48). A value in quotes is never taken for the
+sentence's own words; a record cannot stand where a plain value is
+taken; two records, or two files, cannot share a name.
+
+  $ cat > two.system <<END
+  > system Desk
+  > domain: library
+  > data: Library records
+  > about: A desk.
+  > 
+  > users:
+  >   member: borrows
+  > 
+  > components:
+  >   register: knows the loans
+  >     keeps: loans register
+  >     can:
+  >       note {words: text} for {reason: text}
+  >       tag {copy} as {member: text}
+  >       lend {copy} to {member}
+  >       lend {copy} to {member} to read
+  > 
+  > activity Borrow
+  >   started by: member
+  >   goal: the member has the copy
+  >   concerns: a copy, the member
+  >   member asks register: note "one for all" for "all for one"
+  >   member asks register: tag the copy as the member
+  >   member asks register: lend the copy to the member to read
+  > END
+  $ vivace check two.system | sed -n '/^Problems/,/^$/p;/^Suggestions/,/^$/p'
+  Problems (1)
+    - `tag {copy} as {member: text}` takes text for {member}, a plain value, where this step gives it "the member", which is a member. Name the value otherwise, or write it in the step. [line 23]
+  
+  Suggestions (1)
+    - "lend the copy to the member to read" fits more than one thing "register" can do. The step was read as `lend {copy} to {member} to read`; its words also fit `lend {copy} to {member}`. The one with more words of its own was taken. Reword one sentence so that no step can be read as both. [line 24]
+  
+  $ mkdir twice && cp ../examples/systems/library.domain twice/ && cp ../examples/systems/library.data twice/a.data && cp ../examples/systems/library.data twice/b.data && cp two.system twice/
+  $ vivace check twice/two.system
+  The system could not be read (1 error).
+  
+    line 3: 2 files beside this system call themselves the data model "Library records": a.data, b.data. A name is one model's; rename one.
+  [2]

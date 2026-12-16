@@ -1123,3 +1123,23 @@ A record added without it is given the next number.
   
   Expected
     tickets where about what is a squeak: T-11
+
+Two records cannot share a name or a plural (D48).
+
+  $ cat > plural.data <<END
+  > data Fleet
+  > about: Buses.
+  > 
+  > a bus has:
+  >   plate: text
+  >   identified by: plate
+  > 
+  > a bu has:
+  >   plate: text
+  >   identified by: plate
+  > END
+  $ vivace check plural.data | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - A bu (bus) and a bus (buss) share a name, so a text that says it could mean either. Give one another plural in brackets: `a NAME (PLURAL) has:`. [line 8]
+  
+

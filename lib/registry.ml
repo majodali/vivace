@@ -403,8 +403,19 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                   | _ -> None)
               | _ -> None
             in
-            match List.find_map named files with
-            | None ->
+            match
+              match List.filter_map named files with
+              | _ :: _ :: _ as several -> `Several (List.map fst several)
+              | [ one ] -> `One one
+              | [] -> `None
+            with
+            | `Several fs ->
+                Error
+                  (Printf.sprintf
+                     "%d files beside this system call themselves the data \
+                      model \"%s\": %s. A name is one model's; rename one."
+                     (List.length fs) name (String.concat ", " fs))
+            | `None ->
                 Error
                   (Printf.sprintf
                      "There is no data model named \"%s\" beside this system. \
@@ -421,7 +432,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                       with
                      | [] -> ""
                      | l -> " Found here: " ^ String.concat ", " l ^ "."))
-            | Some (f, text) -> (
+            | `One (f, text) -> (
                 let kinds =
                   Option.map
                     (fun name ->

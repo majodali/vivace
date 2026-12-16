@@ -333,9 +333,21 @@ let fit (words : string list) (text : string) : string list option =
   let text = lower raw in
   let words = List.map lower words in
   let n = String.length text in
+  (* Words in quotes are a value, never the sentence's own words. *)
+  let quoted_at =
+    let q = Array.make (n + 1) false and inside = ref false in
+    String.iteri
+      (fun i c ->
+        if c = '"' then (
+          q.(i) <- !inside;
+          inside := not !inside)
+        else q.(i) <- !inside)
+      text;
+    q
+  in
   let at i w =
     let k = String.length w in
-    i + k <= n && String.sub text i k = w
+    i + k <= n && String.sub text i k = w && not quoted_at.(i)
   in
   let filled a b =
     let f = String.trim (String.sub text a (b - a)) in
@@ -1294,9 +1306,33 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                           (List.map (fun o -> "`" ^ o.oname ^ "`") p.can)));
                   None
               | Some (o, fills) ->
+                  (* More than one reading is never taken in silence. *)
+                  if read_as o <> "" then
+                    suggest c.line
+                      (Printf.sprintf
+                         "%s fits more than one thing %s can do.%s The one \
+                          with more words of its own was taken. Reword one \
+                          sentence so that no step can be read as both."
+                         (quoted content) (quoted p.pname) (read_as o));
                   List.iter2
                     (fun slot fill ->
-                      if not (List.mem_assoc slot o.plains) then
+                      if List.mem_assoc slot o.plains then
+                        match
+                          List.find_opt
+                            (fun (x : Domain.thing) -> lower x.name = fill)
+                            !things_now
+                        with
+                        | Some x ->
+                            problem c.line
+                              (Printf.sprintf
+                                 "`%s` takes %s for {%s}, a plain value, where \
+                                  this step gives it %s, which is %s. Name the \
+                                  value otherwise, or write it in the step."
+                                 o.oname (List.assoc slot o.plains) slot
+                                 (quoted fill) (article x.kind)
+                              ^ read_as o)
+                        | None -> ()
+                      else
                         let kind =
                           match record_named slot with
                           | Some (one, _, k) -> Option.value k ~default:one
