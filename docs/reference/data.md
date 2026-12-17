@@ -268,7 +268,9 @@ example set does not have.
 ## Repositories
 
 A repository is where records are kept. Every record that is
-identified is kept in one.
+identified is kept in at least one. (A record listed under two
+repositories is, as built, one collection with two names:
+separate collections are proposed, not built.)
 
 ```
 repositories:

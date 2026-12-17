@@ -1678,3 +1678,55 @@ Pinned in `test/system.t`.
   ruled in principle by (e) and (f); the notation is asked in
   [§12.6](domains/system.md#126-open-abstract-types-of-participant-and-the-two-kinds-of-interface).
 
+## D60. Naming, abstract types of participant, and three points of the metamodel (2026-12-17)
+
+**Ruled** by the maintainer on domains/system.md §12.5 and §12.6:
+
+- "On naming: what is built is sufficient for now."
+- "On abstract types of participant: A is where we should start."
+  With two wrinkles noted and left: "`roles` is a term often used
+  for categories of users, and what the `users` section defines
+  today are essentially user roles. So the word "roles" could end
+  up being ambiguous"; and "What is declared in `users` is a kind
+  or type (i.e. a set of individuals), but what is defined in
+  components and external systems are individuals, so `is` is
+  semantically slightly different i each case. It can still work as
+  stated, but there's a chance of some confusion or ambiguity down
+  the line. We can wait to deal with it if it arises."
+
+**Built:** `roles:` and `is:`
+([domains/system.md §12.6](domains/system.md#126-abstract-types-of-participant));
+pinned in `test/system.t`.
+
+**Chosen in building, open to correction.**
+
+1. Nothing is written beneath a role (§12.6 (b) A, as recommended;
+   the ruling named only (a)).
+2. A step to a role runs nothing in a scenario, so a scenario does
+   not yet say which participant plays it ((c) is not built).
+3. A fact carried to a role is not checked for who keeps it.
+4. The title line counts roles only where there are some.
+
+**Asked** by the maintainer: "How do we declare that a type in a
+data model may be used as a participant, i.e. is a data entity, but
+not a user, component or external system? Should we add an `entity`
+declaration?" Answered with options in
+[domains/system.md §13.1](domains/system.md#131-a-record-type-that-takes-part-and-is-none-of-the-three-sorts);
+an `entities:` section of the system is recommended. Not built.
+
+**Stated** by the maintainer, as true of the metamodel:
+
+- "A system model can have multiple data models - typically if
+  different components need them." As built a system has one. What
+  it takes is proposed in
+  [domains/system.md §13.2](domains/system.md#132-a-system-on-several-data-models).
+- "The rule that a data type can only have one repository is not
+  accurate - different components could keep different repositories
+  for the same data if needed." As built the data reader lets a
+  record be listed under two repositories, but its records are held
+  by type, so the two are one collection. What it takes is proposed
+  in
+  [domains/data.md §4.1](domains/data.md#41-open-proposal-several-repositories-of-one-type).
+  The reference's sentence "Every record that is identified is kept
+  in one" is corrected to "in at least one".
+

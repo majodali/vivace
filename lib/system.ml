@@ -2,12 +2,15 @@
     and the activities between them. Read, checked, and shown one participant at
     a time. See docs/domains/system.md. *)
 
+(** Something said in the terms of the system's domain: how it reads, and the
+    form of fact it is one of. *)
 type sort =
   | User
   | Component
   | External
-      (** Something said in the terms of the system's domain: how it reads, and
-          the form of fact it is one of. *)
+  | Role
+      (** an abstract type of participant: users, components and external
+          systems may belong to it, and a step may be written with it *)
 
 type fact = { said : string; form : string }
 
@@ -53,6 +56,7 @@ type participant = {
   holds : fact list;  (** the facts a component keeps, each as a form *)
   keeps : string list;  (** the repositories of the data model it keeps *)
   can : operation list;  (** what it can be asked to do, where that is said *)
+  is : string list;  (** the roles it belongs to *)
   each : string option;
       (** the record of the data model each one of this sort is, where the
           system says so (`member (each a member)`): a thing of that type may
@@ -180,6 +184,7 @@ let sort_word = function
   | User -> "user"
   | Component -> "component"
   | External -> "external system"
+  | Role -> "role"
 
 (** How each verb is written in a step, and the headings of what comes to a
     participant and what goes from it. *)
@@ -1279,6 +1284,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       (article kind) kind
   in
   let participants = ref [] in
+  let belongs : (int * string * string) list ref = ref [] in
   let pending = ref [] in
   let find n =
     let pick n =
@@ -1372,6 +1378,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   holds = [];
                   keeps = kept;
                   can = [];
+                  is = [];
                   each;
                 };
               ]
@@ -1388,7 +1395,29 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         declare sort c.line c.text;
         List.iter
           (fun (g : Source.node) ->
-            if starts "holds:" g.text && sort = User then
+            if sort = Role then
+              err g.line
+                "Nothing is written beneath a role yet: what one does is what \
+                 the steps written with it say. A participant belongs to it by \
+                 `is: ROLE` beneath its own line."
+            else if starts "is:" g.text then (
+              let pname = pname_of c.text in
+              let roles =
+                List.filter
+                  (fun t -> t <> "")
+                  (List.map
+                     (fun t -> bare (String.trim t))
+                     (String.split_on_char ',' (after "is:" g.text)))
+              in
+              belongs := !belongs @ List.map (fun r -> (g.line, pname, r)) roles;
+              participants :=
+                List.map
+                  (fun p ->
+                    if lower p.pname = lower pname && p.pline = c.line then
+                      { p with is = p.is @ roles }
+                    else p)
+                  !participants)
+            else if starts "holds:" g.text && sort = User then
               problem g.line
                 "A user is told things and does not keep them for the system: \
                  `holds:` belongs beneath a component or an external system. A \
@@ -1737,8 +1766,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             else
               err g.line
                 "Under a participant belong `keeps:` with the repositories it \
-                 keeps, `can:` with what it can be asked to do, and `holds:` \
-                 with the facts it keeps.")
+                 keeps, `can:` with what it can be asked to do, `holds:` with \
+                 the facts it keeps, and `is:` with the roles it belongs to.")
           c.children)
       n.children
   in
@@ -3055,6 +3084,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         listed Component n (after "components:" t)
       else if starts "external systems:" t then
         listed External n (after "external systems:" t)
+      else if starts "roles:" t then listed Role n (after "roles:" t)
       else if starts "activity " t then later := !later @ [ n ]
       else if
         List.exists
@@ -3211,6 +3241,30 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     in
     none User "users:";
     none Component "components:";
+    List.iter
+      (fun (line, pname, r) ->
+        match
+          List.find_opt (fun p -> lower p.pname = lower r) system.participants
+        with
+        | Some p when p.sort = Role -> ()
+        | Some p ->
+            problem line
+              (Printf.sprintf
+                 "%s is %s of this system, not a role. `is:` names what is \
+                  declared under `roles:`."
+                 (quoted r)
+                 (article (sort_word p.sort)))
+        | None ->
+            problem line
+              (Printf.sprintf
+                 "%s is said to be %s, and no role has that name. Declare it \
+                  under `roles:`, as `%s: ...`.%s"
+                 (quoted pname) (article r) r
+                 (closest r
+                    (List.filter_map
+                       (fun p -> if p.sort = Role then Some p.pname else None)
+                       system.participants))))
+      !belongs;
     if system.activities = [] then
       still 1 "No activity is described yet (`activity NAME`).";
     (match !store with
@@ -3242,14 +3296,29 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               (Printf.sprintf "To be decided: what the %s %s is%s"
                  (sort_word p.sort) (quoted p.pname) (noted note))
         | None -> ());
+        (* One that belongs to a role takes part where the role does. *)
+        let names = p.pname :: p.is in
+        let named n = List.exists (fun x -> lower x = lower n) names in
+        if p.sort = Role then
+          if
+            not
+              (List.exists
+                 (fun q -> List.exists (fun r -> lower r = lower p.pname) q.is)
+                 system.participants)
+          then
+            still p.pline
+              (Printf.sprintf
+                 "No participant is %s yet (`is: %s` beneath a user, a \
+                  component or an external system)."
+                 (article p.pname) p.pname);
         if
           system.activities <> []
           && not
                (List.exists
                   (fun a ->
-                    a.starter = Some p.pname
+                    (match a.starter with Some x -> named x | None -> false)
                     || List.exists
-                         (fun s -> s.from = p.pname || s.towards = p.pname)
+                         (fun s -> named s.from || named s.towards)
                          a.steps)
                   system.activities)
         then
@@ -3343,7 +3412,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             in
             let kept (st : step) =
               match holder st with
-              | Some p when p.sort = User -> true
+              | Some p when p.sort = User || p.sort = Role -> true
               | Some p ->
                   (* To keep a kind of fact is to keep its denial too. *)
                   let base (x : fact) =
@@ -3603,9 +3672,11 @@ let of_sort (s : t) sort = List.filter (fun p -> p.sort = sort) s.participants
 
 let title (s : t) =
   let n sort one many = count (List.length (of_sort s sort)) one many in
-  Printf.sprintf "%s (a system): %s, %s, %s, %s" s.name (n User "user" "users")
+  Printf.sprintf "%s (a system): %s, %s, %s%s, %s" s.name
+    (n User "user" "users")
     (n Component "component" "components")
     (n External "external system" "external systems")
+    (if of_sort s Role = [] then "" else ", " ^ n Role "role" "roles")
     (count (List.length s.activities) "activity" "activities")
 
 let report (c : checked) : string =
@@ -3670,6 +3741,18 @@ let show (s : t) : string =
           (fun p ->
             Printf.bprintf b "  %s%s\n" p.pname
               (if p.about = "" then " (not described)" else ": " ^ p.about);
+            if p.is <> [] then
+              Printf.bprintf b "      is: %s\n" (String.concat ", " p.is);
+            if p.sort = Role then
+              Printf.bprintf b "      those that are: %s\n"
+                (match
+                   List.filter
+                     (fun q ->
+                       List.exists (fun r -> lower r = lower p.pname) q.is)
+                     s.participants
+                 with
+                | [] -> "none yet"
+                | l -> String.concat ", " (List.map (fun q -> q.pname) l));
             if p.keeps <> [] then
               Printf.bprintf b "      keeps: %s\n" (String.concat ", " p.keeps);
             if p.can <> [] then
@@ -3680,6 +3763,7 @@ let show (s : t) : string =
   group User "Users";
   group Component "Components";
   group External "External systems";
+  group Role "Roles";
   let steps = List.concat_map (fun a -> a.steps) s.activities in
   if steps <> [] then (
     Printf.bprintf b "\nWho exchanges with whom\n";

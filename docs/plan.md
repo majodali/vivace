@@ -168,8 +168,9 @@ eight points put to the maintainer in its `results.md`.
 D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
-start (D54 point 2); the maintainer's rulings on a shorter name for one of several, and on abstract types of participant
-([domains/system.md §12.5, §12.6](domains/system.md#125-open-a-shorter-name-for-one-of-several)), proposed and not built;
+start (D54 point 2); the maintainer's rulings on three proposals (D60): an `entities:` section, a system on several data models
+([domains/system.md §13](domains/system.md#13-open-proposals)), and several repositories of one type
+([domains/data.md §4.1](domains/data.md#41-open-proposal-several-repositories-of-one-type));
 an example set that applies an operation (D56, not built);
 a trial of increment 9 and of operations written in the data model. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the

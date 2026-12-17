@@ -2635,3 +2635,48 @@ them: in `concerns:` with a word before the kind, or by a step's
     2. the second member tells the first member: thank you
     3. the second member tells the second member: thank you
   $ cd ..
+
+An abstract type of participant (D60): a role is declared, a user, a
+component or an external system says it belongs, and a step is
+written with the role. One may belong to several; those of different
+sorts may belong to one.
+
+  $ mkdir roles && cd roles && cp ../../examples/systems/library.* .
+  $ sed -i 's/^users:$/roles:\n  checker: decides whether a member may borrow\n  notifier: tells a member something\n\n&/; s/^  desk staff: lend books and take them back at the desk$/&\n    is: checker/' library.system
+  $ sed -i 's/^external systems:$/&/; /^  email service:/a\    is: notifier, checker, courier' library.system
+  $ cat >> library.system <<END
+  > 
+  > activity Ask to borrow
+  >   started by: member
+  >   goal: the member knows whether they may borrow
+  >   member asks checker: may I borrow
+  >   checker tells member: you may
+  > END
+  $ vivace check library.system | sed -n '1p;/^Problems/,/^$/p;/^Still open/,/^$/p'
+  Library (a system): 4 users, 4 components, 1 external system, 2 roles, 4 activities
+  Problems (1)
+    - "email service" is said to be a courier, and no role has that name. Declare it under `roles:`, as `courier: ...`. [line 53]
+  
+  Still open (3)
+    - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 70. [line 13]
+    - The role "notifier" takes part in no activity. [line 17]
+  
+  $ vivace show library.system | sed -n '/^Roles/,/^$/p'
+  Roles
+    checker: decides whether a member may borrow
+        those that are: desk staff, email service
+    notifier: tells a member something
+        those that are: email service
+  
+  $ vivace show library.system | grep -A3 "^  desk staff"
+    desk staff: lend books and take them back at the desk
+        is: checker
+  
+  Components
+  --
+    desk staff asks catalogue; tells newcomer; sets in loans register, membership; updates loans register, catalogue
+    membership begins no step
+    catalogue calls email service
+    loans register begins no step
+  $ cd ..

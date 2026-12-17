@@ -493,6 +493,39 @@ would, and the step is with that one:
 Whether to model something as a record that takes part or as a
 component with a repository is the designer's choice.
 
+## Roles
+
+A role is what a participant does, apart from which participant does
+it. Declare it, say who belongs, and write steps with it:
+
+```
+roles:
+  checker: decides whether a member may borrow
+
+users:
+  desk staff: lend books and take them back at the desk
+    is: checker
+components:
+  rules engine: applies the lending rules
+    is: checker, notifier
+
+activity Ask to borrow
+  started by: member
+  member asks checker: may I borrow
+  checker tells member: you may
+```
+
+| Line | Where | Meaning |
+|---|---|---|
+| `roles:` | the top | The roles, a line each: `NAME: what one does`. Nothing is written beneath a role |
+| `is: ROLE, ROLE` | beneath a user, a component or an external system | It belongs to each. One may belong to several, and those of different sorts to one |
+
+A role stands in a step wherever a participant does. A participant
+that belongs takes part wherever its role does. `check` lists a
+role nobody belongs to under "Still open"; `is:` naming what is not
+a role is a problem. `vivace show FILE` lists, for each role, those
+that belong. A step to a role runs nothing in a scenario so far.
+
 ## What an operation does, and scenarios
 
 What an operation does is written with it in the data model
