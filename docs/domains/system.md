@@ -822,8 +822,8 @@ it added to the data model itself is in
 *Contributes:* a step that is with one particular member, loan or
 phone, and not with "whoever fills that place". A record of the
 data model may be an element of the system; which elements are
-modelled so is the designer's choice. *Direction D58; ruled D59, D60;
-built as §12.4 and §12.6 say.*
+modelled so is the designer's choice. *Direction D58; ruled D59, D60, D61;
+built as §12.4, §12.6 and §12.7 say.*
 
 ### 12.1 The purpose
 
@@ -980,20 +980,66 @@ belongs to a role takes part wherever the role does.
 
 Specified in reference/system.md, "Roles".
 
-## 13. Open proposals
+### 12.7 An entity: a record type that takes part and is none of the three sorts
 
-*Asked. Nothing here is built.* Three things the maintainer raised
-with D60. The third is the data model's and is in
-[data.md §4.1](data.md#41-open-proposal-several-repositories-of-one-type).
+*Contributes:* a way to say that a loan, a job or a phone takes
+part without calling it a user, a component or an external system.
+*Asked with D60; ruled D61; built.*
 
-### 13.1 A record type that takes part and is none of the three sorts
-
-**The purpose.** §12 lets a loan take part, but only by declaring a
-component: `loan (each a loan)`. A loan is not a component of the
+**The purpose.** §12.4 lets a loan take part, but only by declaring
+a component: `loan (each a loan)`. A loan is not a component of the
 system in the sense the others are; the designer chose to model it
-as data that acts. The model should let that be said.
+as data that acts. The model lets that be said.
 
-**Options.**
+**The term.** An *entity* is a record type of the data model whose
+records take part in activities as themselves, and that is not a
+user, a component or an external system. It is a fourth sort of
+participant.
+
+**What is built.** A fourth section of the system:
+
+```
+entities:
+  job: one piece of work
+    can:
+      close {job}
+
+activity Close a job
+  started by: clerk
+  concerns: a job
+  clerk asks the job: close the job
+    when closed:
+      the job tells clerk: the job is closed
+```
+
+| | |
+|---|---|
+| The name | Is the record's own, as the data model has it. `(each a job)` is not written there, and is refused |
+| Taking part | As §12.3 and §12.4 say of any participant that is each a record: `the job`, a thing a step gives, a thing reached with `'s` |
+| What it keeps | The repository its records are in, and no other. A `keeps:` line beneath it is refused |
+| What can be asked of it | Beneath `can:`, sentences of the data model's operations (D56), as beneath a component. Each asked of one job has the job in its own slot (§12.4 (c)) |
+| What it holds | The facts about its own kind, as a component that keeps those records does |
+| Without a data model | Refused: an entity is a record of one |
+
+`(each a RECORD)` stays for a user, a component or an external
+system whose instances are records.
+
+**Chosen in building, open to correction.**
+
+1. A system with entities and no components is not reported as
+   lacking components: what does its work may be entities alone.
+2. An entity may be said to belong to a role (`is: ROLE`), as the
+   other three sorts may.
+3. Where two participants are each one record type (an entity and
+   a component, or two users), `the job` has two readings, and the
+   step is refused (D49). Before this it was read as the first
+   declared, silently; that was a fault of §12.4 as built. Whether
+   two such participants should be allowed, and told apart how, is
+   not decided.
+4. No example in `examples/` uses the section yet; it is pinned in
+   `test/system.t` on a small system of one entity.
+
+**The options that were put** (A ruled):
 
 - (A) **A fourth section of the system, `entities:`.** Each line
   names a record type of the data model:
@@ -1018,11 +1064,19 @@ as data that acts. The model should let that be said.
 - (C) **As built**: a component that is each a record. *Cost:* the
   model calls a loan a component.
 
-*Recommended:* A. It keeps the choice in the system, where D58 puts
-it ("up to the system designer"), and it is the natural home of the
-shorthand asked for in D59 (a): under `entities:` the name is the
-record. `(each a RECORD)` stays for a user, a component or an
-external system whose instances are records.
+Specified in reference/system.md, "A record that takes part".
+
+## 13. Open proposals
+
+*Asked.* Three things the maintainer raised with D60. The first is
+ruled and built (§12.7); the second is below and is not built. The
+third is the data model's and is in
+[data.md §4.1](data.md#41-open-proposal-several-repositories-of-one-type).
+
+### 13.1 A record type that takes part and is none of the three sorts
+
+Ruled (D61) and built: an `entities:` section. It is now
+[§12.7](#127-an-entity-a-record-type-that-takes-part-and-is-none-of-the-three-sorts).
 
 ### 13.2 A system on several data models
 

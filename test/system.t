@@ -2522,7 +2522,7 @@ are, and what is asked of one is asked about that one.
   $ sed -i 's/^  member (each a member): /  member: /' library.system
   $ vivace check library.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - "the hold's member" is a member, and no participant of this system is each a member. Say so on a participant's line, as `NAME (each a member): ...`. [line 112]
+    - "the hold's member" is a member, and no participant of this system is each a member. Say so on a participant's line, as `NAME (each a member): ...`; or, where it is none of the users, components or external systems, name the record under `entities:`. [line 112]
   
   $ cp ../../examples/systems/library.system .
   $ sed -i 's/gives: the newcomer (a member)/gives: the stranger (a member)/' library.system
@@ -2679,4 +2679,174 @@ sorts may belong to one.
     membership begins no step
     catalogue calls email service
     loans register begins no step
+  $ cd ..
+
+A record type that takes part and is none of the users, components or
+external systems is named under `entities:` (D61). The name is the
+record's; it keeps the repository its records are in, and beneath
+`can:` stand sentences of the data model's operations.
+
+  $ mkdir entities && cd entities
+  $ cat > workshop.domain <<END
+  > domain: workshop
+  > about: jobs done in a workshop
+  > 
+  > kinds: job
+  > 
+  > facts:
+  >   {job} is closed
+  >     about: The work is done.
+  >     not so: {job} is not closed
+  > END
+  $ cat > jobs.data <<END
+  > data Jobs
+  > domain: workshop
+  > about: Jobs in a workshop.
+  > 
+  > a job has:
+  >   record of: job
+  >   number: text
+  >   state: one of open, done
+  >   identified by: number
+  > 
+  > repositories:
+  >   book: keeps jobs
+  > 
+  > operations:
+  >   close {job}
+  >     ends: closed, closed already
+  >     closed already when: {job}.state = done
+  >     makes true: {job} is closed
+  >     does:
+  >       change {job}: state = done
+  > 
+  > facts:
+  >   {job} is closed
+  >     means: {job}.state = done
+  > 
+  > examples: one open
+  >   jobs:
+  >     | number | state |
+  >     | J-1    | open  |
+  >     | J-2    | done  |
+  > END
+  $ cat > desk.system <<END
+  > system Desk
+  > domain: workshop
+  > data: Jobs
+  > about: A desk.
+  > 
+  > users:
+  >   clerk: keeps the book
+  > 
+  > entities:
+  >   job: one piece of work
+  >     can:
+  >       close {job}
+  > 
+  > activity Close a job
+  >   started by: clerk
+  >   goal: the job is closed
+  >   concerns: a job
+  >   clerk asks the job: close the job
+  >     when closed:
+  >       the job tells clerk: the job is closed
+  >     when closed already:
+  >       the job tells clerk: "nothing to do"
+  > 
+  > scenario Clerk closes J-1
+  >   of: Close a job
+  >   from: one open
+  >   the job: J-1
+  >   expect:
+  >     ends: done
+  >     {job}.state: done
+  > 
+  > scenario Clerk closes J-2 again
+  >   of: Close a job
+  >   from: one open
+  >   the job: J-2
+  >   expect:
+  >     {job}.state: done
+  > END
+  $ vivace check desk.system
+  Desk (a system): 1 user, 0 components, 0 external systems, 1 entity, 1 activity
+  
+  Sound, and nothing is open at this level: every participant is described and takes part, and every activity has a starter, a goal and steps. Checked of each goal: that what it achieves is carried to where it is held. Not checked: anything said only in words.
+  Scenarios: 2 run, 2 as expected.
+  $ vivace show desk.system | sed -n '/^Entities/,/^Activities/p'
+  Entities
+    job: one piece of work
+        keeps: book
+        can: close {job}
+  
+  Who exchanges with whom
+    clerk asks job
+    job tells clerk
+  
+  Activities
+  $ vivace show desk.system job
+  job (an entity of Desk): one piece of work
+  
+  Keeps
+    - book
+  
+  Can
+    - close {job}
+        ends: closed, closed already
+        makes true: {job} is closed
+        used: by clerk in Close a job, step 1
+  
+  Holds
+    - a job is closed
+  
+  Is asked
+    - by clerk: close the job  [Close a job, step 1]
+  
+  Tells
+    - clerk: the job is closed  [Close a job, step 2]
+    - clerk: "nothing to do"  [Close a job, step 3]
+  $ vivace show desk.system "Clerk closes J-1" | sed -n '/^What happened/,/^$/p'
+  What happened
+    1. clerk asks the job: close the job  -> closed
+         changed the job J-1: state = done; so: the job is closed
+    2. the job tells clerk: the job is closed  (words: nothing is run)
+  
+
+What is refused: `(each ...)` there, a name that is no record, a
+`keeps:` beneath, an operation defined in place, and a system that
+names no data model.
+
+  $ t () { sed "$1" desk.system > t.system; vivace check t.system | sed -n '/could not/,$p;/^Problems/,/^$/p'; }
+  $ t 's/^  job: one piece of work/  job (each a job): one piece of work/'
+  Problems (1)
+    - Under `entities:` the name is the record's own, so `(each ...)` is not written: `job: ...`. [line 10]
+  
+  $ t 's/^  job: one piece of work/  task: one piece of work/'
+  Problems (5)
+    - "task" is not a record of Jobs. Its records: job. [line 10]
+    - "the job" is a job, and no participant of this system is each a job. Say so on a participant's line, as `NAME (each a job): ...`; or, where it is none of the users, components or external systems, name the record under `entities:`. [line 18]
+    - "the job" is a job, and no participant of this system is each a job. Say so on a participant's line, as `NAME (each a job): ...`; or, where it is none of the users, components or external systems, name the record under `entities:`. [line 20]
+    - "the job" is a job, and no participant of this system is each a job. Say so on a participant's line, as `NAME (each a job): ...`; or, where it is none of the users, components or external systems, name the record under `entities:`. [line 22]
+    - `close {job}` changes jobs, and "task" does not keep the repository they are in ("book"). [line 20 of the data model]
+  
+  $ t 's/^    can:$/    keeps: book\n    can:/'
+  Problems (1)
+    - An entity keeps the repository its own records are in, and no other: nothing is written under `keeps:` for "job". [line 11]
+  
+  $ t 's/^      close {job}$/&\n        does:\n          change {job}: state = open/'
+  Problems (2)
+    - An operation is defined in the data model, under `operations:`. Beneath `can:` only its sentence is written: move the lines under `close {job}` to the data model Jobs. [line 12]
+    - In the scenario "Clerk closes J-1", "{job}.state" was expected to be done, and it is: open. [line 32]
+  
+  $ t '/^data: Jobs/d'
+  The system could not be read (1 error).
+  
+    line 9: An entity is a record of a data model, and the system names none. Add `data: NAME` near the top.
+
+Two participants that are each one record make two readings of `the
+job`, and neither is taken (D49).
+
+  $ t 's/^entities:/components:\n  card (each a job): a card\n\nentities:/' | grep -c "two participants are each a job"
+  3
   $ cd ..

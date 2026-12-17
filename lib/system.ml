@@ -8,6 +8,9 @@ type sort =
   | User
   | Component
   | External
+  | Entity
+      (** a record type of the data model whose records take part as themselves,
+          and that is none of the other sorts (D61) *)
   | Role
       (** an abstract type of participant: users, components and external
           systems may belong to it, and a step may be written with it *)
@@ -185,6 +188,7 @@ let sort_word = function
   | Component -> "component"
   | External -> "external system"
   | Role -> "role"
+  | Entity -> "entity"
 
 (** How each verb is written in a step, and the headings of what comes to a
     participant and what goes from it. *)
@@ -1311,16 +1315,36 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let declare sort line s =
     let n, about = colon s in
     let n, each = each_of n in
+    (* Under `entities:` the name is the record's. *)
+    let each =
+      if sort <> Entity then each
+      else (
+        if each <> None then
+          problem line
+            (Printf.sprintf
+               "Under `entities:` the name is the record's own, so `(each \
+                ...)` is not written: `%s: ...`."
+               n);
+        Some (bare n))
+    in
     let about = Option.value about ~default:"" in
     let each, kept =
       match (each, !store) with
       | None, _ -> (None, [])
       | Some r, None ->
-          err line
-            (Printf.sprintf
-               "`(each %s)` speaks of the records of a data model, and the \
-                system names none. Add `data: NAME` near the top."
-               (an r));
+          (* A data model that is named and could not be read has its own
+             error; this one is for a system that names none. *)
+          if !data_name = None then
+            err line
+              (if sort = Entity then
+                 Printf.sprintf
+                   "An entity is a record of a data model, and the system \
+                    names none. Add `data: NAME` near the top."
+               else
+                 Printf.sprintf
+                   "`(each %s)` speaks of the records of a data model, and the \
+                    system names none. Add `data: NAME` near the top."
+                   (an r));
           (None, [])
       | Some r, Some st -> (
           match
@@ -1339,7 +1363,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           | Some (one, many, _) ->
               (* A component that is each a record keeps where they are. *)
               ( Some one,
-                if sort <> Component then []
+                if sort <> Component && sort <> Entity then []
                 else
                   List.filter_map
                     (fun (repo, held) ->
@@ -1490,7 +1514,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             else if starts "keeps:" g.text then (
               let pname = pname_of c.text in
               no_data g.line "`keeps:`";
-              if sort <> Component then
+              if sort = Entity then
+                problem g.line
+                  (Printf.sprintf
+                     "An entity keeps the repository its own records are in, \
+                      and no other: nothing is written under `keeps:` for %s."
+                     (quoted pname))
+              else if sort <> Component then
                 problem g.line
                   (Printf.sprintf
                      "Only a component keeps the system's records: %s is %s. \
@@ -1614,7 +1644,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 match !store with
                 (* What a user or an external system can be asked is not an
                    operation of the system's data model: it is said here. *)
-                | _ when sort <> Component -> Some k
+                | _ when sort = User || sort = External -> Some k
                 | None ->
                     problem k.line
                       "An operation is defined in a data model, and this \
@@ -1957,13 +1987,24 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 | _ -> false)
             | _ -> false
           in
-          match List.find_opt fits !participants with
-          | Some p -> Ok p
-          | None ->
+          match List.filter fits !participants with
+          | [ p ] -> Ok p
+          | p :: q :: _ ->
+              (* Two readings: neither is taken (D49). *)
+              Error
+                (Printf.sprintf
+                   "%s is %s, and two participants are each %s: %s and %s. \
+                    Which of them it takes part as is not chosen. Let one \
+                    participant be each %s."
+                   (quoted n) (article x.kind) (article x.kind) (quoted p.pname)
+                   (quoted q.pname) (article x.kind))
+          | [] ->
               Error
                 (Printf.sprintf
                    "%s is %s, and no participant of this system is each %s. \
-                    Say so on a participant's line, as `NAME (each %s): ...`."
+                    Say so on a participant's line, as `NAME (each %s): ...`; \
+                    or, where it is none of the users, components or external \
+                    systems, name the record under `entities:`."
                    (quoted n) (article x.kind) (article x.kind) (article x.kind))
         in
         match
@@ -3085,6 +3126,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       else if starts "external systems:" t then
         listed External n (after "external systems:" t)
       else if starts "roles:" t then listed Role n (after "roles:" t)
+      else if starts "entities:" t then listed Entity n (after "entities:" t)
       else if starts "activity " t then later := !later @ [ n ]
       else if
         List.exists
@@ -3240,7 +3282,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           (Printf.sprintf "No %s is named yet (`%s`)." (sort_word sort) heading)
     in
     none User "users:";
-    none Component "components:";
+    (* A system of entities alone has what does its work (D61). *)
+    if not (List.exists (fun p -> p.sort = Entity) system.participants) then
+      none Component "components:";
     List.iter
       (fun (line, pname, r) ->
         match
@@ -3676,7 +3720,8 @@ let title (s : t) =
     (n User "user" "users")
     (n Component "component" "components")
     (n External "external system" "external systems")
-    (if of_sort s Role = [] then "" else ", " ^ n Role "role" "roles")
+    ((if of_sort s Entity = [] then "" else ", " ^ n Entity "entity" "entities")
+    ^ if of_sort s Role = [] then "" else ", " ^ n Role "role" "roles")
     (count (List.length s.activities) "activity" "activities")
 
 let report (c : checked) : string =
@@ -3763,6 +3808,7 @@ let show (s : t) : string =
   group User "Users";
   group Component "Components";
   group External "External systems";
+  group Entity "Entities";
   group Role "Roles";
   let steps = List.concat_map (fun a -> a.steps) s.activities in
   if steps <> [] then (
@@ -3827,7 +3873,7 @@ let show_one (s : t) name : (string, string) result =
   with
   | Some p, _ ->
       Printf.bprintf b "%s (%s %s of %s)%s\n" p.pname
-        (if p.sort = External then "an" else "a")
+        (if p.sort = External || p.sort = Entity then "an" else "a")
         (sort_word p.sort) s.name
         (if p.about = "" then ", not described" else ": " ^ p.about);
       let numbered =

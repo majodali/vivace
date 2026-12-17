@@ -41,8 +41,9 @@ activity Reserve a stay
 | `users:` | The roles people or agents act in when they use the system |
 | `components:` | What the system is made of |
 | `external systems:` | What the system uses and does not own |
+| `entities:` | Record types of the data model whose records take part as themselves (see "A record that takes part") |
 
-Users, components and external systems are together the
+Users, components, external systems and entities are together the
 **participants**. Each is a name, and a description after a colon,
 one to a line beneath its heading. Names alone may be listed on the
 heading's line: `users: traveller, host`. No two participants share a
@@ -488,7 +489,27 @@ would, and the step is with that one:
 | The bare name | `member`, with no `the`, is as before: the one thing of that name the activity concerns |
 | An operation asked of one | Has a slot of that record's type, and the one addressed stands in it: `clerk asks the job: close the job`, not `close the old job` |
 | What it keeps | A component that is each a record keeps the repository those records are in; it needs no `keeps:` line |
-| A thing no participant is each of | Cannot take part: `check` says to add `(each a KIND)` to a participant's line |
+| A thing two participants are each of | Refused: which it takes part as is not chosen |
+| A thing no participant is each of | Cannot take part: `check` says to add `(each a KIND)` to a participant's line, or to name the record under `entities:` |
+
+A record type that takes part and is not a user, a component or an
+external system is an **entity**, named under `entities:`:
+
+```
+entities:
+  job: one piece of work
+    can:
+      close {job}
+```
+
+| Rule | |
+|---|---|
+| The name | The record's own name in the data model. `(each ...)` is not written here |
+| What it keeps | The repository its records are in. `keeps:` is not written beneath it |
+| `can:` | Sentences of the data model's operations, as beneath a component |
+| In a step | As any participant that is each a record: `clerk asks the job: close the job` |
+| `is:` | An entity may belong to a role |
+| Needs | A data model: `data: NAME` at the top |
 
 Whether to model something as a record that takes part or as a
 component with a repository is the designer's choice.

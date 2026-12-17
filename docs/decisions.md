@@ -1712,7 +1712,8 @@ data model may be used as a participant, i.e. is a data entity, but
 not a user, component or external system? Should we add an `entity`
 declaration?" Answered with options in
 [domains/system.md §13.1](domains/system.md#131-a-record-type-that-takes-part-and-is-none-of-the-three-sorts);
-an `entities:` section of the system is recommended. Not built.
+an `entities:` section of the system is recommended. Ruled and
+built with D61.
 
 **Stated** by the maintainer, as true of the metamodel:
 
@@ -1730,3 +1731,40 @@ an `entities:` section of the system is recommended. Not built.
   The reference's sentence "Every record that is identified is kept
   in one" is corrected to "in at least one".
 
+
+
+## D61. An `entities:` section (2026-12-17)
+
+**Ruled** by the maintainer on domains/system.md §13.1: "Build
+entities section". That is option A, as recommended: a fourth
+section of the system in which each line names a record type of the
+data model that takes part and is not a user, a component or an
+external system.
+
+**Built:**
+[domains/system.md §12.7](domains/system.md#127-an-entity-a-record-type-that-takes-part-and-is-none-of-the-three-sorts);
+specified in reference/system.md, "A record that takes part";
+pinned in `test/system.t`.
+
+- The name is the record's own; `(each ...)` is refused there.
+- An entity keeps the repository its records are in; `keeps:`
+  beneath it is refused.
+- Beneath `can:` stand sentences of the data model's operations.
+- Without `data: NAME` an entity is refused.
+
+**Chosen in building, open to correction.**
+
+1. A system with entities and no components is not reported as
+   lacking components.
+2. An entity may belong to a role.
+3. Where two participants are each one record type, a step with
+   `the job` is refused as having two readings (D49). Until now it
+   was read as the first declared, silently: a fault of D59 as
+   built, found here. Whether two such participants should be
+   allowed, and how told apart, is not decided.
+4. No example in `examples/` uses the section; the test is a small
+   system of one entity.
+
+**Still asked:** a system on several data models
+(domains/system.md §13.2) and several repositories of one type
+(domains/data.md §4.1).
