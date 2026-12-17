@@ -1064,3 +1064,87 @@ way must be one of the step's; the words must be a step's.
 Not done, and said: a record two levels inside; a step named when
 its words occur twice; a `when` block shown unreachable.
 
+
+## 25. What a step gives: proposed (asked)
+
+Two points were put off to be taken together (§19 point 5, §23
+point 7), and the trials added two beside them. Today a step may
+name what its operation gives back (`gives: the loan`), the
+operation must say `gives: a loan`, and only a single record that
+is always there can be named. Nothing below is built.
+
+**1. The answer is someone who is already taking part.** A newcomer
+starts "Join the library"; the desk enrols them; the member record
+that comes back *is* the newcomer. Today the two are unlinked: the
+activity has a user `newcomer` and a thing `the member`, a scenario
+must name both, and facts about the member say nothing of the
+newcomer (F34; trials 6 and 8).
+
+- (A) The step says who it is, in the form `concerns:` already has
+  for a user who is a thing: `gives: the newcomer (a member)`. From
+  that step on the newcomer is that record: facts about them are
+  facts about it, and `the newcomer` may stand where a member is
+  asked for. Cost: one form with two uses (in `concerns:` the
+  record exists at the start; here it begins to).
+- (B) The same in words: `gives: the member, who is the newcomer`.
+  Reads more plainly; a second form for one idea.
+- (C) Bind on the `users:` line (`newcomer (a member)`) and write
+  `gives: the newcomer`. Shortest step; but it says of every
+  activity what is true only once this one has run.
+- (D) Leave it.
+
+Recommended: A.
+
+**2. An answer that may not be there.** `is {title} held` gives `a
+hold, if any`. The step cannot name it, so "Bring a copy back" could
+not speak of the member who waits, and its scenarios name one even
+when nobody waits (F60).
+
+- (A) The operation says with which ending it gives the record:
+  `ends: held, not held` and `gives: a hold when held`. The step
+  writes `gives: the hold`, and `the hold` may be used only inside
+  its `when held:` block. Checked with nothing run, as endings are;
+  a body that ends `held` without giving one is a problem. Cost: an
+  operation with such an answer must have endings.
+- (B) A branch of its own on the step: `when there is a hold:` and
+  `when there is none:`. No endings needed; a second kind of branch
+  beside `when WAY:`, and two ways to say one thing where the
+  operation has endings as well.
+- (C) Let it be named anywhere, and refuse the step that uses it
+  when a run finds none. Cheapest; found only by a scenario that
+  happens to go that way.
+
+Recommended: A. It reuses what branches already are, and the reason
+there is none has a name.
+
+**3. What the given record points to.** With the hold named, the
+member who waits is `the hold`'s `member`. Today a step's words
+name only things of `concerns:` and what steps gave.
+
+- (A) A step's words may reach through a field that points:
+  `the hold's member`, wherever a thing is named. One step deep or
+  more (`the loan's copy's title`). It is the words for
+  `{hold}.member` of the plain form. Under D49 the words before
+  `'s` must be a named thing and the word after a field of its
+  record, or the line is refused.
+- (B) Name it where it is given: `gives: the hold, the member of
+  the hold`. Nothing new in a step's words; every such name is
+  declared, at the cost of a line per use.
+- (C) Leave it: the scenario gives the member.
+
+Recommended: A.
+
+**4. Answers that are not one record.** A count, a date or a text
+that an operation gives cannot be named by the step; nor can a
+list.
+
+- (A) A plain value may be named (`gives: the fee`) and used by
+  later steps where a value stands, as a value a user gives is.
+- (B) A list may be named (`gives: the overdue loans`). It has no
+  use until a step can say "for each", which D32 lists as next.
+
+Recommended: A now; B with "for each".
+
+Order recommended: 2 with 3 (they are one use), then 1, then 4A,
+and a trial on the library's "Bring a copy back" and "Join the
+library", which the eighth trial left with workarounds.
