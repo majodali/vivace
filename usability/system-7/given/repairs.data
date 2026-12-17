@@ -64,6 +64,48 @@ questions:
   dear parts: how many parts where price is more than 10
   on a Trek: repair jobs where bicycle's make is Trek
 
+operations:
+  is {phone: text} known
+    ends: not known, known
+    known when: exists(customers where phone = {phone})
+    reads: customers
+  register {name: text} with {phone: text} [and email {email: text}]
+    gives: a customer
+    does:
+      add customer: name = {name}, phone = {phone}, email = {email}
+    adds: a customer
+  enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}
+    gives: a bicycle
+    does:
+      add bicycle: frame number = {frame number}, owner = {customer}, make = {make}, kind = {kind}
+    makes true: {bicycle} belongs to {customer}
+    adds: a bicycle
+  book a job for {bicycle}
+    gives: a repair job
+    ends: booked, already in the workshop
+    already in the workshop when: exists(repair jobs where bicycle = {bicycle} and (status = waiting or status = in progress))
+    does:
+      add repair job: bicycle = {bicycle}, booked in = today, status = waiting
+    makes true: {repair job} is for {bicycle}
+    adds: a repair job
+  start {repair job}
+    ends: started, already started
+    already started when: {repair job}.status != waiting
+    does:
+      change {repair job}: status = in progress
+    changes: a repair job
+  log {minutes: number} minutes of {work: text} on {repair job}
+    does:
+      add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
+    changes: a repair job
+  finish {repair job}
+    ends: finished, nothing done
+    nothing done when: {repair job}.work done is empty
+    does:
+      change {repair job}: status = done, finished = today
+    makes true: {repair job} is finished
+    changes: a repair job
+
 examples: a week in March
   customers:
     | name       | phone    | email            |

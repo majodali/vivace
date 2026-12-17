@@ -17,8 +17,9 @@ let unreadable what errors =
     Printf.sprintf "The %s could not be read (%s).\n\n%s" what
       (Pex.plural (List.length errors) "error" "errors")
       (String.concat ""
-         (List.map (fun (l, m) -> Printf.sprintf "  line %d: %s\n" l m) errors))
-  )
+         (List.map
+            (fun (l, m) -> Printf.sprintf "  %s: %s\n" (System.where l) m)
+            errors)) )
 
 module type RUNNER = sig
   val name : string
@@ -270,6 +271,110 @@ let find ~read ~dir name : ((module RUNNER), string) result =
             else ""))
   | Ok (c, _) -> Ok (runner (Model.domain c.model))
 
+let system_domain ~read_file ~dir name ~extra =
+  (* The system's own facts are read as more facts of its domain. *)
+  let own_fault () =
+    extra <> ""
+    &&
+    match model ~read:read_file ~dir name with
+    | Ok (c, _) -> c.problems = []
+    | Error _ -> false
+  in
+  let strip m =
+    match String.rindex_opt m '[' with
+    | Some i when i > 0 -> String.trim (String.sub m 0 i)
+    | _ -> m
+  in
+  match model ~extra ~read:read_file ~dir name with
+  | Error m when own_fault () ->
+      Error ("The system's own `facts:` could not be read with its domain. " ^ m)
+  | Error m -> Error m
+  | Ok (c, _) when c.problems <> [] && own_fault () ->
+      Error
+        (Printf.sprintf "The system's own `facts:` do not fit its domain %s: %s"
+           c.model.name
+           (strip (List.hd c.problems)))
+  | Ok (c, where) when c.problems <> [] ->
+      Error
+        (Printf.sprintf
+           "The domain %s (%s) has problems, so a system about it cannot be \
+            read. The first: %s"
+           c.model.name where (List.hd c.problems))
+  | Ok (c, _) -> Ok (Model.domain c.model)
+
+(* What a system is given of the data model it names. *)
+let store_of (d : Data.t) : System.store =
+  System.
+    {
+      dname = d.name;
+      records =
+        List.map
+          (fun (r : Data.record) -> (r.rname, r.plural, r.record_of))
+          d.records;
+      repos = List.map (fun (p : Data.repo) -> (p.pname, p.keeps)) d.repos;
+      typed = Data.type_words d;
+      meanings =
+        List.map
+          (fun (m : Data.meaning) -> (m.mfact, m.mcond, m.mline))
+          d.meanings;
+      operations = List.map System.in_data d.operations;
+    }
+
+(* A data model's operations are checked by the reader of a system's (debt
+   H14): as those of one component that keeps every repository and offers
+   every operation. What is said of a line of the data model is the data
+   model's problem; the rest is of the stand-in and is dropped. *)
+let operation_problems ~read_file ~dir ~domain_name (d : Data.t) : string list =
+  if d.operations = [] then []
+  else
+    let text =
+      String.concat "\n"
+        ([ "system Check" ]
+        @ (match domain_name with Some n -> [ "domain: " ^ n ] | None -> [])
+        @ [
+            "data: " ^ d.name;
+            "components:";
+            "  the data model: stands for whoever keeps it";
+            "    keeps: "
+            ^ String.concat ", "
+                (List.map (fun (p : Data.repo) -> p.pname) d.repos);
+            "    can:";
+          ]
+        @ List.map
+            (fun (o : Source.node) -> "      " ^ String.trim o.text)
+            d.operations)
+      ^ "\n"
+    in
+    let mine line = line > System.data_lines in
+    let said line m =
+      Printf.sprintf "%s [line %d]" m (line - System.data_lines)
+    in
+    match
+      System.read
+        ~domain:(system_domain ~read_file ~dir)
+        ~data:(fun _ -> Ok (store_of d))
+        text
+    with
+    | Error errors ->
+        List.filter_map
+          (fun (l, m) -> if mine l then Some (said l m) else None)
+          (List.sort compare errors)
+    | Ok c ->
+        let tail = " of the data model]" in
+        let ends_with m =
+          let n = String.length m and k = String.length tail in
+          n >= k && String.sub m (n - k) k = tail
+        in
+        List.filter_map
+          (fun m ->
+            if ends_with m then
+              Some (String.sub m 0 (String.length m - String.length tail) ^ "]")
+            else None)
+          c.problems
+        @ List.filter_map
+            (fun (l, m) -> if mine l then Some (said l m) else None)
+            (List.sort compare (fst (Run.all c.system d)))
+
 let starts_with prefix line =
   let n = String.length prefix in
   String.length line > n
@@ -406,7 +511,19 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
           in
           match (q, Data.read ?kinds ?fact text) with
           | (Check | Show _), Error errors -> unreadable "data model" errors
-          | Check, Ok c -> ((if c.problems = [] then 0 else 1), Data.report c)
+          | Check, Ok c ->
+              let c =
+                if c.problems <> [] then c
+                else
+                  {
+                    c with
+                    problems =
+                      operation_problems ~read_file ~dir
+                        ~domain_name:(line_after "domain:" text)
+                        c.data;
+                  }
+              in
+              ((if c.problems = [] then 0 else 1), Data.report c)
           | Show None, Ok c -> (0, Data.show c.data ^ unmeant c.data)
           | Show (Some name), Ok c -> (
               match Data.show_one c.data name with
@@ -425,40 +542,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                  history.\n" ))
       | Ok (text, None) when is_system text -> (
           let dir = Filename.dirname path in
-          let domain name ~extra =
-            (* The system's own facts are read as more facts of its domain. *)
-            let own_fault () =
-              extra <> ""
-              &&
-              match model ~read:read_file ~dir name with
-              | Ok (c, _) -> c.problems = []
-              | Error _ -> false
-            in
-            let strip m =
-              match String.rindex_opt m '[' with
-              | Some i when i > 0 -> String.trim (String.sub m 0 i)
-              | _ -> m
-            in
-            match model ~extra ~read:read_file ~dir name with
-            | Error m when own_fault () ->
-                Error
-                  ("The system's own `facts:` could not be read with its \
-                    domain. " ^ m)
-            | Error m -> Error m
-            | Ok (c, _) when c.problems <> [] && own_fault () ->
-                Error
-                  (Printf.sprintf
-                     "The system's own `facts:` do not fit its domain %s: %s"
-                     c.model.name
-                     (strip (List.hd c.problems)))
-            | Ok (c, where) when c.problems <> [] ->
-                Error
-                  (Printf.sprintf
-                     "The domain %s (%s) has problems, so a system about it \
-                      cannot be read. The first: %s"
-                     c.model.name where (List.hd c.problems))
-            | Ok (c, _) -> Ok (Model.domain c.model)
-          in
+          let domain = system_domain ~read_file ~dir in
           (* The data model a system names is a file beside it that calls
              itself that. *)
           let found_data : Data.t option ref = ref None in
@@ -543,26 +627,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                          c.data.name where)
                 | Ok c ->
                     found_data := Some c.data;
-                    Ok
-                      System.
-                        {
-                          dname = c.data.name;
-                          records =
-                            List.map
-                              (fun (r : Data.record) ->
-                                (r.rname, r.plural, r.record_of))
-                              c.data.records;
-                          repos =
-                            List.map
-                              (fun (p : Data.repo) -> (p.pname, p.keeps))
-                              c.data.repos;
-                          typed = Data.type_words c.data;
-                          meanings =
-                            List.map
-                              (fun (m : Data.meaning) ->
-                                (m.mfact, m.mcond, m.mline))
-                              c.data.meanings;
-                        })
+                    Ok (store_of c.data))
           in
           (* Scenarios are run once the system and its data are read. *)
           let read =
@@ -594,7 +659,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                             c.problems
                             @ List.map
                                 (fun (line, m) ->
-                                  Printf.sprintf "%s [line %d]" m line)
+                                  Printf.sprintf "%s [%s]" m (System.where line))
                                 (List.sort compare problems);
                         },
                         results ))

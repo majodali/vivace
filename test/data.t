@@ -93,6 +93,58 @@ records checked against them (D35, D36).
     {copy} is set aside for {member}
         means: exists(holds where member = {member} and set aside = {copy})
   
+  Operations
+    is a copy of {title} in
+      gives: yes or no
+      reads: copies
+    place a hold for {member} on {title}
+      ends: placed, already held
+      already held when: exists(holds where title = {title} and member = {member})
+      does:
+        add hold: title = {title}, member = {member}, placed on = today
+      makes true: {member} has a hold on {title}
+      adds: a hold
+    is {title} held
+      gives: a hold, if any
+      ends: it is held, it is not
+      it is not when: not exists(holds where title = {title})
+      reads: holds
+    set {copy} aside for {member}
+      does:
+        change every holds where member = {member} and set aside is missing: set aside = {copy}
+      makes true: {copy} is set aside for {member}
+      changes: a hold, a copy
+    put {copy} back on the shelf
+      makes true: {copy} is on the shelf
+      changes: a copy
+    close the hold of {member} on {title}
+      does:
+        remove hold {title} / {member}
+      makes true: {member} has no hold on {title}
+      removes: a hold
+    which held copies have waited seven days
+      gives: a list of copies
+      reads: holds
+    another morning has come
+    note that {member} has been reminded that {copy} is waiting
+      makes true: {member} has been reminded that {copy} is waiting
+    lend {copy} to {member}
+      gives: a loan
+      ends: lent, already out
+      already out when: exists(loans where copy = {copy} and returned on is missing)
+      does:
+        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+      makes true: {copy} is lent to {member}
+      adds: a loan
+    take {copy} back from {member}
+      does:
+        change every loans where copy = {copy} and returned on is missing: returned on = today
+      makes true: {copy} is not lent to {member}
+      changes: a loan
+    renew the loan of {copy}
+      ends: refused, renewed
+      changes: a loan
+  
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
@@ -101,6 +153,7 @@ records checked against them (D35, D36).
   Facts of the domain with no meaning here, so never checked on the records
     {copy} is a copy of {title}
     {copy} is on the shelf
+    {member} has been reminded that {copy} is waiting
   $ vivace show ../examples/systems/library.data loan
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
@@ -296,21 +349,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 102]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 102]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 121]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 123]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 125]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 130]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 132]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 140]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 144]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 146]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 167]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 171]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 172]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 173]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 181]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 154]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 154]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 173]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 175]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 177]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 182]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 184]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 192]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 196]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 198]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 219]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 223]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 224]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 225]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 233]
   
   Not sound: 15 problems to fix.
   [1]
@@ -465,11 +518,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 113]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 130]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 134]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 142]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 142]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 165]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 182]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 186]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 194]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 194]
   
   Not sound: 5 problems to fix.
   [1]
@@ -590,6 +643,58 @@ answers in an example set may be expected and is then checked.
     {copy} is set aside for {member}
         means: exists(holds where member = {member} and set aside = {copy})
   
+  Operations
+    is a copy of {title} in
+      gives: yes or no
+      reads: copies
+    place a hold for {member} on {title}
+      ends: placed, already held
+      already held when: exists(holds where title = {title} and member = {member})
+      does:
+        add hold: title = {title}, member = {member}, placed on = today
+      makes true: {member} has a hold on {title}
+      adds: a hold
+    is {title} held
+      gives: a hold, if any
+      ends: it is held, it is not
+      it is not when: not exists(holds where title = {title})
+      reads: holds
+    set {copy} aside for {member}
+      does:
+        change every holds where member = {member} and set aside is missing: set aside = {copy}
+      makes true: {copy} is set aside for {member}
+      changes: a hold, a copy
+    put {copy} back on the shelf
+      makes true: {copy} is on the shelf
+      changes: a copy
+    close the hold of {member} on {title}
+      does:
+        remove hold {title} / {member}
+      makes true: {member} has no hold on {title}
+      removes: a hold
+    which held copies have waited seven days
+      gives: a list of copies
+      reads: holds
+    another morning has come
+    note that {member} has been reminded that {copy} is waiting
+      makes true: {member} has been reminded that {copy} is waiting
+    lend {copy} to {member}
+      gives: a loan
+      ends: lent, already out
+      already out when: exists(loans where copy = {copy} and returned on is missing)
+      does:
+        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+      makes true: {copy} is lent to {member}
+      adds: a loan
+    take {copy} back from {member}
+      does:
+        change every loans where copy = {copy} and returned on is missing: returned on = today
+      makes true: {copy} is not lent to {member}
+      changes: a loan
+    renew the loan of {copy}
+      ends: refused, renewed
+      changes: a loan
+  
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
     after the return: 2 titles, 3 copies, 2 members, 2 loans, 1 notice
@@ -598,6 +703,7 @@ answers in an example set may be expected and is then checked.
   Facts of the domain with no meaning here, so never checked on the records
     {copy} is a copy of {title}
     {copy} is on the shelf
+    {member} has been reminded that {copy} is waiting
   $ vivace show ../examples/systems/library.data "after the return" | sed -n '1,4p;/^loans/,/^notices/p;/^Expected/,$p'
   after the return (an example set of Library records)
     begins as "a quiet week"

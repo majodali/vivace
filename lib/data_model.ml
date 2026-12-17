@@ -124,6 +124,10 @@ type t = {
   repos : repo list;
   questions : (string * string * query) list;  (** name, as written, read *)
   meanings : meaning list;
+  operations : Source.node list;
+      (** the operations it defines, each a sentence with its lines beneath, as
+          written (D56). They are read by the reader of operations, which for
+          now is in [System] (debt H14). *)
   examples : example list;
 }
 

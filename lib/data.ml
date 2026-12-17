@@ -299,6 +299,7 @@ let rec parse_query ?(meanings = []) records text : (query, string) result =
           repos = [];
           questions = [];
           meanings;
+          operations = [];
           examples = [];
         }
       in
@@ -352,6 +353,7 @@ and parse_plainly records text : (query, string) result =
           repos = [];
           questions = [];
           meanings;
+          operations = [];
           examples = [];
         }
       in
@@ -573,6 +575,7 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
       repos = [];
       questions = [];
       meanings = [];
+      operations = [];
       examples = [];
     }
   in
@@ -1065,6 +1068,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
   let example_nodes = ref [] in
   let repo_nodes = ref [] and question_nodes = ref [] in
   let meaning_nodes = ref [] in
+  let operation_nodes = ref [] in
   once nodes [ "domain:"; "about:" ];
   List.iter
     (fun (n : Source.node) ->
@@ -1086,13 +1090,15 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
             question_nodes := !question_nodes @ n.children
           else if lower t = "facts:" then
             meaning_nodes := !meaning_nodes @ n.children
+          else if lower t = "operations:" then
+            operation_nodes := !operation_nodes @ n.children
           else
             err n.line
               (Printf.sprintf
                  "I can't read %s here. At the top of a data model stand `data \
                   NAME`, `about:`, `domain:`, a record (`a loan has:`), \
-                  `repositories:`, `questions:`, `facts:` and `examples: \
-                  NAME`."
+                  `repositories:`, `questions:`, `facts:`, `operations:` and \
+                  `examples: NAME`."
                  (quoted t)))
     nodes;
   (match (kinds, !domain) with Some (Error m), Some _ -> err 1 m | _ -> ());
@@ -1408,6 +1414,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                     repos = [];
                     questions = [];
                     meanings = [];
+                    operations = [];
                     examples = [];
                   }
                 in
@@ -2319,6 +2326,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
         repos;
         questions;
         meanings;
+        operations = !operation_nodes;
         examples;
       }
     in
@@ -2547,6 +2555,17 @@ let show (d : t) : string =
     List.iter
       (fun m -> Printf.bprintf b "  %s\n      means: %s\n" m.mfact m.mcond)
       d.meanings);
+  if d.operations <> [] then (
+    Buffer.add_string b "\nOperations\n";
+    List.iter
+      (fun (n : Source.node) ->
+        Printf.bprintf b "  %s\n" (String.trim n.text);
+        let rec lines depth (c : Source.node) =
+          Printf.bprintf b "%s%s\n" (String.make depth ' ') (String.trim c.text);
+          List.iter (lines (depth + 2)) c.children
+        in
+        List.iter (lines 4) n.children)
+      d.operations);
   if d.examples <> [] then (
     Buffer.add_string b "\nExample sets\n";
     List.iter

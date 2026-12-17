@@ -640,10 +640,21 @@ which operations it can be asked for (`can:`). A component holds
 the facts its operations make true and every fact about the kinds
 it keeps (D44).
 
-As built, an operation is also *defined* beneath `can:`. By D55 the
-definition is an element of the data model;
-[data.md §5](data.md#5-open-question-where-operation-definitions-are-written)
-asks where it should be written.
+An operation is defined in the data model
+([data.md §3.6](data.md#36-operations)); beneath `can:` a component
+lists the sentences of those it offers and nothing more (D56). A
+definition written beneath `can:`, a sentence the data model does
+not define, and a sentence listed twice are problems. Two sentences
+one component offers that one text could fit both are refused there
+(D49).
+
+What cannot be defined within one data model, as when it takes more
+than one component, is not an operation: it is an activity (D56).
+
+What an external system or a user can be asked is not an operation
+of the system's data model: it keeps none of that data. Its
+sentences are still written beneath it (chosen in building D56,
+open to correction).
 
 Specified in reference/system.md, "What a component keeps and can
 do". Argued in R11 (D43, D44).
@@ -714,8 +725,9 @@ anything changes, and a scenario can expect that. `expect:` holds
 the ending and the answers to questions. `show` gives the run step
 by step. After the scenarios, `check` lists what none of them
 tested: activities, operations, endings, `when` blocks. A scenario
-may also be of one operation alone (which, by D55, belongs with the
-data model if operations move there).
+may also be of one operation alone. That test speaks of nothing but
+data, and its place in the data model is proposed but not built
+([data.md §5](data.md#5-where-operations-are-written)).
 
 Specified in reference/system.md, "What an operation does, and
 scenarios". Argued in R12.4, R13 (D45, D46), R16 to R24 (D48 to
@@ -859,3 +871,4 @@ it added to the data model itself is in
 | Increment 7 | A fact wherever a condition stands; needs and achieves worked out; what no scenario tested (§11.4, §11.5) | D51 | R19, R20 | `usability/system-7`; F57, F58 |
 | Increment 8 | An activity refused by an unmet need; `achieves:` judged on data (§11.4, §11.5) | D52 | R21, R22 | `usability/system-8`; F59, F60 |
 | Increment 9 | Conditions under `needs:` and `achieves:`; a scenario decides how a step ends (§11.4, §11.5) | D53 | R23, R24 | Not yet trialled |
+| D56 | Operation definitions moved to the data model; `can:` lists sentences (§11.2) | D56 | | Not yet trialled |

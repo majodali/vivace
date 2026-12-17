@@ -13,7 +13,7 @@ system uses a data model is defined there
 | 2. Words used here | Each term the rest relies on, with an example |
 | 3. The model | Its elements, one by one: what each says, why it is there, where it is specified and where it was argued |
 | 4. What the model cannot say yet | The known gaps, in one place |
-| 5. Open question | Where operation definitions are written |
+| 5. Where operations are written | The ruling (D56), what was built, and what was chosen in building |
 | 6. How it got here | One line for each increment |
 
 Beside it: the notation in full is in
@@ -51,7 +51,7 @@ A mature data model lets its user do five things.
 |---|---|---|
 | 1 | Define types and how they relate, and have the tool find what is malformed or undecided | Built (§3.1 to §3.3) |
 | 2 | Write example data, and ask questions of it | Built (§3.4, §3.5) |
-| 3 | Define operations on the data, checked against the types and run on example data | Built, but written and run only from a system model: §5 |
+| 3 | Define operations on the data, checked against the types and run on example data | Built: defined and checked here (§3.6, §5). Run only by a scenario of a system so far (§4) |
 | 4 | Derive a first data model from a domain model by a transformation | Not begun |
 | 5 | Relate a new version of a data model to the old, and carry data over | Not begun |
 
@@ -183,13 +183,18 @@ defined once, typed, and able to be run. It is also the home of a
 rule across records that the types do not imply (§3.2).
 
 ```
-lend {copy} to {member}
-  gives: a loan
-  ends: lent, already out
-  already out when: exists(loans where copy = {copy} and returned on is missing)
-  does:
-    add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days
+operations:
+  lend {copy} to {member}
+    gives: a loan
+    ends: lent, already out
+    already out when: exists(loans where copy = {copy} and returned on is missing)
+    does:
+      add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days
 ```
+
+Operations are defined in the data model, so that what keeps its
+data consistent and correct is said with the data and nowhere else
+(D56).
 
 An operation is a sentence with slots. A slot takes a record or a
 plain value (`{phone: text}`); a part of the sentence in square
@@ -197,55 +202,26 @@ brackets may be left out. `gives:` is the type of its answer,
 `ends:` its endings, `WAY when:` the condition for an ending, and
 `does:` its body: primitive operations on repositories and values,
 in the plain form. Each line is checked against the types with
-nothing run. Two operations whose sentences one text could fit both
-are refused where they are declared (D49).
+nothing run.
 
 An operation says nothing of who may ask for it or when.
 
-*As built, this element is in the wrong place.* Operations are
-written in a system document, beneath the component that offers
-them, and can be run only by a scenario of a system. §5 asks where
-they should be written. Specified meanwhile in
-[reference/system.md](../reference/system.md), "What a component
-keeps and can do" and "What an operation does, and scenarios".
-Argued in R11 (D43), R12 (D45), R14 (D47), R18 (D50), R23 and R24
-(D53).
+An operation that cannot be defined within one data model, as
+when it needs more than one keeper of data, is not an operation of
+a data model: whoever uses the data model describes it in their own
+terms (D56).
 
-### 3.7 What a fact of a domain means in the data
-
-*Contributes:* the tie between a data model and a domain model. It
-lets anything said in a domain's facts be judged on data.
-
-A data model may name a domain (`domain: library`), a record may
-say which kind of that domain it is a record of (`record of:
-copy`), and a fact of the domain may be given the condition that
-makes it so:
-
-```
-facts:
-  {copy} is lent to {member}
-    means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
-```
-
-An operation may say which facts hold once it has ended in the
-ordinary way (`makes true: {copy} is lent to {member}`); when the
-operation is run, each such fact with a meaning is worked out on
-the data and must be so. A meaning is checked with nothing run: it
-must be a condition, and must speak of each kind its fact speaks
-of.
-
-This is a mapping between two models and may come to be a model of
-its own (the charter's "delivers" mapping, D2); for now it is
-written in the data model, the one document that names both.
-
-Specified in reference/data.md, "What a fact of the domain means in
-the records". Argued in R16, R17 (D48), R21, R22 (D52); F55.
+The check of a data model reads each of its operations against the
+types. Specified in [reference/data.md](../reference/data.md),
+"Operations". Argued in R11 (D43), R12 (D45), R14 (D47), R18 (D50),
+R23 and R24 (D53); where it is written, D56 (§5).
 
 ## 4. What the model cannot say yet
 
 | Gap | Seen in | Standing |
 |---|---|---|
-| Operations are written in a system document, and run only from one | §3.6 | Asked in §5 |
+| An operation is run only by a scenario of a system: an example set cannot yet apply one and expect what follows | §5 | Proposed with D56's option A; not designed |
+| An operation's `makes true:` can name only a fact of the domain the data model names | §5 | Chosen in building; open to correction |
 | "For each" of a list, in a body | R12, D32 | Next on D32's list; nothing proposed |
 | The two written forms of a condition do not mix, and the plain form has no words | F47, F56, F60 | Waits for the grammar-to-model mapping (D46) |
 | An operation whose body is other operations | R12.3 | Nothing proposed |
@@ -254,49 +230,41 @@ the records". Argued in R16, R17 (D48), R21, R22 (D52); F55.
 | Units (money, durations), and rules between fields of one record | R8 | Wait for the logic side of the fact notation (D31) |
 | A data model derived from a domain model; versions | §1, rows 4 and 5 | Not begun |
 
-## 5. Open question: where operation definitions are written
+## 5. Where operations are written
 
-*Asked. Nothing here is built.*
+*Ruled (D56) and built.*
 
-By §1 an operation definition is an element of a data model. As
-built it is not: `lend {copy} to {member}`, with its answer,
-endings and body, is written in `library.system` beneath the
-component `loans register`, and the only way to run it is a
-scenario of that system. Three things follow that the definition
-of §1 does not allow:
+Until D56 an operation was written in a system document, beneath
+the component that offered it. Three things followed that the
+definition of §1 does not allow: a data model's operations could
+not be read or checked without a system around it; an operation
+offered twice would be written twice; and nothing kept a change to
+the data in one place. The maintainer ruled that operations are
+defined as part of a data model, to maintain its consistency and
+correctness and to provide encapsulation.
 
-- a data model cannot be read, checked or tried without a system
-  around it;
-- an operation offered by two components would be written twice;
-- the test of one operation (R17, "a scenario of one operation") is
-  a part of the system model, though it speaks of nothing but data.
+**What was built.**
 
-**Options.**
+- A data document has `operations:`, each operation written as in
+  §3.6.
+- `vivace check` of a data model reads every operation against the
+  types: slots, answer, endings, conditions and each line of a body.
+- `vivace show` of a data model lists its operations in full.
 
-- (A) **Operations move to the data model.** A data document gains
-  `operations:` with the definitions as they are now written. A
-  component of a system then says which it offers, by their
-  sentences, and nothing else about them. An example set may apply
-  an operation as one of its changes and expect what follows, which
-  is the test of one operation, now in the data model. *Cost:* the
-  reader and the three example systems change; `can:` in a system
-  becomes a list of names; an operation with no body yet (a system
-  still in words) must be allowed in either place or be declared
-  empty in the data model.
-- (B) **Both places.** An operation may be defined in the data
-  model or beneath a component. *Cost:* two homes for one element,
-  and a rule for what happens when both define a sentence.
-- (C) **As built**, with this document saying the element belongs
-  here. *Cost:* the model and its notation disagree, and the three
-  consequences above stay.
+**Chosen in building, open to correction.**
 
-*Recommended:* A. It is what the definition says, it gives the data
-model a test of its own, and it leaves a system's component saying
-only what is the system's to say: who offers what.
+- An operation's `makes true:` stays with the operation. The facts
+  it may name are those of the domain the data model names. A fact
+  that only a user of the data model declares cannot stand there:
+  the library example's "has been reminded" fact moved to its
+  domain for this reason.
+- Two operations whose sentences one text could fit both are not
+  refused in the data model itself, only where one keeper offers
+  both.
 
-One point to settle with A: an operation's `makes true:` (§3.7)
-stays with the operation, since it ties the operation to a domain
-and not to a system.
+**Not built.** An example set that applies an operation and expects
+what follows: the test of one operation, in the data model. It is
+still written as a scenario of a system (§4).
 
 ## 6. How it got here
 
@@ -317,3 +285,4 @@ The other half of each is in
 | Increment 8 | `this`; a question inside a question (§3.5) | D52 | R21, R22 |
 | Increment 9 | A record held inside, made in a body (§3.6) | D53 | R23, R24 |
 | D55 | The domain defined apart from the system model; this document rewritten | D55 | |
+| D56 | Operations defined in the data model, and checked there (§3.6, §5) | D56 | |

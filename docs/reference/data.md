@@ -283,6 +283,134 @@ its own; it is kept inside the record that holds it. The section is
 optional; once it is there, `check` lists any identified record that
 nothing keeps.
 
+## Operations
+
+An operation is something that can be done to the records beyond
+what every repository can do. It is defined here, with the data, so
+that what keeps the data consistent and correct is said in one
+place. The section is optional.
+
+**An operation is a sentence.** Write it as whoever asks for it will say it. Where a record goes, write the record's name in braces:
+`lend {copy} to {member}`. A sentence may have no slot: `another
+morning has come`. Beneath it, all optional:
+
+| Line | Meaning |
+|---|---|
+| `about: ...` | Anything worth saying about it |
+| `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
+| `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
+| `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see below |
+| `makes true: FACT, FACT` | Facts of the domain the data model names that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`. Where the data model says what the fact means in the records (`facts:`), the fact is worked out on the records after the body has run, and a body that leaves it not so is a problem |
+| `adds: a RECORD` | It adds records of this type |
+| `changes: a RECORD` | It changes them |
+| `removes: a RECORD` | It removes them |
+| `reads: RECORDS` | It only looks at them. After any of the four, a record may be written singular or plural, and several may be listed |
+
+
+These parts are written in a **plain form**: signs and brackets
+where the rest of the notation has words. The meaning is being
+worked out first; words will follow. The plain form has one
+language for values and conditions: the same after `where`, in
+`WAY when:`, in a body and in what is expected of the records.
+
+```
+operations:
+  lend {copy} to {member}
+    gives: a loan
+    ends: lent, already out
+    already out when: exists(loans where copy = {copy} and returned on is missing)
+    does:
+      add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+    makes true: {copy} is lent to {member}
+```
+
+| Line beneath an operation | Meaning |
+|---|---|
+| `WAY when: CONDITION` | The operation ends this way when the condition holds. Looked at in the order written; if none holds, it ends in the ordinary way (the first of `ends:`) |
+| `does:` | What it does to the records when it ends in the ordinary way, a line to each change, in order. If one is refused, none is made |
+
+| Line beneath `does:` | Meaning |
+|---|---|
+| `add RECORD: FIELD = VALUE, FIELD = VALUE` | A new record. The fields may also be written one to a line beneath |
+| `FIELD = (FIELD = VALUE, FIELD = VALUE)` | Where a field holds one record inside (an address of a member), the fields of that record in brackets: `address = (street = {street}, town = {town})`. All that are never missing must be there. It may also be copied whole (`sent to = {member}.address`) |
+| `add RECORD to {SLOT}.FIELD: FIELD = VALUE` | A new record held inside another: added to the end of a list that record holds (`add piece of work to {repair job}.work done: ...`) |
+| `change {SLOT}: FIELD = VALUE` | Change the record a slot holds |
+| `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY`, a value |
+| `change every RECORDS where CONDITION: FIELD = VALUE` | Change each record found |
+| `remove {SLOT}`, `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
+| `remove every RECORDS where CONDITION` | Remove each record found |
+| `give VALUE` | What the operation answers with. Without it, an operation that adds an identified record gives that record |
+
+**Values.**
+
+| A value | Meaning |
+|---|---|
+| `{copy}` | What a slot holds: a record, or a plain value |
+| `{member}.address`, `{loan}.member.address.town` | A field of a record, with a dot; and a field of that, as far as records go |
+| `today` | The day it is when the operation is run |
+| `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
+| `count(RECORDS)`, `count(RECORDS where CONDITION)` | How many records there are |
+| `count({job}.work done)` | How many there are in a list, a set, or what points here |
+| `{job}.work done.minutes` | A field of each record of a list: the list of them |
+| `{job}.work done where minutes > 30` | Those records of a list for which the condition holds; the fields in the condition are theirs |
+| `sum({job}.work done.minutes)` | The total of a list of numbers |
+| `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
+| `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
+| `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |
+| `missing` | No value: in `change`, it takes away a field that is `if any` |
+
+**Conditions.**
+
+| A condition | Meaning |
+|---|---|
+| `VALUE = VALUE`, `!=`, `<`, `<=`, `>`, `>=` | Two values compared: numbers as numbers, dates in order, text without regard to capitals |
+| `VALUE is missing`, `VALUE is not missing` | Of one value that is `if any` |
+| `VALUE is empty`, `VALUE is not empty` | Of a list, a set, or what points here |
+| `VALUE includes VALUE` | Of a list or a set |
+| `exists(RECORDS where CONDITION)` | There is at least one. `includes` finds a value or an identified record in a list; of records held inside, which nothing identifies, only `is empty` and `count(...)` can be asked |
+| `A and B`, `A or B`, `not A`, `(A)` | Joined; `and` binds tighter than `or` |
+
+After `where`, a name that is a field of the record is that field
+(`copy`, `returned on`, `member.address.town`); anything else is a
+value written out. `+` and `-` stand with a space each side.
+
+The lines beneath an operation may come in any order. In `add`, a
+field that is `if any`, a list, a set or a map, or one the model
+numbers (see "A record"), may be left out; any other
+must be set.
+
+**Checked with nothing run.** `vivace check` reads every condition
+and body against the data model: a slot or a field that is not
+there, a value of the wrong type for its field, a record of the wrong
+type, a field never set, an immutable field changed, `empty` said of
+one value or `missing` of a list. `vivace show FILE` lists the operations in full.
+
+**Plain values in slots.** A slot takes a record, or a plain value:
+`{NAME: TYPE}` with a type of text, number, date or yes or no, or the
+type alone (`{date}`) when there is one of it.
+
+```
+  register {name: text} with {phone: text}
+    gives: a customer
+    does:
+      add customer: name = {name}, phone = {phone}
+  log {minutes: number} minutes of {work: text} on {repair job}
+    does:
+      add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
+```
+
+**An optional part.** Words and slots in square brackets may be left
+out when the operation is asked for: `register {name: text} with
+{phone: text} [and email {email: text}]` is asked for with the email
+or without. Left out, the part's slots have no value, so a body may
+write them only to a field that is `if any`. A sentence has one such
+part.
+
+An operation says nothing of who may ask for it or when: that is
+said by whatever uses the data model ([system.md](system.md)). So
+far an operation is run only by a scenario of a system; an example
+set cannot yet apply one.
+
 ## Questions and conditions
 
 A question asks for the records of one type, or how many there are,
@@ -474,6 +602,7 @@ two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`), in words (the plain form has
 them); adding up across records; a fact about the record at hand
 in words (`how many repair jobs that are finished`); examples in a
-file of their own. How a
+file of their own; an example set that applies an operation and
+expects what follows; an operation whose body uses another. How a
 system's components keep and use these records is in
 [system.md](system.md).

@@ -1460,11 +1460,77 @@ reader (`lib/data.ml`) reads `domain:` but nothing of a system;
 `lib/system.ml` holds the operation definitions and `lib/run.ml`
 runs them. By this ruling the definition is the data model's.
 Where it is written is asked in
-[domains/data.md §5](domains/data.md#5-open-question-where-operation-definitions-are-written).
-Recorded as host-code debt H14.
+[domains/data.md §5](domains/data.md#5-where-operations-are-written)
+(since ruled: D56). Recorded as host-code debt H14.
 
 **As practice.** A domain's document defines the domain as it
 stands, by element, each with what it contributes; the order of
 events is kept in a record beside it. `domains/system.md` §1 to §10
 and `domains/pex.md` are still in the order of events and are owed
 the same treatment.
+
+## D56. Operations are defined in the data model (2026-12-17)
+
+**Asked** in [domains/data.md §5](domains/data.md#5-where-operations-are-written):
+where operation definitions are written. Options: (A) in the data
+model, a component listing the sentences it offers; (B) in either
+place; (C) as built, beneath a component. A was recommended.
+
+**Ruled** by the maintainer: "Yes, operations are defined as part of
+a data model to maintain its consistency and correctness and provide
+encapsulation. Operations that cannot be defined within a data model
+(e.g. if they require multiple system components) are defined as
+activities. Go ahead and make the move."
+
+**Built.**
+
+- A data document has `operations:`; each operation is written
+  there as it was beneath `can:`. `vivace check FILE.data` reads
+  every operation against the types; `vivace show FILE.data` lists
+  them in full.
+- A component's `can:` lists sentences only. A line of the data
+  model that is at fault is reported from a system as "line N of the
+  data model".
+- The example systems (`library`, `repairs`) and the inline systems
+  of `test/system.t` were moved over.
+- Specified in [reference/data.md](reference/data.md#operations)
+  and [reference/system.md](reference/system.md), "What a component
+  keeps and can do".
+
+**Chosen in building, open to correction.**
+
+1. A sentence under `can:` is matched to the data model's without
+   regard to capitals and spacing; otherwise word for word, slots
+   and all.
+2. A definition beneath `can:` is a problem, not read; so is a
+   sentence the data model does not define, a sentence listed twice
+   by one component, and a component's `can:` in a system that names
+   no data model.
+   What an external system or a user can be asked (`can:` beneath
+   it, as the text service of trials 3 and 4) is not an operation of
+   the system's data model, and is still written where it stands.
+3. `makes true:` moved with the operation. It can name only facts
+   of the domain the data model names, so a fact declared by a
+   system's own `facts:` cannot stand there. The library example's
+   fact "{member} has been reminded that {copy} is waiting" moved
+   from `library.system` to `library.domain` for this.
+4. Two operations whose sentences one text could fit both (D49) are
+   refused where one component offers both, as before, and not in
+   the data model on its own.
+5. The files of trials 3 to 8 under `usability/` were moved over in
+   place, so that the tests that run them still do. They are no
+   longer the text the subjects wrote or were given: that text is in
+   the history before this decision. In trial 8 the fact of point 3
+   moved from the given and written systems to the given domain.
+6. The four systems under `docs/ambiguity-inputs/system/` have no
+   data model beside them and are left as they were written.
+
+**Not built.**
+
+- An example set that applies an operation and expects what
+  follows: the test of one operation, in the data model (part of
+  option A). It is still a scenario `of operation:` in a system.
+- The data model's check of its operations is the system reader's,
+  run on a stand-in system of one component that keeps every
+  repository (H14, part paid): operations are still read by
+  `lib/system.ml` and run by `lib/run.ml`.

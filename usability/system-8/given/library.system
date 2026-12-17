@@ -9,11 +9,6 @@ domain: library
 data: Library records
 about: A library lends copies of titles to members, and lets a member wait for a title that is out.
 
-facts:
-  {member} has been reminded that {copy} is waiting
-    about: The library's own record, so that nobody is reminded twice in a day.
-    not so: {member} has not been reminded that {copy} is waiting
-
 to be decided:
   the renewal rule: can a held title be renewed at all? the rule belongs to the domain
 
@@ -27,58 +22,20 @@ components:
     keeps: catalogue
     can:
       is a copy of {title} in
-        gives: yes or no
-        reads: copies
       place a hold for {member} on {title}
-        ends: placed, already held
-        already held when: exists(holds where title = {title} and member = {member})
-        does:
-          add hold: title = {title}, member = {member}, placed on = today
-        makes true: {member} has a hold on {title}
-        adds: a hold
       is {title} held
-        gives: a hold, if any
-        ends: it is held, it is not
-        it is not when: not exists(holds where title = {title})
-        reads: holds
       set {copy} aside for {member}
-        does:
-          change every holds where member = {member} and set aside is missing: set aside = {copy}
-        makes true: {copy} is set aside for {member}
-        changes: a hold, a copy
       put {copy} back on the shelf
-        makes true: {copy} is on the shelf
-        changes: a copy
       close the hold of {member} on {title}
-        does:
-          remove hold {title} / {member}
-        makes true: {member} has no hold on {title}
-        removes: a hold
       which held copies have waited seven days
-        gives: a list of copies
-        reads: holds
       another morning has come
       note that {member} has been reminded that {copy} is waiting
-        makes true: {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
     keeps: loans register
     can:
       lend {copy} to {member}
-        gives: a loan
-        ends: lent, already out
-        already out when: exists(loans where copy = {copy} and returned on is missing)
-        does:
-          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
-        makes true: {copy} is lent to {member}
-        adds: a loan
       take {copy} back from {member}
-        does:
-          change every loans where copy = {copy} and returned on is missing: returned on = today
-        makes true: {copy} is not lent to {member}
-        changes: a loan
       renew the loan of {copy}
-        ends: refused, renewed
-        changes: a loan
   hold clock: fires each morning for every copy set aside; set up where the catalogue runs
 
 external systems:

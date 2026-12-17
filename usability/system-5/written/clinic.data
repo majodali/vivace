@@ -41,6 +41,40 @@ questions:
   still to come: appointments where state is booked
   with Dr Osei: appointments where clinician is KO
 
+operations:
+  register {name: text} born {born: date} with phone {phone: text}
+    gives: a patient
+    does:
+      add patient: name = {name}, born = {born}, phone = {phone}
+  register {name: text} born {born: date}
+    about: A new patient with no telephone number.
+    gives: a patient
+    does:
+      add patient: name = {name}, born = {born}
+  book {patient} with {clinician} on {day: date}
+    gives: an appointment
+    ends: booked, clinician full, already booked
+    clinician full when: count(appointments where clinician = {clinician} and day = {day} and state = booked) >= 2
+    already booked when: exists(appointments where patient = {patient} and clinician = {clinician} and state = booked)
+    does:
+      add appointment: patient = {patient}, clinician = {clinician}, day = {day}, state = booked
+    makes true: {appointment} is booked for {patient}, {appointment} is with {clinician}
+  write {words: text} at {appointment}
+    does:
+      add note to {appointment}.notes: written on = today, words = {words}
+  mark {appointment} kept
+    ends: kept, no note
+    no note when: {appointment}.notes is empty
+    does:
+      change {appointment}: state = kept
+    makes true: {appointment} is kept
+  cancel {appointment}
+    ends: cancelled, not booked
+    not booked when: {appointment}.state != booked
+    does:
+      change {appointment}: state = cancelled
+    makes true: {appointment} is cancelled
+
 examples: an ordinary Monday
   patients:
     | patient number | name        | born       | phone    |

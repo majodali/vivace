@@ -60,7 +60,23 @@ type store = {
   typed : string -> (string, string) result;  (** a type's words, read *)
   meanings : (string * string * int) list;
       (** a fact of the domain, and the condition on the records it means *)
+  operations : Source.node list;
+      (** the operations the data model defines, as written there, with their
+          lines moved beyond [data_lines] so that a message can say where *)
 }
+
+(** Lines of the data model, as a system speaks of them, are numbered from here.
+*)
+let data_lines = 1_000_000
+
+let rec in_data (n : Source.node) : Source.node =
+  { n with line = n.line + data_lines; children = List.map in_data n.children }
+
+(** A line as a message says it. *)
+let where line =
+  if line > data_lines then
+    Printf.sprintf "line %d of the data model" (line - data_lines)
+  else Printf.sprintf "line %d" line
 (** What a data model tells a system that names it. *)
 
 type verb = Asks | Tells | Calls | Gets | Sets | Updates
@@ -515,7 +531,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let flags = ref [] in
   (* A line number only where a line is at fault: 0 for what is missing. *)
   let at line m =
-    if line <= 0 then m else Printf.sprintf "%s [line %d]" m line
+    if line <= 0 then m else Printf.sprintf "%s [%s]" m (where line)
   in
   let problem line m = problems := (line, at line m) :: !problems in
   (* A line that may stand once is a problem when it stands twice: the last
@@ -1421,17 +1437,95 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   !participants)
             else if lower (String.trim g.text) = "can:" then (
               let pname, _ = colon c.text in
-              let keeps =
+              let keeps, sort =
                 match
                   List.find_opt
                     (fun p -> lower p.pname = lower pname && p.pline = c.line)
                     !participants
                 with
-                | Some p -> p.keeps
-                | None -> []
+                | Some p -> (p.keeps, p.sort)
+                | None -> ([], Component)
               in
+              (* An operation is defined in the data model (D56); here a
+                 component says which it offers, by their sentences. *)
+              let sentence (k : Source.node) =
+                let t = String.trim k.text in
+                let n = String.length t in
+                lower
+                  (Phrase.normalise
+                     (if n > 0 && t.[n - 1] = ':' then String.sub t 0 (n - 1)
+                      else t))
+              in
+              let defined (k : Source.node) : Source.node option =
+                match !store with
+                (* What a user or an external system can be asked is not an
+                   operation of the system's data model: it is said here. *)
+                | _ when sort <> Component -> Some k
+                | None ->
+                    problem k.line
+                      "An operation is defined in a data model, and this \
+                       system names none. Add `data: NAME` near the top, and \
+                       define the operation under `operations:` there.";
+                    None
+                | Some st -> (
+                    if k.children <> [] then (
+                      problem k.line
+                        (Printf.sprintf
+                           "An operation is defined in the data model, under \
+                            `operations:`. Beneath `can:` only its sentence is \
+                            written: move the lines under `%s` to the data \
+                            model %s."
+                           (String.trim k.text) st.dname);
+                      None)
+                    else
+                      match
+                        List.find_opt
+                          (fun d -> sentence d = sentence k)
+                          st.operations
+                      with
+                      | Some d -> Some d
+                      | None ->
+                          problem k.line
+                            (Printf.sprintf
+                               "`%s` is not an operation of the data model %s. \
+                                %s"
+                               (String.trim k.text) st.dname
+                               (if st.operations = [] then
+                                  "It defines none: add `operations:` there."
+                                else
+                                  "It defines: "
+                                  ^ String.concat "; "
+                                      (List.map
+                                         (fun (d : Source.node) ->
+                                           "`" ^ String.trim d.text ^ "`")
+                                         st.operations)
+                                  ^ "."));
+                          None)
+              in
+              (* Where each is listed here: what is wrong between two of a
+                 component's sentences is said of this line, not of the
+                 definition. *)
+              let listed = ref [] in
               let ops =
-                List.filter_map (operation ~who:pname ~keeps) g.children
+                List.filter_map
+                  (fun (k : Source.node) ->
+                    if List.mem_assoc (sentence k) !listed then (
+                      problem k.line
+                        (Printf.sprintf "%s is said twice of %s."
+                           (quoted (String.trim k.text))
+                           (quoted pname));
+                      None)
+                    else (
+                      listed := (sentence k, k.line) :: !listed;
+                      Option.bind (defined k) (operation ~who:pname ~keeps)))
+                  g.children
+              in
+              let listed_at (o : operation) =
+                match
+                  List.assoc_opt (lower (Phrase.normalise o.oname)) !listed
+                with
+                | Some l -> l
+                | None -> o.oline
               in
               List.iteri
                 (fun i o ->
@@ -1459,13 +1553,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               (forms o))
                           (forms x)
                       in
-                      if j < i && lower x.oname = lower o.oname then
-                        problem o.oline
-                          (Printf.sprintf "%s is said twice of %s."
-                             (quoted o.oname) (quoted pname))
-                      else if j < i && clash then (
+                      if j < i && clash then (
                         overlapping := (x.oname, o.oname) :: !overlapping;
-                        problem o.oline
+                        problem (listed_at o)
                           (Printf.sprintf
                              "`%s` and `%s` are two things %s can do, and a \
                               step that is one can be read as the other: a \

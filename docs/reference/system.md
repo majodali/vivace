@@ -336,14 +336,7 @@ components:
     keeps: loans register
     can:
       lend {copy} to {member}
-        about: Only a copy that is in can be lent.
-        gives: a loan
-        ends: lent, already out
-        makes true: {copy} is lent to {member}
-        adds: a loan
       who has {copy}
-        gives: a member, if any
-        reads: loans
 
 activity Borrow a copy
   started by: member
@@ -360,24 +353,17 @@ activity Borrow a copy
 |---|---|---|
 | `data: NAME` | the top | The data model whose records the system keeps. `NAME` is what the file calls itself in its first line, `data NAME` |
 | `keeps: REPOSITORY, REPOSITORY` | beneath a component | The repositories of the data model this component keeps. One component keeps a repository; the others ask it |
-| `can:` | beneath any participant | What it can be asked to do, one sentence to a line |
+| `can:` | beneath a component | The operations of the data model it offers, one sentence to a line, written as the data model writes it (capitals and spacing aside). Nothing is written beneath a sentence |
+| `can:` | beneath a user or an external system | What it can be asked to do. It keeps none of the system's data, so its sentences are not operations of the data model: each is written here, with `about:`, `gives:`, `ends:` and `makes true:` beneath it as an operation has them |
 
-**An operation is a sentence.** Write it as the step that asks for it
-will read. Where a record goes, write the record's name in braces:
-`lend {copy} to {member}`. A sentence may have no slot: `another
-morning has come`. Beneath it, all optional:
-
-| Line | Meaning |
-|---|---|
-| `about: ...` | Anything worth saying about it |
-| `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
-| `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
-| `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see "What an operation does, and scenarios" |
-| `makes true: FACT, FACT` | Facts of the domain that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`, said of what the step names with `gives: the loan`. Where the data model says what the fact means in the records (`facts:` there), a scenario checks it after the body has run: the trace says `so: the copy is lent to the member`, and a body that leaves it not so is a problem |
-| `adds: a RECORD` | It adds records of this type |
-| `changes: a RECORD` | It changes them |
-| `removes: a RECORD` | It removes them |
-| `reads: RECORDS` | It only looks at them. After any of the four, a record may be written singular or plural, and several may be listed |
+**An operation is defined in the data model**, under `operations:`
+([data.md](data.md#operations)): its sentence, what it gives, how it
+ends, what it does and what it makes true. A component offers it by
+its sentence. A definition written beneath `can:`, a sentence the
+data model does not define, a sentence listed twice, and a component's
+`can:` in a system that names no data model are problems. What cannot be
+defined within one data model, as when it takes more than one
+component, is written as an activity.
 
 A record that an operation adds, changes, removes or reads must be
 in a repository the component keeps.
@@ -442,109 +428,20 @@ may not, since it does not exist yet there.
 
 ## What an operation does, and scenarios
 
-These parts are written in a **plain form**: signs and brackets
-where the rest of the notation has words. The meaning is being
-worked out first; words will follow. The plain form has one
-language for values and conditions: the same after `where`, in
-`WAY when:`, in a body and in what a scenario expects.
+What an operation does is written with it in the data model
+([data.md](data.md#operations)). What follows is how a step uses an
+operation, and how a scenario runs one.
 
-```
-      lend {copy} to {member}
-        gives: a loan
-        ends: lent, already out
-        already out when: exists(loans where copy = {copy} and returned on is missing)
-        does:
-          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
-        makes true: {copy} is lent to {member}
-```
+**A step and an optional part.** Where an operation's sentence has a
+part in square brackets (`register {name: text} with {phone: text}
+[and email {email: text}]`), a step is written with it or without:
+`register the name with the phone` or `register the name with the
+phone and email the email`. Where the part's words stand in a step
+they are that part; a value with those words in it is written in
+quotes.
 
-| Line beneath an operation | Meaning |
-|---|---|
-| `WAY when: CONDITION` | The operation ends this way when the condition holds. Looked at in the order written; if none holds, it ends in the ordinary way (the first of `ends:`) |
-| `does:` | What it does to the records when it ends in the ordinary way, a line to each change, in order. If one is refused, none is made |
-
-| Line beneath `does:` | Meaning |
-|---|---|
-| `add RECORD: FIELD = VALUE, FIELD = VALUE` | A new record. The fields may also be written one to a line beneath |
-| `FIELD = (FIELD = VALUE, FIELD = VALUE)` | Where a field holds one record inside (an address of a member), the fields of that record in brackets: `address = (street = {street}, town = {town})`. All that are never missing must be there. It may also be copied whole (`sent to = {member}.address`) |
-| `add RECORD to {SLOT}.FIELD: FIELD = VALUE` | A new record held inside another: added to the end of a list that record holds (`add piece of work to {repair job}.work done: ...`) |
-| `change {SLOT}: FIELD = VALUE` | Change the record a slot holds |
-| `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY`, a value |
-| `change every RECORDS where CONDITION: FIELD = VALUE` | Change each record found |
-| `remove {SLOT}`, `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
-| `remove every RECORDS where CONDITION` | Remove each record found |
-| `give VALUE` | What the operation answers with. Without it, an operation that adds an identified record gives that record |
-
-**Values.**
-
-| A value | Meaning |
-|---|---|
-| `{copy}` | What a slot holds: a record, or a plain value |
-| `{member}.address`, `{loan}.member.address.town` | A field of a record, with a dot; and a field of that, as far as records go |
-| `today` | The day the scenario says it is |
-| `VALUE + 21 days`, `VALUE - 1 day` | A date moved; with two numbers, a sum or a difference |
-| `count(RECORDS)`, `count(RECORDS where CONDITION)` | How many records there are |
-| `count({job}.work done)` | How many there are in a list, a set, or what points here |
-| `{job}.work done.minutes` | A field of each record of a list: the list of them |
-| `{job}.work done where minutes > 30` | Those records of a list for which the condition holds; the fields in the condition are theirs |
-| `sum({job}.work done.minutes)` | The total of a list of numbers |
-| `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
-| `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
-| `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |
-| `missing` | No value: in `change`, it takes away a field that is `if any` |
-
-**Conditions.**
-
-| A condition | Meaning |
-|---|---|
-| `VALUE = VALUE`, `!=`, `<`, `<=`, `>`, `>=` | Two values compared: numbers as numbers, dates in order, text without regard to capitals |
-| `VALUE is missing`, `VALUE is not missing` | Of one value that is `if any` |
-| `VALUE is empty`, `VALUE is not empty` | Of a list, a set, or what points here |
-| `VALUE includes VALUE` | Of a list or a set |
-| `exists(RECORDS where CONDITION)` | There is at least one. `includes` finds a value or an identified record in a list; of records held inside, which nothing identifies, only `is empty` and `count(...)` can be asked |
-| `A and B`, `A or B`, `not A`, `(A)` | Joined; `and` binds tighter than `or` |
-
-After `where`, a name that is a field of the record is that field
-(`copy`, `returned on`, `member.address.town`); anything else is a
-value written out. `+` and `-` stand with a space each side.
-
-The lines beneath an operation may come in any order. In `add`, a
-field that is `if any`, a list, a set or a map, or one the model
-numbers ([data.md](data.md#a-record)), may be left out; any other
-must be set. A body may only touch records in the repositories its
-component keeps.
-
-**Checked with nothing run.** `vivace check` reads every condition
-and body against the data model: a slot or a field that is not
-there, a value of the wrong type for its field, a record of the wrong
-type, a field never set, an immutable field changed, `empty` said of
-one value or `missing` of a list. While any of these stands, no
-scenario is run.
-
-**Plain values in slots.** A slot takes a record, or a plain value:
-`{NAME: TYPE}` with a type of text, number, date or yes or no, or the
-type alone (`{date}`) when there is one of it.
-
-```
-      register {name: text} with {phone: text}
-        gives: a customer
-        does:
-          add customer: name = {name}, phone = {phone}
-      log {minutes: number} minutes of {work: text} on {repair job}
-        does:
-          add piece of work to {repair job}.work done: description = {work}, minutes = {minutes}
-```
-
-**An optional part.** Words and slots in square brackets may be left
-out of a step: `register {name: text} with {phone: text} [and email
-{email: text}]` is written `register the name with the phone` or
-`register the name with the phone and email the email`. Left out,
-the part's slots have no value, so a body may write them only to a
-field that is `if any`. Where the part's words stand in a step they
-are that part; a value with those words in it is written in quotes.
-A sentence has one such part.
-
-A step fills such a slot with the value itself (`log 30 minutes of
+**A plain value in a step.** A step fills a slot that takes a plain
+value with the value itself (`log 30 minutes of
 "a new chain" on the repair job`; text in quotes), or with a name
 beginning `the` (`register the name with the phone`), which a
 scenario then gives a value. The name is the step's own: it need not

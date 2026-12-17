@@ -1932,6 +1932,6 @@ let show (r : result) : string =
   if r.problems <> [] then (
     Printf.bprintf b "\nProblems\n";
     List.iter
-      (fun (line, m) -> Printf.bprintf b "  - %s [line %d]\n" m line)
+      (fun (line, m) -> Printf.bprintf b "  - %s [%s]\n" m (System.where line))
       r.problems);
   Buffer.contents b

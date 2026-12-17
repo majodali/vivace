@@ -52,6 +52,43 @@ questions:
   to come from today: appointments where state is booked and day is on or after today
   with Dr Osei: appointments where clinician is KO
 
+operations:
+  register {name: text} born {born: date} [with telephone {phone: text}]
+    about: A new patient; the model gives the patient number.
+    gives: a patient
+    ends: registered
+    does:
+      add patient: name = {name}, born = {born}, phone = {phone}
+    adds: a patient
+  book {patient} with {clinician} on {day: date}
+    about: At most two booked appointments for a clinician on a day, and one to come for a patient with a clinician.
+    gives: an appointment
+    ends: booked, clinician full, already has one
+    clinician full when: count(appointments where clinician = {clinician} and day = {day} and state = booked) >= 2
+    already has one when: exists(appointments where patient = {patient} and clinician = {clinician} and state = booked and day >= today)
+    does:
+      add appointment: patient = {patient}, clinician = {clinician}, day = {day}, state = booked
+    makes true: {appointment} is booked for {patient}, {appointment} is with {clinician}, {appointment} is not kept, {appointment} is not cancelled
+    adds: an appointment
+  note {words: text} at {appointment}
+    does:
+      add note to {appointment}.notes: written on = today, words = {words}
+    changes: an appointment
+  mark {appointment} kept
+    ends: kept, no note
+    no note when: {appointment}.notes is empty
+    does:
+      change {appointment}: state = kept
+    makes true: {appointment} is kept
+    changes: an appointment
+  cancel {appointment}
+    ends: cancelled, not booked
+    not booked when: {appointment}.state != booked
+    does:
+      change {appointment}: state = cancelled
+    makes true: {appointment} is cancelled, {appointment} is not kept
+    changes: an appointment
+
 examples: an ordinary Monday
   today: 2026-05-11
   patients:

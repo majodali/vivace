@@ -760,14 +760,14 @@ user is told things and holds nothing (D29).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 59. [line 13]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 85]
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
-  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 58); `when it is not:` of "Get a title that is out" (line 65); `when already out:` of "Get a title that is out" (line 81).
   Endings no scenario reached: "it is not" of `is {title} held`.
   Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
@@ -1054,14 +1054,14 @@ sentences (data model increment 3).
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
-    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 102. [line 18]
+    - To be decided: the renewal rule: can a held title be renewed at all? the rule belongs to the domain. One place waits on it: line 59. [line 13]
   
   Suggestions (1)
-    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 128]
+    - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 85]
   
   Sound so far: 3 things are still open.
   Scenarios: 5 run, 5 as expected.
-  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 58); `when it is not:` of "Get a title that is out" (line 65); `when already out:` of "Get a title that is out" (line 81).
   Endings no scenario reached: "it is not" of `is {title} held`.
   Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
@@ -1115,6 +1115,26 @@ sentences (data model increment 3).
 What cannot be so is a problem.
 
   $ cp ../examples/systems/library.domain ../examples/systems/library.data .
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/library.data > library.data
+  $ cat >> library.data <<END
+  > operations:
+  >   is {title} in
+  >     gives: a list of tittles
+  >     reads: copies
+  >   find {book}
+  >   lend {copy} to {member}
+  >     ends: lent, already out
+  >     adds: a loan
+  >   note the address of {member}
+  >     changes: an address
+  >   forget {copy}
+  >     removes: a copy, a volume
+  >   who has {copy}
+  >     gives: a member, if any
+  >     ends: someone, no one
+  >     reads: loans
+  >   never asked
+  > END
   $ cat > faults.system <<END
   > system Desk
   > domain: library
@@ -1129,24 +1149,15 @@ What cannot be so is a problem.
   >     keeps: catalogue, shelf list
   >     can:
   >       is {title} in
-  >         gives: a list of tittles
-  >         reads: copies
   >       find {book}
   >       lend {copy} to {member}
-  >         ends: lent, already out
-  >         adds: a loan
   >       note the address of {member}
-  >         changes: an address
   >       forget {copy}
-  >         removes: a copy, a volume
   >       is {title} in
   >   register: knows the loans
   >     keeps: loans register, catalogue
   >     can:
   >       who has {copy}
-  >         gives: a member, if any
-  >         ends: someone, no one
-  >         reads: loans
   >       never asked
   > 
   > activity Borrow
@@ -1173,28 +1184,28 @@ What cannot be so is a problem.
   Problems (15)
     - Only a component keeps the system's records: "member" is a user. What a user knows or an external system stores is not in the system's data model. [line 7]
     - "shelf list" is not a repository of Library records. Its repositories: catalogue, membership, loans register, post book. [line 11]
-    - "tittles" is not a type. What an operation gives is text, number, date, yes or no, a record of Library records (title, copy, member, address, loan, notice, notice line, hold), or a list or a set of one of these; `, if any` may follow. Did you mean "title"? [line 14]
-    - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. For a plain value write `{NAME: TYPE}`, as `{fault: text}`. [line 16]
-    - `lend {copy} to {member}` adds a loan, and loans are kept in the repository "loans register", which "catalogue" does not keep. Leave them to whoever keeps that repository and ask it, or have "catalogue" keep it (`keeps: loans register`) if nothing else does. [line 19]
-    - No repository of Library records keeps addresses, so nothing can change one. A record with nothing to identify it is kept inside the record that holds it: name that record. [line 21]
-    - "a volume" is not a record of Library records. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 23]
-    - "is {title} in" is said twice of "catalogue". [line 24]
-    - The repository "catalogue" is already kept by "catalogue". One component keeps a repository; the others ask it. [line 26]
-    - "have you this one" is not something "catalogue" can do. It can: `is {title} in`; `find {book}`; `lend {copy} to {member}`; `note the address of {member}`; `forget {copy}`; `is {title} in`. Write the step in one of those sentences, or add this one under its `can:`. [line 39]
-    - `is {title} in` takes a title where this step gives it "the copy", which is a copy. [line 40]
-    - "this book" is not something this activity concerns (it concerns the title, the copy, the member). Name each thing in `concerns:`, as `a title`, and then write `the title`. [line 41]
-    - `lend {copy} to {member}` does not end "lost". It ends: lent, already out. Did you mean "lent"? [line 42]
-    - `gets from` only reads, and `forget {copy}` removes a copy. Write `asks` or `tells`, or `updates`. [line 45]
-    - `updates` changes what is kept, and `who has {copy}` only reads. Write `asks` or `gets from`. [line 46]
+    - "is {title} in" is said twice of "catalogue". [line 18]
+    - The repository "catalogue" is already kept by "catalogue". One component keeps a repository; the others ask it. [line 20]
+    - "have you this one" is not something "catalogue" can do. It can: `is {title} in`; `find {book}`; `lend {copy} to {member}`; `note the address of {member}`; `forget {copy}`. Write the step in one of those sentences, or add this one under its `can:`. [line 30]
+    - `is {title} in` takes a title where this step gives it "the copy", which is a copy. [line 31]
+    - "this book" is not something this activity concerns (it concerns the title, the copy, the member). Name each thing in `concerns:`, as `a title`, and then write `the title`. [line 32]
+    - `lend {copy} to {member}` does not end "lost". It ends: lent, already out. Did you mean "lent"? [line 33]
+    - `gets from` only reads, and `forget {copy}` removes a copy. Write `asks` or `tells`, or `updates`. [line 36]
+    - `updates` changes what is kept, and `who has {copy}` only reads. Write `asks` or `gets from`. [line 37]
+    - "tittles" is not a type. What an operation gives is text, number, date, yes or no, a record of Library records (title, copy, member, address, loan, notice, notice line, hold), or a list or a set of one of these; `, if any` may follow. Did you mean "title"? [line 183 of the data model]
+    - A slot names a record of the data model, and "book" is not one. Its records: title, copy, member, address, loan, notice, notice line, hold. For a plain value write `{NAME: TYPE}`, as `{fault: text}`. [line 185 of the data model]
+    - `lend {copy} to {member}` adds a loan, and loans are kept in the repository "loans register", which "catalogue" does not keep. Leave them to whoever keeps that repository and ask it, or have "catalogue" keep it (`keeps: loans register`) if nothing else does. [line 188 of the data model]
+    - No repository of Library records keeps addresses, so nothing can change one. A record with nothing to identify it is kept inside the record that holds it: name that record. [line 190 of the data model]
+    - "a volume" is not a record of Library records. Its records: title, copy, member, address, loan, notice, notice line, hold. [line 192 of the data model]
   
   Still open (4)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
     - The system has no `about:`: a line on what it is for. [line 1]
-    - "member" tells "catalogue" can end "lost", and nothing says what happens then (`when lost:`). [line 42]
+    - "member" tells "catalogue" can end "lost", and nothing says what happens then (`when lost:`). [line 33]
   
   Suggestions (1)
-    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 44]
+    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 35]
   
   Not sound: 15 problems to fix.
   [1]
@@ -1206,12 +1217,11 @@ What cannot be so is a problem.
   [2]
   $ grep -v "^data:" faults.system > none.system
   $ vivace check none.system 2>&1 | head -6
-  The system could not be read (17 errors).
+  The system could not be read (3 errors).
   
     line 6: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
     line 10: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
-    line 12: A slot (`{RECORD}`) speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
-    line 13: `gives:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
+    line 19: `keeps:` speaks of the records of a data model, and the system names none. Add `data: NAME` near the top.
 
 Words that fit two sentences are read as the one whose slots hold
 things the activity concerns. What the third system trial wrote is
@@ -1235,11 +1245,12 @@ kept.
   
   Holds
   $ cp ../usability/system-3/given/* .
+  $ sed 's/enter {bicycle} as belonging to {customer}/register {bicycle} of {customer}/' ../usability/system-3/written/shop.data > shop.data
   $ sed 's/enter {bicycle} as belonging to {customer}/register {bicycle} of {customer}/; s/enter the bicycle as belonging to the customer/register the bicycle of the part/' ../usability/system-3/written/shop.system > overlap.system
   $ vivace check overlap.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
-    - `register {customer}` and `register {bicycle} of {customer}` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 23]
-    - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 82]
+    - `register {customer}` and `register {bicycle} of {customer}` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 18]
+    - `register {bicycle} of {customer}` takes a customer where this step gives it "the part", which is a part. The step was read as `register {bicycle} of {customer}`; its words also fit `register {customer}`. [line 55]
   
 
 An operation says what it makes true, in its own slots. A step that
@@ -1262,6 +1273,12 @@ about the kinds its records are of (D44).
              when already out:
                stops
           17. desk staff updates catalogue: close the hold of the member on the title  [operation]
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/library.data > library.data
+  $ cat >> library.data <<END
+  > operations:
+  >   lend {copy} to {member}
+  >     makes true: {copy} is lent to {member}, {title} is popular, {copy} is very nice
+  > END
   $ cat > makes.system <<END
   > system Desk
   > domain: library
@@ -1273,7 +1290,6 @@ about the kinds its records are of (D44).
   >     keeps: loans register
   >     can:
   >       lend {copy} to {member}
-  >         makes true: {copy} is lent to {member}, {title} is popular, {copy} is very nice
   > activity Borrow
   >   started by: member
   >   goal: the member has the copy
@@ -1285,8 +1301,8 @@ about the kinds its records are of (D44).
   Desk (a system): 1 user, 1 component, 0 external systems, 1 activity
   
   Problems (2)
-    - `makes true:` speaks of {title}, which is neither a slot of `lend {copy} to {member}` nor the record it gives. A fact here is written with the operation's slots, and `{RECORD}` for what it `gives:`. [line 11]
-    - The library domain has no fact like "a copy is very nice". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}. Run `vivace domain library` to see every fact it has. [line 11]
+    - `makes true:` speaks of {title}, which is neither a slot of `lend {copy} to {member}` nor the record it gives. A fact here is written with the operation's slots, and `{RECORD}` for what it `gives:`. [line 183 of the data model]
+    - The library domain has no fact like "a copy is very nice". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}. Run `vivace domain library` to see every fact it has. [line 183 of the data model]
   
   Still open (4)
     - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component).
@@ -1295,7 +1311,7 @@ about the kinds its records are of (D44).
     - The user "member" has no description. Write it after the name: `member: ...`. [line 5]
   
   Suggestions (1)
-    - "Borrow" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 17]
+    - "Borrow" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 16]
   
   Not sound: 2 problems to fix.
   [1]
@@ -1368,6 +1384,22 @@ may name what it is given.
   Afterwards
     ends: stopped, already held
     count(holds where member = {member}): 1
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/library.data > library.data
+  $ cat >> library.data <<END
+  > operations:
+  >   lend {copy} to {member}
+  >     gives: a loan
+  >     ends: lent, already out
+  >     already out when: exists(loans where copy = {copy} and returned on is missing)
+  >     does:
+  >       add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+  >     makes true: {copy} is lent to {member}
+  >   extend {loan} by a week
+  >     does:
+  >       change {loan}: due = {loan}.due + 7 days
+  >   who has {copy}
+  >     gives: a member, if any
+  > END
   $ cat > lend.system <<END
   > system Desk
   > domain: library
@@ -1382,17 +1414,8 @@ may name what it is given.
   >     keeps: loans register
   >     can:
   >       lend {copy} to {member}
-  >         gives: a loan
-  >         ends: lent, already out
-  >         already out when: exists(loans where copy = {copy} and returned on is missing)
-  >         does:
-  >           add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
-  >         makes true: {copy} is lent to {member}
   >       extend {loan} by a week
-  >         does:
-  >           change {loan}: due = {loan}.due + 7 days
   >       who has {copy}
-  >         gives: a member, if any
   > 
   > activity Borrow
   >   started by: member
@@ -1471,6 +1494,24 @@ may name what it is given.
 
 What cannot be so, in a body, a step's answer or a scenario.
 
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/library.data > library.data
+  $ cat >> library.data <<END
+  > operations:
+  >   lend {copy} to {member}
+  >     gives: a loan
+  >     ends: lent, already out
+  >     lost when: count(loans where copy = {copy}) > 0
+  >     already out when: {copy} is out
+  >     does:
+  >       add loan: copy = {copy}, member = {member}, lent on = today, colour = blue
+  >       add hold: title = {copy}.title, member = {member}, placed on = today
+  >       tidy up
+  >   scrap {copy}
+  >     does:
+  >       add loan: copy = {copy}, member = M-9, lent on = today, due = yesterday
+  >   who has {copy}
+  >     gives: a member, if any
+  > END
   $ cat > bad.system <<END
   > system Desk
   > domain: library
@@ -1485,19 +1526,8 @@ What cannot be so, in a body, a step's answer or a scenario.
   >     keeps: loans register
   >     can:
   >       lend {copy} to {member}
-  >         gives: a loan
-  >         ends: lent, already out
-  >         lost when: count(loans where copy = {copy}) > 0
-  >         already out when: {copy} is out
-  >         does:
-  >           add loan: copy = {copy}, member = {member}, lent on = today, colour = blue
-  >           add hold: title = {copy}.title, member = {member}, placed on = today
-  >           tidy up
   >       scrap {copy}
-  >         does:
-  >           add loan: copy = {copy}, member = M-9, lent on = today, due = yesterday
   >       who has {copy}
-  >         gives: a member, if any
   > 
   > activity Borrow
   >   started by: member
@@ -1550,24 +1580,24 @@ What cannot be so, in a body, a step's answer or a scenario.
   Desk (a system): 1 user, 1 component, 0 external systems, 2 activities
   
   Problems (18)
-    - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 31]
-    - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 35]
-    - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 37]
-    - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 16]
-    - "{copy} is out" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 17]
-    - A loan has no field "colour". Its fields: copy, member, lent on, due, returned on, sent to. [line 19]
-    - `add loan` does not set "due", which is never missing. [line 19]
-    - `add loan` does not set "sent to", which is never missing. [line 19]
-    - `lend {copy} to {member}` adds holds, and "register" does not keep the repository they are in ("catalogue"). [line 20]
-    - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `add RECORD to {RECORD}.FIELD: ...`, `change {RECORD}: FIELD = VALUE`, `change RECORD KEY: ...`, `change every RECORDS where CONDITION: ...`, `remove {RECORD}`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 21]
-    - "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 24]
-    - `add loan` does not set "sent to", which is never missing. [line 24]
-    - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
-    - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 54]
-    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY` or `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, `STEP'S WORDS ends: WAY` for a step with nothing to run, and `expect:`. [line 55]
-    - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
-    - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
-    - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
+    - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 20]
+    - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 24]
+    - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 26]
+    - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 41]
+    - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 43]
+    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY` or `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, `STEP'S WORDS ends: WAY` for a step with nothing to run, and `expect:`. [line 44]
+    - member chooses at line 32, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 46]
+    - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 60]
+    - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 60]
+    - `lost when:` names an ending that `lend {copy} to {member}` does not have (lent, already out). [line 185 of the data model]
+    - "{copy} is out" is not a condition of the plain form, and the data model gives no fact written so a meaning. If it is a fact of the domain, say what it means under `facts:` in the data model; then it can stand here by its words. [line 186 of the data model]
+    - A loan has no field "colour". Its fields: copy, member, lent on, due, returned on, sent to. [line 188 of the data model]
+    - `add loan` does not set "due", which is never missing. [line 188 of the data model]
+    - `add loan` does not set "sent to", which is never missing. [line 188 of the data model]
+    - `lend {copy} to {member}` adds holds, and "register" does not keep the repository they are in ("catalogue"). [line 189 of the data model]
+    - "tidy up" is not a line of a body. A body has `add RECORD: FIELD = VALUE, ...`, `add RECORD to {RECORD}.FIELD: ...`, `change {RECORD}: FIELD = VALUE`, `change RECORD KEY: ...`, `change every RECORDS where CONDITION: ...`, `remove {RECORD}`, `remove RECORD KEY`, `remove every RECORDS where CONDITION` and `give VALUE`. [line 190 of the data model]
+    - "due" is a date, written YYYY-MM-DD, and "yesterday" is not one. [line 193 of the data model]
+    - `add loan` does not set "sent to", which is never missing. [line 193 of the data model]
   
   Still open (3)
     - No component keeps the repository "catalogue" of Library records yet (`keeps: catalogue` beneath a component).
@@ -1575,8 +1605,8 @@ What cannot be so, in a body, a step's answer or a scenario.
     - No component keeps the repository "post book" of Library records yet (`keeps: post book` beneath a component).
   
   Suggestions (2)
-    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 32]
-    - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 45]
+    - `lend {copy} to {member}` can also end "already out", and this step does not say what happens then. Add `ends:` and a `when` block for each. [line 21]
+    - "Scrap" is a single step. An activity usually delivers something of value to whoever starts it, from the first request to the last result; one exchange is more often a step of a larger activity. [line 34]
   
   Not sound: 18 problems to fix.
   Scenarios: 4, not run while a condition or a body has a problem.
@@ -1588,6 +1618,33 @@ wrong type for its field, `empty` said of one value and `missing` of a
 list, a record of the wrong type, a field never set.
 
   $ mkdir shop && cp "../examples/systems/bicycle repair.domain" ../examples/systems/repairs.data shop/
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/repairs.data > shop/repairs.data
+  $ cat >> shop/repairs.data <<END
+  > operations:
+  >   book {bicycle} in
+  >     gives: a repair job
+  >     ends: booked, here already, odd
+  >     here already when: exists(repair jobs where bike = {bicycle})
+  >     odd when: {bicycle}.owner.phones is empty
+  >     does:
+  >       add repair job: job number = count(repair jobs) + 1, bicycle = {bicycle}, booked in = tomorrow, status = new
+  >   start {repair job}
+  >     ends: started, not waiting, bare, late
+  >     not waiting when: {repair job}.status is empty
+  >     bare when: {repair job}.work done is missing
+  >     late when: {repair job}.booked in > 7
+  >     does:
+  >       change {repair job}: status = in progress, booked in = today, bicycle = {repair job}
+  >       change {part}: price = 3
+  >       add part to {repair job}.work done: name = Chain
+  >       add piece of work to {repair job}.work done: description = Oiled
+  >       give {repair job}.bicycle.owner.name + 1
+  >   count the jobs of {bicycle}
+  >     ends: some, none
+  >     none when: count(repair jobs where bicycle = {bicycle})
+  >     does:
+  >       remove every repair jobs where status = done and finished < today - 30 days
+  > END
   $ cat > shop/faults.system <<END
   > system Shop
   > domain: bicycle repair
@@ -1602,48 +1659,28 @@ list, a record of the wrong type, a field never set.
   >     keeps: job sheet
   >     can:
   >       book {bicycle} in
-  >         gives: a repair job
-  >         ends: booked, here already, odd
-  >         here already when: exists(repair jobs where bike = {bicycle})
-  >         odd when: {bicycle}.owner.phones is empty
-  >         does:
-  >           add repair job: job number = count(repair jobs) + 1, bicycle = {bicycle}, booked in = tomorrow, status = new
   >       start {repair job}
-  >         ends: started, not waiting, bare, late
-  >         not waiting when: {repair job}.status is empty
-  >         bare when: {repair job}.work done is missing
-  >         late when: {repair job}.booked in > 7
-  >         does:
-  >           change {repair job}: status = in progress, booked in = today, bicycle = {repair job}
-  >           change {part}: price = 3
-  >           add part to {repair job}.work done: name = Chain
-  >           add piece of work to {repair job}.work done: description = Oiled
-  >           give {repair job}.bicycle.owner.name + 1
   >       count the jobs of {bicycle}
-  >         ends: some, none
-  >         none when: count(repair jobs where bicycle = {bicycle})
-  >         does:
-  >           remove every repair jobs where status = done and finished < today - 30 days
   > END
   $ vivace check shop/faults.system | sed -n '/^Problems/,/^$/p'
   Problems (17)
-    - A repair job has no field "bike". Its fields: job number, bicycle, booked in, finished, status, work done. [line 16]
-    - A customer has no field "phones". Did you mean "phone"? Its fields: name, phone, email. [line 17]
-    - "booked in" is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 19]
-    - "job number" of a repair job is text, and "count(repair jobs) + 1" is a number. [line 19]
-    - "status" is one of waiting, in progress, done, collected, not "new". [line 19]
-    - "{repair job}.status" is one of waiting, in progress, done, collected: one value, which is missing or not, never empty. Write `{repair job}.status is missing`. [line 22]
-    - "{repair job}.work done" is a list; each a piece of work, held inside, which is never missing: with nothing in it, it is empty. Write `{repair job}.work done is empty`. [line 23]
-    - "{repair job}.booked in" is a date, written YYYY-MM-DD, and "7" is not one. [line 24]
-    - "bicycle" of a repair job is a bicycle, and "{repair job}" is a repair job. [line 26]
-    - "booked in" of a repair job is immutable: it is never changed once written. [line 26]
-    - {part} is not a slot here. The slots: {repair job}. [line 27]
-    - "{repair job}.work done" is a list; each a piece of work, held inside, not a list of parts, so a part cannot be added to it. [line 28]
-    - `add part` does not set "part number", which is never missing. [line 28]
-    - `add part` does not set "price", which is never missing. [line 28]
-    - `add piece of work` does not set "minutes", which is never missing. [line 29]
-    - "{repair job}.bicycle.owner.name" is not a number. `+` and `-` join two numbers, or move a date by days (`today + 21 days`). [line 30]
-    - "count(repair jobs where bicycle = {bicycle})" is not a condition. A condition compares two values (`=`, `!=`, `<`, `<=`, `>`, `>=`), or is `... is empty`, `... is missing`, `... includes ...` or `exists(...)`, as `exists(loans where copy = {copy})`. [line 33]
+    - A repair job has no field "bike". Its fields: job number, bicycle, booked in, finished, status, work done. [line 211 of the data model]
+    - A customer has no field "phones". Did you mean "phone"? Its fields: name, phone, email. [line 212 of the data model]
+    - "booked in" is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 214 of the data model]
+    - "job number" of a repair job is text, and "count(repair jobs) + 1" is a number. [line 214 of the data model]
+    - "status" is one of waiting, in progress, done, collected, not "new". [line 214 of the data model]
+    - "{repair job}.status" is one of waiting, in progress, done, collected: one value, which is missing or not, never empty. Write `{repair job}.status is missing`. [line 217 of the data model]
+    - "{repair job}.work done" is a list; each a piece of work, held inside, which is never missing: with nothing in it, it is empty. Write `{repair job}.work done is empty`. [line 218 of the data model]
+    - "{repair job}.booked in" is a date, written YYYY-MM-DD, and "7" is not one. [line 219 of the data model]
+    - "bicycle" of a repair job is a bicycle, and "{repair job}" is a repair job. [line 221 of the data model]
+    - "booked in" of a repair job is immutable: it is never changed once written. [line 221 of the data model]
+    - {part} is not a slot here. The slots: {repair job}. [line 222 of the data model]
+    - "{repair job}.work done" is a list; each a piece of work, held inside, not a list of parts, so a part cannot be added to it. [line 223 of the data model]
+    - `add part` does not set "part number", which is never missing. [line 223 of the data model]
+    - `add part` does not set "price", which is never missing. [line 223 of the data model]
+    - `add piece of work` does not set "minutes", which is never missing. [line 224 of the data model]
+    - "{repair job}.bicycle.owner.name" is not a number. `+` and `-` join two numbers, or move a date by days (`today + 21 days`). [line 225 of the data model]
+    - "count(repair jobs where bicycle = {bicycle})" is not a condition. A condition compares two values (`=`, `!=`, `<`, `<=`, `>`, `>=`), or is `... is empty`, `... is missing`, `... includes ...` or `exists(...)`, as `exists(loans where copy = {copy})`. [line 228 of the data model]
   
 
 The same language in a scenario, with plain values in slots, a record
@@ -1704,12 +1741,12 @@ numbered by the model, and a list held inside a record added to.
   $ sed 's/^  the work: .*$//; s/log 30 minutes/log some minutes/' ../examples/systems/repairs.system > ../examples/systems/unsaid.system
   $ vivace check ../examples/systems/unsaid.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - In the scenario "Kit brings a first bicycle in", step 8: {minutes} of `log {minutes: number} minutes of {work: text} on {repair job}` takes a number, and "some" is not one. Write the value in the step, or name it (`the minutes`) and give it in the scenario (`the minutes: VALUE`). [line 86]
+    - In the scenario "Kit brings a first bicycle in", step 8: {minutes} of `log {minutes: number} minutes of {work: text} on {repair job}` takes a number, and "some" is not one. Write the value in the step, or name it (`the minutes`) and give it in the scenario (`the minutes: VALUE`). [line 53]
   
   $ sed 's/^  the phone: 555 0199$/  the phone: 555 0199\n  the minutes: many/; s/log 30 minutes/log the minutes minutes/' ../examples/systems/repairs.system > ../examples/systems/unsaid.system
   $ vivace check ../examples/systems/unsaid.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - "the minutes" is a number, and "many" is not one. [line 102]
+    - "the minutes" is a number, and "many" is not one. [line 69]
   
   $ rm ../examples/systems/unsaid.system
   $ vivace show ../examples/systems/repairs.data "repair job" | grep "numbered"
@@ -1725,31 +1762,31 @@ run while a condition or a body has a problem.
   $ vivace check five/clinic.system | tail -2
   Scenarios: 2 run, 2 as expected.
   What the scenarios leave untested is said once nothing is a problem and each is as expected.
-  $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
+  $ (sed -n '1,14p' five/clinic.system; sed -n '16p' five/clinic.system; sed -n '15p' five/clinic.system; sed -n '17,$p' five/clinic.system) > five/swapped.system
   $ grep -n "^      register" five/swapped.system
   15:      register {name: text} born {born: date}
-  20:      register {name: text} born {born: date} with phone {phone: text}
+  16:      register {name: text} born {born: date} with phone {phone: text}
   $ vivace check five/swapped.system | tail -1
   What the scenarios leave untested is said once nothing is a problem and each is as expected.
   $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
-    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 19]
-    - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: "(written on = 2026-05-12; words = Sore throat, rest and fluids)". [line 95]
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 16]
+    - In the scenario "Sam Reyes becomes a patient and is seen", "{appointment}.notes" was expected to be none, and it is: "(written on = 2026-05-12; words = Sore throat, rest and fluids)". [line 69]
   
-  $ sed 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.system > five/static.system
-  $ vivace check five/static.system | sed -n '/^Problems/,$p'
+  $ sed -i 's/{appointment}.notes is empty/{appointment}.notes includes "a cough" or {appointment}.day = soon/' five/clinic.data
+  $ vivace check five/clinic.system | sed -n '/^Problems/,$p'
   Problems (3)
-    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 19]
-    - "{appointment}.day" is a date, written YYYY-MM-DD, and "soon" is not one. [line 42]
-    - "{appointment}.notes" holds notes inside, with nothing to identify them, so `includes` can find none. What can be asked of it: `is empty`, `count(...)`. [line 42]
+    - `register {name: text} born {born: date} with phone {phone: text}` and `register {name: text} born {born: date}` are two things "patient list" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 16]
+    - "{appointment}.day" is a date, written YYYY-MM-DD, and "soon" is not one. [line 67 of the data model]
+    - "{appointment}.notes" holds notes inside, with nothing to identify them, so `includes` can find none. What can be asked of it: `is empty`, `count(...)`. [line 67 of the data model]
   
   Still open (1)
-    - The component "staff list" takes part in no activity. [line 24]
+    - The component "staff list" takes part in no activity. [line 17]
   
   Not sound: 3 problems to fix.
   Scenarios: 2, not run while a condition or a body has a problem.
-  $ vivace show five/static.system "Sam Reyes becomes a patient and is seen"
+  $ vivace show five/clinic.system "Sam Reyes becomes a patient and is seen"
   Sam Reyes becomes a patient and is seen (a scenario of "See a clinician", from "an ordinary Monday")
   
   Ended: not run: a condition or a body has a problem
@@ -1758,6 +1795,14 @@ More than one reading (D48). A value in quotes is never taken for the
 sentence's own words; a record cannot stand where a plain value is
 taken; two records, or two files, cannot share a name.
 
+  $ awk '/^operations:/{s=1;next} /^[^ #]/{s=0} !s' ../examples/systems/library.data > library.data
+  $ cat >> library.data <<END
+  > operations:
+  >   note {words: text} for {reason: text}
+  >   tag {copy} as {member: text}
+  >   lend {copy} to {member}
+  >   lend {copy} to {member} to read
+  > END
   $ cat > two.system <<END
   > system Desk
   > domain: library
@@ -1829,6 +1874,21 @@ is the field of the record at hand.
   > repositories:
   >   book: keeps jobs
   > END
+  $ cat >> jobs.data <<END
+  > operations:
+  >   close {job}
+  >     does:
+  >       change {job}: state = done
+  >   park {job}
+  >     does:
+  >       change {job}: state = not done
+  >   mark {job} with {note: text}
+  >     does:
+  >       change {job}: note = note
+  >   move {job} past {job}
+  >     does:
+  >       change every jobs where this.state = open: state = today
+  > END
   $ cat > desk.system <<END
   > system Desk
   > domain: workshop
@@ -1844,17 +1904,9 @@ is the field of the record at hand.
   >     keeps: book
   >     can:
   >       close {job}
-  >         does:
-  >           change {job}: state = done
   >       park {job}
-  >         does:
-  >           change {job}: state = not done
   >       mark {job} with {note: text}
-  >         does:
-  >           change {job}: note = note
   >       move {job} past {job}
-  >         does:
-  >           change every jobs where this.state = open: state = today
   > 
   > activity Close a job
   >   started by: clerk
@@ -1868,10 +1920,10 @@ is the field of the record at hand.
   > END
   $ vivace check desk.system | sed -n '/^Problems/,/^$/p'
   Problems (4)
-    - `move {job} past {job}` has two slots {job}: what it does could not say which it means. Two records of one type in one sentence are not in the notation yet. [line 23]
-    - `the job are closed` can be read two ways: as free words, or as the fact `{job} is closed` with a word wrong or words added. Neither is chosen. Write the fact as it is declared; or put the words in quotes to say they are only words. [line 34]
-    - "not done" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "not done". [line 19]
-    - "today" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "today". [line 25]
+    - `the job are closed` can be read two ways: as free words, or as the fact `{job} is closed` with a word wrong or words added. Neither is chosen. Write the fact as it is declared; or put the words in quotes to say they are only words. [line 26]
+    - `move {job} past {job}` has two slots {job}: what it does could not say which it means. Two records of one type in one sentence are not in the notation yet. [line 25 of the data model]
+    - "not done" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "not done". [line 21 of the data model]
+    - "today" can be read two ways here: it has a word of the language in it, and it is one of the values of "state". Nothing is chosen between them. For the value write "today". [line 27 of the data model]
   
   $ cd ..
 
@@ -1926,10 +1978,10 @@ A body that does not make its fact true is a problem of the scenario,
 and the run goes on.
 
   $ mkdir means && cd means && cp ../../examples/systems/library.* .
-  $ sed -i 's/missing: returned on = today/missing: due = today/' library.system
+  $ sed -i 's/missing: returned on = today/missing: due = today/' library.data
   $ vivace check library.system | sed -n '/^Problems/,/^$/p' | grep "makes true"
-    - In the scenario "Tom gets the copy Ana brings back", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 104]
-    - In the scenario "Tom lets it lapse", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 104]
+    - In the scenario "Tom gets the copy Ana brings back", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 61]
+    - In the scenario "Tom lets it lapse", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 61]
 
 A meaning is a condition, of a fact the domain has, said once.
 
@@ -1946,13 +1998,13 @@ A meaning is a condition, of a fact the domain has, said once.
   > END
   $ vivace check library.data | sed -n '/^Problems/,/^$/p'
   Problems (7)
-    - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 183]
-    - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 184]
-    - The meaning of "{copy} is lent to {member}" does not speak of {member}: it would be so, or not so, of every member alike. Say it with {member} in it. [line 184]
-    - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 185]
-    - The meaning of "{copy} is on the shelf" does not speak of {copy}: it would be so, or not so, of every copy alike. Say it with {copy} in it. [line 188]
-    - {shelf} is not a slot here. The slots: {copy}. [line 188]
-    - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 189]
+    - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 235]
+    - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 236]
+    - The meaning of "{copy} is lent to {member}" does not speak of {member}: it would be so, or not so, of every member alike. Say it with {member} in it. [line 236]
+    - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 237]
+    - The meaning of "{copy} is on the shelf" does not speak of {copy}: it would be so, or not so, of every copy alike. Say it with {copy} in it. [line 240]
+    - {shelf} is not a slot here. The slots: {copy}. [line 240]
+    - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 241]
   
   $ cd ..
 
@@ -1997,9 +2049,9 @@ ending.
   > END
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (3)
-    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 202]
-    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 207]
-    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 211]
+    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 159]
+    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 164]
+    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 168]
   
   Scenarios: 8 run, 5 as expected.
   $ cd ..
@@ -2016,9 +2068,9 @@ A field of each of a list, `where` over a list held inside, and a sum
   $ sed -i 's/^    not yet finished: J-2, J-4/&\n    sum({repair job}.work done.description): 0\n    count({repair job}.status where minutes > 1): 0\n    count({repair job}.work done where hours > 1): 0/' repairs.system
   $ vivace check repairs.system | sed -n '/^Problems/,/^$/p'
   Problems (3)
-    - `sum(...)` takes a list of numbers (`sum({job}.work done.minutes)`), and "{repair job}.work done.description" is not one. [line 114]
-    - "{repair job}.status" is not a list of records, so `where` cannot choose among them. [line 115]
-    - A piece of work has no field "hours". Its fields: description, minutes, parts used. [line 116]
+    - `sum(...)` takes a list of numbers (`sum({job}.work done.minutes)`), and "{repair job}.work done.description" is not one. [line 81]
+    - "{repair job}.status" is not a list of records, so `where` cannot choose among them. [line 82]
+    - A piece of work has no field "hours". Its fields: description, minutes, parts used. [line 83]
   
   $ cd ..
 
@@ -2027,7 +2079,7 @@ step is written with it or without; left out, its slot has no value.
 A scenario of the operation leaves the slot's line out.
 
   $ grep -n "and email" ../examples/systems/repairs.system | sed -n 1p
-  23:      register {name: text} with {phone: text} [and email {email: text}]
+  20:      register {name: text} with {phone: text} [and email {email: text}]
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "register"
     4. counter staff sets in customer book: register the name with the phone
   $ vivace show ../examples/systems/repairs.system "A customer with an email" | sed -n '/^What happened/,$p'
@@ -2050,28 +2102,28 @@ this one with the part is refused; brackets are closed, and one part
 to a sentence.
 
   $ mkdir part && cd part && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
-  $ sed 's/email = {email}/email = {email}, name = {email}/' repairs.system > never.system
-  $ vivace check never.system | sed -n '/^Problems/,/^$/p'
+  $ sed -i 's/email = {email}/email = {email}, name = {email}/' repairs.data
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - {email} may be left out of a step, and "name" of a customer is never missing: its type does not say `if any`. [line 26]
+    - {email} may be left out of a step, and "name" of a customer is never missing: its type does not say `if any`. [line 75 of the data model]
   
-  $ sed 's/^      is {phone: text} known/      register {name: text} with {phone: text} and email {email: text}\n&/' repairs.system > both.system
-  $ vivace check both.system | sed -n '/^Problems/,/^$/p'
+  $ cp ../../examples/systems/repairs.* . && sed -i 's/^ *is {phone: text} known/      register {name: text} with {phone: text} and email {email: text}\n&/' repairs.system && sed -i 's/^  is {phone: text} known/  register {name: text} with {phone: text} and email {email: text}\n&/' repairs.data
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p'
   Problems (1)
-    - `register {name: text} with {phone: text} and email {email: text}` and `register {name: text} with {phone: text} [and email {email: text}]` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 24]
+    - `register {name: text} with {phone: text} and email {email: text}` and `register {name: text} with {phone: text} [and email {email: text}]` are two things "customer book" can do, and a step that is one can be read as the other: a slot of the shorter takes the rest of the longer. Reword one so that its own words differ; or make them one sentence, with the words only one has in square brackets. [line 21]
   
-  $ sed 's/ \[and email {email: text}\]$/ [and email {email: text}/' repairs.system > open.system
-  $ vivace check open.system 2>&1 | sed -n 1,4p
+  $ cp ../../examples/systems/repairs.* . && sed -i 's/ \[and email {email: text}\]$/ [and email {email: text}/' repairs.system repairs.data
+  $ vivace check repairs.system 2>&1 | sed -n 1,4p
   The system could not be read (1 error).
   
-    line 23: An optional part of a sentence is written in square brackets, opened and closed: `[with phone {phone: text}]`.
-  $ sed 's/ \[and email {email: text}\]$/ [and email {email: text}] [twice]/' repairs.system > two.system
-  $ vivace check two.system 2>&1 | sed -n '/^Problems/,/^$/p' | cut -c1-120
+    line 72 of the data model: An optional part of a sentence is written in square brackets, opened and closed: `[with phone {phone: text}]`.
+  $ cp ../../examples/systems/repairs.* . && sed -i 's/ \[and email {email: text}\]$/ [and email {email: text}] [twice]/' repairs.system repairs.data
+  $ vivace check repairs.system 2>&1 | sed -n '/^Problems/,/^$/p' | cut -c1-120
   Problems (7)
-    - A sentence has one optional part in square brackets for now. [line 23]
     - "register the name with the phone" is not something "customer book" can do. It can: `is {phone: text} known`; `regis
     - `gives:` beneath a step names the answer of an operation, and this step names none: its receiver says nothing under 
     - "the customer" is not something this activity concerns. Name each thing in `concerns:`, as `a customer`, and then wr
+    - A sentence has one optional part in square brackets for now. [line 72 of the data model]
     - "the name" is not something "Bring a first bicycle in" concerns at its start, nor a plain value one of its steps giv
     - "the name" is not something "Bring a first bicycle in" concerns at its start, nor a plain value one of its steps giv
     - In the scenario "A customer without one", step 1: the scenario does not say what "the email" is. Add `the email: VAL
@@ -2088,7 +2140,7 @@ scenario as expected, and every body run by some scenario.
   Sound: every type can be read, and every example fits its type. 5 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check clinic.system | tail -2
   Scenarios: 7 run, 7 as expected.
-  `when` blocks no scenario went into: `when clinician full:` of "See a clinician" (line 68); `when already has one:` of "See a clinician" (line 71); `when no note:` of "See a clinician" (line 79).
+  `when` blocks no scenario went into: `when clinician full:` of "See a clinician" (line 38); `when already has one:` of "See a clinician" (line 41); `when no note:` of "See a clinician" (line 49).
   $ cd ..
 
 The seventh trial's files, as the subject left them: every scenario
@@ -2100,9 +2152,9 @@ refused, nothing changes, and the scenario can expect that (D52, 1).
   $ vivace check repairs.data | tail -1
   Sound: every type can be read, and every example fits its type. 13 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check repairs.system | tail -1
-  `when` blocks no scenario went into: `when already in the workshop:` of "Bring a first bicycle in" (line 90); `when already started:` of "Bring a first bicycle in" (line 94); `when nothing done:` of "Bring a first bicycle in" (line 100); `when already finished:` of "Bring a first bicycle in" (line 102); `when not finished:` of "Collect a bicycle" (line 115); `when already collected:` of "Collect a bicycle" (line 118).
+  `when` blocks no scenario went into: `when already in the workshop:` of "Bring a first bicycle in" (line 48); `when already started:` of "Bring a first bicycle in" (line 52); `when nothing done:` of "Bring a first bicycle in" (line 58); `when already finished:` of "Bring a first bicycle in" (line 60); `when not finished:` of "Collect a bicycle" (line 73); `when already collected:` of "Collect a bicycle" (line 76).
   $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
-    - In the scenario "Ana comes too early for her Gazelle", the activity was expected to end "stopped, not finished", and it ended: refused, since `the repair job is finished` is not so. [line 205]
+    - In the scenario "Ana comes too early for her Gazelle", the activity was expected to end "stopped, not finished", and it ended: refused, since `the repair job is finished` is not so. [line 163]
   Scenarios: 12 run, 11 as expected.
   $ sed -i 's/    ends: stopped, not finished/    ends: refused/' collect-unfinished.system
   $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
@@ -2122,7 +2174,7 @@ refused, nothing changes, and the scenario can expect that (D52, 1).
     {repair job}.status: waiting
   $ sed -i '/    ends: refused/d' collect-unfinished.system
   $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
-    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" was refused, since `the repair job is finished` is not so, so it did not start and nothing changed. If that is what the scenario is for, expect it: `ends: refused` beneath `expect:`, or `ends: refused, since FACT` to say which need. [line 197]
+    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" was refused, since `the repair job is finished` is not so, so it did not start and nothing changed. If that is what the scenario is for, expect it: `ends: refused` beneath `expect:`, or `ends: refused, since FACT` to say which need. [line 155]
   Scenarios: 12 run, 11 as expected.
   $ vivace ask repairs.data "a week in March" "how many repair jobs where estimate > 10"
   "how many repair jobs where estimate > 10" is partly in words (as `is before`, `is more than`, `how many`) and partly in the plain form (as `=`, `<`, `.`, `count(...)`). A question is in one or the other. Read as the plain form: "how many repair jobs" names no records. Its records: customers, bicycles, parts, pieces of work, repair jobs.
@@ -2142,7 +2194,7 @@ What an activity needs, said in the plain form of what it starts with
   Ended: refused, since `count(customers where phone = {phone}) = 0` is not so
   
   $ vivace check repairs.system | grep "Ana is known\|Scenarios\|untested"
-    - In the scenario "Ana is known already", the activity was expected to end "stopped, known", and it ended: refused, since `count(customers where phone = {phone}) = 0` is not so. [line 163]
+    - In the scenario "Ana is known already", the activity was expected to end "stopped, known", and it ended: refused, since `count(customers where phone = {phone}) = 0` is not so. [line 121]
   Scenarios: 11 run, 10 as expected.
   What the scenarios leave untested is said once nothing is a problem and each is as expected.
 
@@ -2199,7 +2251,7 @@ record at hand said in words.
   Sound: every type can be read, and every example fits its type. 17 things expected of the examples hold. Not checked: whether the examples are true to the world.
   $ vivace check library.system | tail -3
   Scenarios: 12 run, 12 as expected.
-  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 115); `when it is not:` of "Get a title that is out" (line 122); `when already out:` of "Get a title that is out" (line 138).
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 63); `when it is not:` of "Get a title that is out" (line 70); `when already out:` of "Get a title that is out" (line 86).
   Made true with no meaning in the data model, so not checked: `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ sed -i 's/^  achieves: the copy is not lent to the borrower$/  achieves: the copy is not lent to the borrower, the copy is set aside for the member or the copy is on the shelf/' library.system
   $ vivace check library.system | grep "achieves\|Scenarios\|untested"
@@ -2221,17 +2273,17 @@ run (6).
   $ vivace show library.system "Ana brings back the copy Tom waits for" | grep "achieved"
       achieved, and so: not the copy is lent to the borrower
       achieved, and so: the copy is set aside for the member or the copy is on the shelf
-  $ sed -i '258s/.*/    ends: refused, since the copy is lent to the borrower/' library.system
+  $ sed -i '206s/.*/    ends: refused, since the copy is lent to the borrower/' library.system
   $ vivace check library.system | grep "Scenarios"
   Scenarios: 12 run, 12 as expected.
-  $ sed -i '258s/.*/    ends: refused, since the copy is a copy of the title/' library.system
+  $ sed -i '206s/.*/    ends: refused, since the copy is a copy of the title/' library.system
   $ vivace check library.system | grep "refused, since\|Scenarios"
-    - In the scenario "Tom waits for a copy nobody has out", the activity was expected to end "refused, since the copy is a copy of the title", and it ended: refused, since `the copy is lent to the borrower` is not so. [line 258]
+    - In the scenario "Tom waits for a copy nobody has out", the activity was expected to end "refused, since the copy is a copy of the title", and it ended: refused, since `the copy is lent to the borrower` is not so. [line 206]
   Scenarios: 12 run, 11 as expected.
-  $ sed -i '258s/.*/    ends: refused/' library.system
+  $ sed -i '206s/.*/    ends: refused/' library.system
   $ sed -i 's/^  needs: count(members where name = {name}) = 0/&, count(members where email = {email}) = 0/' library.system
   $ vivace check library.system | grep "Under\|Scenarios"
-    - Under `needs:` of "Join the library", {email} is neither a thing the activity concerns nor a value one of its steps names (`the email`). [line 151]
+    - Under `needs:` of "Join the library", {email} is neither a thing the activity concerns nor a value one of its steps names (`the email`). [line 99]
   Scenarios: 12, not run while a condition or a body has a problem.
   $ sed -i 's/, count(members where email = {email}) = 0//' library.system
 
@@ -2239,20 +2291,20 @@ A record held inside, made in a body from the values given (1): the
 address the subject could not write.
 
   $ sed -i 's/^  address: an address, if any/  address: an address/' library.data
-  $ sed -i 's/enrol {name: text} with card {card number: text}/enrol {name: text} of {street: text} in {town: text} with card {card number: text}/; s/          add member: card number = {card number}, name = {name}/          add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})/; s/enrol the name with card the card number/enrol the name of the street in the town with card the card number/; s/^    members where address is missing: M-12/    members where address.street = "3 High St": M-12/' library.system
+  $ sed -i 's/enrol {name: text} with card {card number: text}/enrol {name: text} of {street: text} in {town: text} with card {card number: text}/; s/add member: card number = {card number}, name = {name}$/add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})/; s/enrol the name with card the card number/enrol the name of the street in the town with card the card number/; s/^    members where address is missing: M-12/    members where address.street = "3 High St": M-12/' library.system library.data
   $ sed -i 's/^  the card number: \(.*\)$/&\n  the street: 3 High St\n  the town: March/' library.system
   $ vivace check library.system | grep "Problems\|Scenarios"
   Scenarios: 12 run, 12 as expected.
   $ vivace show library.system "Kit joins" | grep "added"
          added the member M-12: card number = M-12, name = Kit Wu, address = (street = 3 High St, town = March)
-  $ sed -i 's/address = (street = {street}, town = {town})/address = (street = {street}, twn = {town})/' library.system
+  $ sed -i 's/address = (street = {street}, town = {town})/address = (street = {street}, twn = {town})/' library.data
   $ vivace check library.system | grep "twn\|never missing"
-    - An address has no field "twn". Did you mean "town"? Its fields: street, town. [line 94]
-    - `address = (...)` does not set "town", which is never missing. [line 94]
-  $ sed -i 's/address = (street = {street}, twn = {town})/address = {street}/' library.system
+    - An address has no field "twn". Did you mean "town"? Its fields: street, town. [line 160 of the data model]
+    - `address = (...)` does not set "town", which is never missing. [line 160 of the data model]
+  $ sed -i 's/address = (street = {street}, twn = {town})/address = {street}/' library.data
   $ vivace check library.system | grep "holds an address"
-    - "address" of a member holds an address inside, and "{street}" is a single value. In a body, write its fields in brackets, as `address = (street = {street}, town = {town})`, or copy one whole from another record. [line 94]
-  $ sed -i 's/address = {street}/address = (street = {street}, town = {town})/' library.system
+    - "address" of a member holds an address inside, and "{street}" is a single value. In a body, write its fields in brackets, as `address = (street = {street}, town = {town})`, or copy one whole from another record. [line 160 of the data model]
+  $ sed -i 's/address = {street}/address = (street = {street}, town = {town})/' library.data
 
 How a step with nothing to run ends, said by the scenario (2): the
 `when renewed:` block the subject could not reach.
@@ -2273,16 +2325,16 @@ How a step with nothing to run ends, said by the scenario (2): the
   > EOF
   $ vivace check library.system | tail -3
   Scenarios: 13 run, 13 as expected.
-  `when` blocks no scenario went into: `when it is not:` of "Get a title that is out" (line 122); `when already out:` of "Get a title that is out" (line 138).
+  `when` blocks no scenario went into: `when it is not:` of "Get a title that is out" (line 70); `when already out:` of "Get a title that is out" (line 86).
   Made true with no meaning in the data model, so not checked: `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show library.system "Ana renews instead" | grep "renew the loan"
     3. borrower asks loans register: renew the loan of the copy  -> renewed  (no body: nothing is run; the scenario says how it ends)
   $ sed -i 's/  renew the loan of the copy ends: renewed/  renew the loan of the copy ends: granted/' library.system
   $ vivace check library.system | grep "granted"
-    - In the scenario "Ana renews instead", step 3 is said to end "granted", and its endings are: refused, renewed. [line 355]
+    - In the scenario "Ana renews instead", step 3 is said to end "granted", and its endings are: refused, renewed. [line 303]
   $ sed -i 's/  renew the loan of the copy ends: granted/  take the copy back from the borrower ends: taken back/' library.system
   $ vivace check library.system | grep "taken back"
-    - In the scenario "Ana renews instead", step 5 is said to end "taken back", and its endings are: none said (`ends:` beneath it). [line 355]
+    - In the scenario "Ana renews instead", step 5 is said to end "taken back", and its endings are: none said (`ends:` beneath it). [line 303]
   $ cd ..
 
 A fact wherever a condition stands (D51, 1): by its words in
@@ -2298,12 +2350,12 @@ and what an activity needs and achieves is worked out on the records.
   $ mkdir facts && cd facts && cp ../../examples/systems/library.* .
   $ sed -i 's/^    count(holds): 0/&\n    the copy is on the shelf: no/' library.system
   $ sed -i 's/^  needs: the copy is a copy of the title, the copy is lent to the borrower/  needs: the copy is a copy of the title, the copy is lent to the member/' library.system
-  $ sed -i 's/already out when: exists(loans where copy = {copy} and returned on is missing)/already out when: {copy} is lent to {member} or exists(loans where copy = {copy} and returned on is missing)/' library.system
+  $ sed -i 's/already out when: exists(loans where copy = {copy} and returned on is missing)/already out when: {copy} is lent to {member} or exists(loans where copy = {copy} and returned on is missing)/' library.data
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (3)
-    - In the scenario "Tom gets the copy Ana brings back", the activity was expected to end "done", and it ended: refused, since `the copy is lent to the member` is not so. [line 146]
-    - In the scenario "Tom lets it lapse", the activity was expected to end "stopped", and it ended: refused, since `the copy is lent to the member` is not so. [line 164]
-    - In the scenario "Tom asks twice", the activity was expected to end "stopped, already held", and it ended: refused, since `the copy is lent to the member` is not so. [line 178]
+    - In the scenario "Tom gets the copy Ana brings back", the activity was expected to end "done", and it ended: refused, since `the copy is lent to the member` is not so. [line 103]
+    - In the scenario "Tom lets it lapse", the activity was expected to end "stopped", and it ended: refused, since `the copy is lent to the member` is not so. [line 121]
+    - In the scenario "Tom asks twice", the activity was expected to end "stopped, already held", and it ended: refused, since `the copy is lent to the member` is not so. [line 135]
   
   Scenarios: 5 run, 2 as expected.
   $ cd ..
@@ -2316,7 +2368,7 @@ in quotes (D51, 2); records found and sets are compared without order.
   $ sed -i 's/^    {repair job}.work done.description: Fit a new chain/    {repair job}.work done.description: Fit a new chain, "Oil, then test"\n    {repair job}.work done.minutes: 5, 30\n    not yet finished: J-4, J-2/' repairs.system
   $ vivace check repairs.system | sed -n '/^Problems/,/^$/p' | grep -v "sum("
   Problems (2)
-    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 116]
+    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 83]
   
   $ vivace show repairs.system "Kit brings a first bicycle in" | grep "work done"
          added a piece of work to "work done" of the repair job J-6: description = Fit a new chain, minutes = 30
@@ -2325,6 +2377,50 @@ in quotes (D51, 2); records found and sets are compared without order.
     {repair job}.work done.minutes: 30, 5  (expected: 5, 30)
     sum({repair job}.work done.minutes): 35  (expected: 30)
     count({repair job}.work done where minutes >= 30): 1
-    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 116]
-    - In the scenario "Kit brings a first bicycle in", "sum({repair job}.work done.minutes)" was expected to be 30, and it is: 35. [line 118]
+    - In the scenario "Kit brings a first bicycle in", "{repair job}.work done.minutes" was expected to be 5, 30, and it is: 30, 5. [line 83]
+    - In the scenario "Kit brings a first bicycle in", "sum({repair job}.work done.minutes)" was expected to be 30, and it is: 35. [line 85]
+  $ cd ..
+
+An operation is defined in the data model, under `operations:`; a
+component says which it offers by their sentences alone (D56). A
+definition beneath `can:`, a sentence the data model does not define,
+and one listed twice are problems. The data model's own check reads
+each of its operations.
+
+  $ mkdir where && cd where && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
+  $ sed -i 's/^      is {phone: text} known$/&\n        reads: customers\n      forget {customer}\n      is {phone: text} known/' repairs.system
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p'
+  Problems (5)
+    - An operation is defined in the data model, under `operations:`. Beneath `can:` only its sentence is written: move the lines under `is {phone: text} known` to the data model Shop records. [line 19]
+    - `forget {customer}` is not an operation of the data model Shop records. It defines: `is {phone: text} known`; `register {name: text} with {phone: text} [and email {email: text}]`; `enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}`; `book a job for {bicycle}`; `start {repair job}`; `log {minutes: number} minutes of {work: text} on {repair job}`; `finish {repair job}`. [line 21]
+    - "is {phone: text} known" is said twice of "customer book". [line 22]
+    - "is the phone known" is not something "customer book" can do. It can: `register {name: text} with {phone: text} [and email {email: text}]`; `enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}`. Write the step in one of those sentences, or add this one under its `can:`. [line 38]
+    - In the scenario "Ana is known already", step 4: `register {name: text} with {phone: text} [and email {email: text}]` was refused. There is already a customer whose phone is "555 0101". What a record is identified by must differ. [line 43]
+  
+  $ cp ../../examples/systems/repairs.system .
+  $ sed -i 's/add customer: name = {name}/add customer: nme = {name}/' repairs.data
+  $ vivace check repairs.data | sed -n '/^Problems/,/^$/p'
+  Problems (2)
+    - A customer has no field "nme". Did you mean "name"? Its fields: name, phone, email. [line 75]
+    - `add customer` does not set "name", which is never missing. [line 75]
+  
+  $ vivace check repairs.system 2>&1 | head -3
+  Repair shop (a system): 3 users, 2 components, 0 external systems, 1 activity
+  
+  Problems (2)
+  $ cd ..
+
+What an external system can be asked is written beneath it: it is not
+an operation of the system's data model.
+
+  $ mkdir outside && cd outside && cp ../../usability/system-3/written/* .
+  $ sed -n '/^external systems:/,/^$/p' shop.system
+  external systems:
+    text service: sends text messages to phones
+      can:
+        text {customer} that {repair job} is finished
+          ends: sent, not delivered
+  
+  $ vivace check shop.system | sed -n 3p | cut -c1-40
+  Sound, and nothing is open at this level
   $ cd ..

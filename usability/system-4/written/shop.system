@@ -14,73 +14,25 @@ components:
     holds: customers, bicycles
     can:
       look up {customer}
-        gives: a customer, if any
-        ends: found, not known
-        not known when: count(customers where phone is {customer}) = 0
-        does:
-          give {customer}
-        reads: customers
       register {customer}
-        gives: a customer
-        adds: a customer
       enter {bicycle} as belonging to {customer}
-        gives: a bicycle
-        ends: registered, already registered
-        already registered when: count(bicycles where frame number is {bicycle}) > 0
-        adds: a bicycle
   job sheet: keeps the repair jobs and the work done in each
     keeps: job sheet
     holds: repair jobs
     can:
       book a job for {bicycle}
-        gives: a repair job
-        ends: booked, already in the workshop
-        already in the workshop when: count(repair jobs where bicycle is {bicycle} and status is not collected and status is not done) > 0
-        does:
-          add repair job: job number = count(repair jobs) + 1, bicycle = {bicycle}, booked in = today, status = waiting
-        adds: a repair job
       start {repair job}
-        ends: started, already started
-        already started when: {repair job}.status != waiting
-        does:
-          change repair job {repair job}: status = in progress
-        changes: a repair job
       record work on {repair job} using {part}
-        about: Adds a piece of work with a private copy of the part as fitted.
-        changes: a repair job
       finish {repair job}
-        ends: finished, nothing done
-        nothing done when: {repair job}.status != in progress
-        does:
-          change repair job {repair job}: status = done, finished = today
-        makes true: {repair job} is finished
-        changes: a repair job
       mark {repair job} collected
-        ends: collected, not finished
-        not finished when: {repair job}.status != done
-        does:
-          change repair job {repair job}: status = collected
-        makes true: {repair job} is collected
-        changes: a repair job
       which jobs are waiting
-        gives: a list of repair jobs
-        reads: repair jobs
       cancel {repair job}
-        does:
-          remove repair job {repair job}
-        removes: a repair job
   stockroom: keeps the parts the shop stocks
     keeps: stockroom
     holds: parts
     can:
       take {part}
-        about: One of the part leaves the shelf.
-        gives: a part
-        ends: taken, out of stock
-        changes: a part
       what does {part} cost
-        gives: a number
-        reads: parts
 
 external systems:
   text service: sends text messages to phones

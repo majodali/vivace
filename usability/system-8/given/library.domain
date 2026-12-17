@@ -26,3 +26,7 @@ facts:
     about: The copy has come back and is kept at the desk for the member.
     not so: {copy} is not set aside for {member}
     at most one {member}
+
+  {member} has been reminded that {copy} is waiting
+    about: The library's own record, so that nobody is reminded twice in a day.
+    not so: {member} has not been reminded that {copy} is waiting
