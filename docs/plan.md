@@ -152,11 +152,20 @@ coverage of `when` blocks. Found on the way and fixed: F59. The
 eighth trial closed the increment (F60): the new parts were used
 correctly from the reference, plain faults fixed, and proposals put
 ([domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next)),
-not ruled.
+ruled (D53).
+
+D53: the proposals after the eighth trial, approved and built
+([domains/data.md §24](domains/data.md#24-increment-9-as-built-d53)):
+conditions under `needs:` and `achieves:`, which need refused, names
+checked with nothing run, a record held inside made in a body, how
+a step with nothing to run ends. Not yet trialled.
 
 **Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
-as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
-the user it creates) as its own proposal; a ruling on §23.
+as the next P/Ex iteration; one proposal on what a step gives (its
+answer as the user it creates, §19; an answer that is "if any",
+§23); a trial of increment 9. Standing evidence, three trials long:
+the two written forms of a condition that do not mix, which the
+grammar-to-model mapping (D46) would remove.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact

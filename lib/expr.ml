@@ -814,7 +814,10 @@ let fits (d : Data.t) (r : Data.record) (f : Data.field) (e : t) (s : sort) :
   | Lit _, t when many t -> single ()
   | Lit _, (Data.Record n | Data.Private n) when not (Data.keyed d.records n) ->
       Some
-        (Printf.sprintf "%s of %s holds %s inside, and %s is a single value."
+        (Printf.sprintf
+           "%s of %s holds %s inside, and %s is a single value. In a body, \
+            write its fields in brackets, as `address = (street = {street}, \
+            town = {town})`, or copy one whole from another record."
            what (Data.article r.rname) (Data.article n)
            (quoted (written e)))
   | Lit _, _ -> None
@@ -837,8 +840,11 @@ let fits (d : Data.t) (r : Data.record) (f : Data.field) (e : t) (s : sort) :
         when not (Data.keyed d.records n) ->
           Some
             (Printf.sprintf
-               "%s of %s holds %s inside, and %s is a single value." what
-               (Data.article r.rname) (Data.article n)
+               "%s of %s holds %s inside, and %s is a single value. In a body, \
+                write its fields in brackets, as `address = (street = \
+                {street}, town = {town})`, or copy one whole from another \
+                record."
+               what (Data.article r.rname) (Data.article n)
                (quoted (written e)))
       | x, y when many x <> many y ->
           if many y then single ()

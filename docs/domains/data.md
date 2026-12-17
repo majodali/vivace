@@ -1034,3 +1034,33 @@ is to stop adding to the system and data notation here and take the
 plan and fact readers under D49, or the grammar-to-model mapping
 that 8 keeps pointing to.
 
+## 24. Increment 9, as built (D53)
+
+**4. Conditions under `needs:` and `achieves:`.** Each part between
+commas is one fact, read as before, or a condition, kept as text
+and read by the same expansion as `WAY when:` and `expect:`. At the
+start of a scenario an unmet condition refuses the activity like an
+unmet fact; at the end one not so is a problem. This replaces the
+"plain part" of D52 (2) and the message that `or` is not read.
+
+**5. Which need.** `ends: refused, since FACT` matches the run's
+`refused, since FACT is not so`, with or without the backticks.
+
+**6. Names, with nothing run.** Each `{NAME}` of a condition, once
+facts are given their meanings, must be a thing of `concerns:` or a
+value a step names; under `achieves:` also what a step gives. A
+name a step gives, used under `needs:`, is told so.
+
+**1. A record held inside.** `FIELD = (FIELD = VALUE, ...)` in a
+body. Checked with nothing run: the fields exist, fit their types,
+and none that is never missing is left out. The trace prints such a
+value in the same brackets, also where it was copied.
+
+**2. How a step ends.** `STEP'S WORDS ends: WAY` in a scenario, for
+a step whose words are not an operation or whose operation has no
+body and no condition. The trace says the scenario decided it. The
+way must be one of the step's; the words must be a step's.
+
+Not done, and said: a record two levels inside; a step named when
+its words occur twice; a `when` block shown unreachable.
+

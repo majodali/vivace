@@ -252,7 +252,7 @@ activity Reserve a stay
 | `domain: NAME` | the top | The metamodel whose kinds and facts the system speaks in |
 | `facts:` | the top | Facts of the system's own, added to the domain's. Written as in a domain document |
 | `concerns: a KIND, the ROLE` | an activity | The things the activity is about. `a KIND` is then written `the KIND`; tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay`. `the ROLE` names a user of the system who is also a thing of the domain |
-| `needs: FACT, CONDITION` | an activity | What holds before it starts: facts of the domain about the things of `concerns:`, and conditions of the plain form on what the activity starts with (`count(customers where phone = {phone}) = 0`), each thing and each plain value a scenario gives being a slot |
+| `needs: FACT, CONDITION` | an activity | What holds before it starts, with commas between and each to hold. A part is one fact of the domain about the things of `concerns:`, or a condition: facts joined by `or`, a fact with `not` in front, or anything of the plain form (`count(customers where phone = {phone}) = 0`). In a condition each `{NAME}` is a thing of `concerns:` or a value a step names (`the phone`) |
 | `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
 | `holds: KINDS, FACT` | beneath a component or an external system | What it keeps. A kind in the plural (`stays`) is every fact about stays. One fact is written of any thing of its kind: `a stay is reserved`. Not beneath a user |
 | `carries: FACT, FACT` | beneath a step | Facts the step carries beyond its words. A value may be named alone: `the price of the stay` |
@@ -466,6 +466,7 @@ language for values and conditions: the same after `where`, in
 | Line beneath `does:` | Meaning |
 |---|---|
 | `add RECORD: FIELD = VALUE, FIELD = VALUE` | A new record. The fields may also be written one to a line beneath |
+| `FIELD = (FIELD = VALUE, FIELD = VALUE)` | Where a field holds one record inside (an address of a member), the fields of that record in brackets: `address = (street = {street}, town = {town})`. All that are never missing must be there. It may also be copied whole (`sent to = {member}.address`) |
 | `add RECORD to {SLOT}.FIELD: FIELD = VALUE` | A new record held inside another: added to the end of a list that record holds (`add piece of work to {repair job}.work done: ...`) |
 | `change {SLOT}: FIELD = VALUE` | Change the record a slot holds |
 | `change RECORD KEY: FIELD = VALUE` | Change the record identified by `KEY`, a value |
@@ -573,8 +574,12 @@ says the field of the record at hand outright.
 and under a sentence or a step `does:`, `ends:`, `gives:`, stand
 once where they stand; a second is a problem, and neither is taken.
 A fact and its denial under one `needs:` or `achieves:` is a problem.
-Under both, facts stand with commas between and each must hold; `or`
-is not read there.
+Under both, the parts stand with commas between and each must hold.
+A part may be a condition, as under `needs:` above: `achieves: the
+copy is set aside for the member or the copy is on the shelf`. Under
+`achieves:` a condition may also name what a step gives. A condition
+is worked out on the records in a scenario; it is not looked for
+among carried facts.
 
 **A fact where a condition stands.** Once the data model says what
 a fact of the domain means in the records (`facts:` there, see the
@@ -591,7 +596,8 @@ the end, for each such fact that has a meaning; the trace says
 What is achieved and not so at the end is a problem. What is needed
 and not so at the start **refuses** the activity: it does not start,
 nothing changes, and the scenario ends `refused`. A scenario written
-to show that expects it (`ends: refused` under `expect:`); one that
+to show that expects it (`ends: refused` under `expect:`, or `ends:
+refused, since FACT` to say which need, in the words of `needs:`); one that
 does not is not as expected, and that is then its one problem. A
 condition of the plain form under `needs:` is worked out the same
 way. Where a fact under `achieves:` has a meaning, the records at
@@ -630,6 +636,7 @@ scenario Kit brings a first bicycle in
 | `the THING: KEY` | Which record each thing of `concerns:` is |
 | `the NAME: VALUE` | A plain value a step names |
 | `WHO chooses: WAY` | The way taken at a `WHO chooses:` of the activity, one line for each choice met, in order |
+| `STEP'S WORDS ends: WAY` | How a step ends where nothing is run: its words are not an operation, or the operation has no body and no `WAY when:` (`renew the loan of the copy ends: renewed`). The step's words as the activity has them; the way is one of its `ends:`. Without the line such a step ends its first way |
 | `expect:` | `ends:` and how the activity ended; then lines `WHAT: ANSWER` |
 
 What is expected is a question of the data model by its name (`not

@@ -472,9 +472,7 @@ what was done, and each expected answer.
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`), in words (the plain form has
-them); adding up across records; in a system's operation, making a
-record held inside from values (it can only be copied whole from
-another record); a fact about the record at hand
+them); adding up across records; a fact about the record at hand
 in words (`how many repair jobs that are finished`); examples in a
 file of their own. How a
 system's components keep and use these records is in

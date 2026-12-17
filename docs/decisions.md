@@ -1311,3 +1311,43 @@ Chosen in building and open to correction:
   flagged nor judged; it is listed under "Activities no scenario
   runs".
 
+## D53. After the eighth trial (2026-12-17)
+
+**Asked:** the proposals of
+[domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next).
+
+**Ruled.** "Approve proposals": all as recommended, in the order 4
+with 5 and 6, then 1, then 2.
+
+1. A record held inside is made in a body in brackets: `address =
+   (street = {street}, town = {town})`.
+2. A scenario says how a step with nothing to run ends, by the
+   step's words: `renew the loan of the copy ends: renewed`.
+3. A `when` block no run can enter stays listed as untested.
+   Nothing built.
+4. A part of `needs:` or `achieves:` may be a condition in which
+   facts stand.
+5. `ends: refused, since FACT` says which need.
+6. A name in such a condition is checked with nothing run.
+7. A step's answer that is "if any": not now; to be taken with
+   proposal 5 of §19 as one proposal on what a step gives.
+8. Kept as evidence.
+
+**Built:** 1, 2, 4, 5, 6
+([domains/data.md §24](domains/data.md#24-increment-9-as-built-d53)).
+Chosen in building and open to correction:
+
+- A part of `needs:` or `achieves:` is a condition when it has `or`,
+  begins with `not`, or has `=`, `<`, `>` or `(`. A part with `and`
+  alone is still read as one fact: the comma is the `and` there.
+- A condition is judged on the records only. The carried-fact check
+  (D31) is neither given nor refused for it.
+- In brackets, one level only: a record held inside a record held
+  inside is not yet made this way. Where the field holds no record,
+  one part in brackets is still a condition (`kept = (status =
+  done)`); the field's type decides, so there is one reading.
+- The step is named by its words exactly as the activity has them.
+  If the same words stand in two steps, the line speaks of both.
+- A scenario may not say how a step ends where the operation has a
+  body or a `WAY when:`; that is a problem, not an override.
+

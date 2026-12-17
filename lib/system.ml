@@ -119,6 +119,8 @@ type activity = {
   needs_plain : (int * string) list;
       (** what holds before it, said in the plain form (D52, 2) *)
   achieves : fact list;  (** what holds after it: the goal's formal part *)
+  achieves_plain : (int * string) list;
+      (** what holds after it, said as a condition (D53, 4) *)
 }
 
 type t = {
@@ -1173,7 +1175,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let carried : (int, fact list) Hashtbl.t = Hashtbl.create 16 in
   let given_of : (int, int * string) Hashtbl.t = Hashtbl.create 16 in
   let given_now = ref [] in
-  let plain_of : (int, (int * string) list) Hashtbl.t = Hashtbl.create 8 in
+  let plain_of : (int * string, (int * string) list) Hashtbl.t =
+    Hashtbl.create 8
+  in
   let said_of : (int, Domain.thing list * fact list * fact list) Hashtbl.t =
     Hashtbl.create 8
   in
@@ -2327,61 +2331,52 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             (String.split_on_char ',' (after "concerns:" c.text)))
       n.children;
     let needs = ref [] and achieves = ref [] and late = ref [] in
-    (* Facts with commas between: `or` is not read there, and is said. *)
-    let no_or line key text =
-      let t = " " ^ lower text ^ " " in
+    (* What is needed or achieved, cut at commas outside brackets and quotes.
+       A part that is one fact is read as a fact; a part with `or`, `not` in
+       front or anything of the plain form is a condition, in which facts may
+       stand (D53, 4). *)
+    let parts text =
+      let out = ref [] and from = ref 0 in
+      let depth = ref 0 and q = ref false in
+      String.iteri
+        (fun i ch ->
+          match ch with
+          | '"' -> q := not !q
+          | ('(' | '{') when not !q -> incr depth
+          | (')' | '}') when not !q -> decr depth
+          | ',' when (not !q) && !depth = 0 ->
+              out := String.sub text !from (i - !from) :: !out;
+              from := i + 1
+          | _ -> ())
+        text;
+      List.rev (String.sub text !from (String.length text - !from) :: !out)
+    in
+    let is_condition t =
+      let t' = " " ^ lower (String.trim t) ^ " " in
       let rec has i =
-        i + 4 <= String.length t && (String.sub t i 4 = " or " || has (i + 1))
+        i + 4 <= String.length t' && (String.sub t' i 4 = " or " || has (i + 1))
       in
-      if has 0 then (
-        problem line
-          (Printf.sprintf
-             "`%s` takes facts with commas between them, each of which must \
-              hold; `or` is not read there. Say what holds on every way \
-              through, and the rest in a scenario's `expect:`."
-             key);
-        "")
-      else text
+      List.exists (String.contains t) [ '='; '<'; '>'; '(' ]
+      || has 0
+      || starts "not " (lower (String.trim t))
+    in
+    let keep key line t =
+      Hashtbl.replace plain_of (n.line, key)
+        (Option.value (Hashtbl.find_opt plain_of (n.line, key)) ~default:[]
+        @ [ (line, String.trim t) ])
     in
     once n.children [ "started by:"; "about:" ];
     List.iter
       (fun (c : Source.node) ->
         if starts "concerns:" c.text then ()
         else if starts "needs:" c.text then
-          (* Cut at commas outside brackets and quotes; a part of the plain
-             form is a condition on what the activity starts with. *)
-          let text = after "needs:" c.text in
-          let parts =
-            let out = ref [] and from = ref 0 in
-            let depth = ref 0 and q = ref false in
-            String.iteri
-              (fun i ch ->
-                match ch with
-                | '"' -> q := not !q
-                | ('(' | '{') when not !q -> incr depth
-                | (')' | '}') when not !q -> decr depth
-                | ',' when (not !q) && !depth = 0 ->
-                    out := String.sub text !from (i - !from) :: !out;
-                    from := i + 1
-                | _ -> ())
-              text;
-            List.rev (String.sub text !from (String.length text - !from) :: !out)
-          in
-          let plain t =
-            List.exists (String.contains t) [ '='; '<'; '>'; '(' ]
-          in
           List.iter
             (fun t ->
-              if plain t then
-                Hashtbl.replace plain_of n.line
-                  (Option.value (Hashtbl.find_opt plain_of n.line) ~default:[]
-                  @ [ (c.line, String.trim t) ])
+              if is_condition t then keep "needs" c.line t
               else
                 needs :=
-                  !needs
-                  @ facts c.line ~undeclared:not_concerned !things_now
-                      (no_or c.line "needs:" t))
-            parts
+                  !needs @ facts c.line ~undeclared:not_concerned !things_now t)
+            (parts (after "needs:" c.text))
         else if starts "achieves:" c.text then
           (* What a step gives may be spoken of: read once the steps are. *)
           late := !late @ [ (c.line, after "achieves:" c.text) ]
@@ -2398,10 +2393,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
       n.children;
     List.iter
       (fun (line, text) ->
-        achieves :=
-          !achieves
-          @ facts line ~undeclared:not_concerned !things_now
-              (no_or line "achieves:" text))
+        List.iter
+          (fun t ->
+            if is_condition t then keep "achieves" line t
+            else
+              achieves :=
+                !achieves @ facts line ~undeclared:not_concerned !things_now t)
+          (parts text))
       !late;
     (* A fact with its denial on one list: neither is taken over the other. *)
     List.iter
@@ -2507,8 +2505,14 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 Option.value (Hashtbl.find_opt bound_of n.line) ~default:[];
               needs;
               needs_plain =
-                Option.value (Hashtbl.find_opt plain_of n.line) ~default:[];
+                Option.value
+                  (Hashtbl.find_opt plain_of (n.line, "needs"))
+                  ~default:[];
               achieves;
+              achieves_plain =
+                Option.value
+                  (Hashtbl.find_opt plain_of (n.line, "achieves"))
+                  ~default:[];
             };
           ])
     !pending;
@@ -3272,7 +3276,9 @@ let show_one (s : t) name : (string, string) result =
       line "needs"
         (List.map (fun (f : fact) -> f.said) a.needs
         @ List.map snd a.needs_plain);
-      line "achieves" (List.map (fun (f : fact) -> f.said) a.achieves);
+      line "achieves"
+        (List.map (fun (f : fact) -> f.said) a.achieves
+        @ List.map snd a.achieves_plain);
       if a.steps <> [] then Printf.bprintf b "\nSteps, in order\n";
       let i = ref 0 in
       let finishes = ref [] in

@@ -1245,5 +1245,5 @@ quiet. That is the tool working; it needs a way to answer it.
 the same: two written forms of one condition, not mixable. The
 grammar-to-model mapping (D46) is what would remove it, and the
 evidence for doing it before more notation is now strong.
-*Status.* Plain faults fixed; proposals put, not ruled.
+*Status.* Plain faults fixed; proposals ruled (D53) and built. Not trialled.
 

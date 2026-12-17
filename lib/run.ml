@@ -64,7 +64,13 @@ let record_of_prefix (d : Data.t) text =
     record and what identifies it. *)
 type target = Held of Expr.t | Keyed of Data.record * Expr.t
 
-type sets = (string * Expr.t) list
+(** What a field is set to: a value, or a record held inside made of its own
+    fields, in brackets (D53, 1): `address = (street = {street}, town =
+    {town})`. Of the second, the text as written is kept: where the field holds
+    no record, one part in brackets is a condition. *)
+type setv = V of Expr.t | Made of string * (string * Expr.t) list
+
+type sets = (string * setv) list
 
 (** One line of a body, read. *)
 type statement =
@@ -102,11 +108,52 @@ let statement (d : Data.t) (n : Source.node) : (statement, string) Stdlib.result
       | [] -> Ok (List.rev acc)
       | a :: rest -> (
           match find_sub a " = " 0 with
-          | Some i ->
-              let* e =
-                Expr.parse (String.sub a (i + 3) (String.length a - i - 3))
+          | Some i -> (
+              let rhs =
+                String.trim (String.sub a (i + 3) (String.length a - i - 3))
               in
-              go ((String.trim (String.sub a 0 i), e) :: acc) rest
+              let m = String.length rhs in
+              let inner =
+                if m > 2 && rhs.[0] = '(' && rhs.[m - 1] = ')' then
+                  let parts =
+                    List.map String.trim
+                      (Data.split_top "," (String.sub rhs 1 (m - 2)))
+                  in
+                  let cut p =
+                    match find_sub p " = " 0 with
+                    | Some j ->
+                        let f = String.trim (String.sub p 0 j) in
+                        if
+                          f <> ""
+                          && not
+                               (List.exists (String.contains f)
+                                  [ '('; ')'; '{'; '.'; '"' ])
+                        then
+                          Some
+                            (f, String.sub p (j + 3) (String.length p - j - 3))
+                        else None
+                    | None -> None
+                  in
+                  let cuts = List.map cut parts in
+                  if List.mem None cuts then None
+                  else Some (List.map Option.get cuts)
+                else None
+              in
+              match inner with
+              | Some fs ->
+                  let rec each acc' = function
+                    | [] -> Ok (List.rev acc')
+                    | (f, t) :: more ->
+                        let* e = Expr.parse t in
+                        each ((f, e) :: acc') more
+                  in
+                  let* fs = each [] fs in
+                  go
+                    ((String.trim (String.sub a 0 i), Made (rhs, fs)) :: acc)
+                    rest
+              | None ->
+                  let* e = Expr.parse rhs in
+                  go ((String.trim (String.sub a 0 i), V e) :: acc) rest)
           | None ->
               Error
                 (Printf.sprintf
@@ -210,41 +257,71 @@ let statement_faults ?(maybe = []) (d : Data.t) slots (stmt : statement) :
     List.iter fault fs;
     s
   in
-  let set_faults what (r : Data.record) ~adding (sets : sets) =
+  (* A record held inside, or else what the brackets otherwise are. *)
+  let inside (r : Data.record) f =
+    match Expr.find_field r f with
+    | Some x -> (
+        match Data.bare x.ty with
+        | (Data.Record n | Data.Private n) when not (Data.keyed d.records n) ->
+            Data.find_record d.records n
+        | _ -> None)
+    | None -> None
+  in
+  let rec set_faults what (r : Data.record) ~adding (sets : sets) =
     List.iter
-      (fun (f, e) ->
-        (* A value that is also words of the language: said once, alone. *)
-        let both =
-          match Expr.find_field r f with
-          | Some x -> (
-              match Expr.fits d r x e Expr.Unknown with
-              | Some m when Expr.reads_two_ways m -> Some m
-              | _ -> None)
-          | None -> None
-        in
-        match both with
-        | Some m -> fault m
-        | None -> (
-            let s = check None e in
-            match Expr.find_field r f with
-            | None -> fault (Expr.no_field r f)
-            | Some x
-              when (not x.optional)
-                   &&
-                   match e with
-                   | Expr.Slot sl -> List.mem (lower sl) maybe
-                   | _ -> false ->
+      (fun (f, v) ->
+        match (v, inside r f) with
+        | Made (_, fs), Some held ->
+            set_faults
+              (Printf.sprintf "%s = (...)" f)
+              held ~adding:true
+              (List.map (fun (g, e) -> (g, V e)) fs)
+        | Made (text, _), None when Expr.find_field r f <> None -> (
+            match Expr.parse text with
+            | Ok e -> set_faults what r ~adding:false [ (f, V e) ]
+            | Error _ ->
                 fault
                   (Printf.sprintf
-                     "%s may be left out of a step, and %s of %s is never \
-                      missing: its type does not say `if any`."
-                     (Expr.written e) (quoted x.fname) (Data.article r.rname))
-            | Some x -> (
-                (if not adding then
-                   match Data.change_fault r x with
-                   | Some m -> fault m
-                   | None -> ());
-                match Expr.fits d r x e s with Some m -> fault m | None -> ())))
+                     "%s of %s does not hold a record inside, so it is not set \
+                      to fields in brackets."
+                     (quoted f) (Data.article r.rname)))
+        | Made _, None -> fault (Expr.no_field r f)
+        | V e, _ -> (
+            (* A value that is also words of the language: said once, alone. *)
+            let both =
+              match Expr.find_field r f with
+              | Some x -> (
+                  match Expr.fits d r x e Expr.Unknown with
+                  | Some m when Expr.reads_two_ways m -> Some m
+                  | _ -> None)
+              | None -> None
+            in
+            match both with
+            | Some m -> fault m
+            | None -> (
+                let s = check None e in
+                match Expr.find_field r f with
+                | None -> fault (Expr.no_field r f)
+                | Some x
+                  when (not x.optional)
+                       &&
+                       match e with
+                       | Expr.Slot sl -> List.mem (lower sl) maybe
+                       | _ -> false ->
+                    fault
+                      (Printf.sprintf
+                         "%s may be left out of a step, and %s of %s is never \
+                          missing: its type does not say `if any`."
+                         (Expr.written e) (quoted x.fname)
+                         (Data.article r.rname))
+                | Some x -> (
+                    (if not adding then
+                       match Data.change_fault r x with
+                       | Some m -> fault m
+                       | None -> ());
+                    match Expr.fits d r x e s with
+                    | Some m -> fault m
+                    | None -> ()))))
       sets;
     if adding then
       List.iter
@@ -338,7 +415,7 @@ let statement_faults ?(maybe = []) (d : Data.t) slots (stmt : statement) :
   in
   (touched, !faults)
 
-let set_to vs =
+let rec set_to vs =
   ": "
   ^ String.concat ", "
       (List.map
@@ -348,6 +425,9 @@ let set_to vs =
            match v with
            | Some (Data.One s) -> if String.contains s ',' then quoted s else s
            | None -> "missing"
+           | Some (Data.Inside (_, fs)) ->
+               let t = set_to (List.map (fun (g, v) -> (g, Some v)) fs) in
+               "(" ^ String.sub t 2 (String.length t - 2) ^ ")"
            | Some _ -> "...")
          vs)
 
@@ -357,15 +437,36 @@ let exec (d : Data.t) (env : Expr.env) (n : Source.node) :
     (Data.state * string list * Expr.bound option, string) Stdlib.result =
   let st = env.st in
   let* stmt = statement d n in
-  let values (r : Data.record) (sets : sets) =
+  let rec values (r : Data.record) (sets : sets) =
     let rec go acc = function
       | [] -> Ok (List.rev acc)
-      | (f, e) :: rest -> (
+      | (f, v) :: rest -> (
           match Expr.find_field r f with
           | None -> Error (Expr.no_field r f)
-          | Some x ->
-              let* v = Expr.eval_value env e in
-              go ((x.fname, v) :: acc) rest)
+          | Some x -> (
+              let held =
+                match Data.bare x.ty with
+                | (Data.Record n | Data.Private n)
+                  when not (Data.keyed d.records n) ->
+                    Data.find_record d.records n
+                | _ -> None
+              in
+              match (v, held) with
+              | V e, _ ->
+                  let* v = Expr.eval_value env e in
+                  go ((x.fname, v) :: acc) rest
+              | Made (_, fs), Some h ->
+                  let* vs = values h (List.map (fun (g, e) -> (g, V e)) fs) in
+                  let vs =
+                    List.filter_map
+                      (fun (g, v) -> Option.map (fun v -> (g, v)) v)
+                      vs
+                  in
+                  go ((x.fname, Some (Data.Inside (h.rname, vs))) :: acc) rest
+              | Made (text, _), None ->
+                  let* e = Expr.parse text in
+                  let* v = Expr.eval_value env e in
+                  go ((x.fname, v) :: acc) rest))
     in
     go [] sets
   in
@@ -586,10 +687,77 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
   let problem line m = problems := !problems @ [ (line, m) ] in
   List.iter
     (fun (a : System.activity) ->
+      (* A condition under `needs:` or `achieves:`: it can be read, and each
+         name in it is a thing of the activity or a value a step names
+         (D53, 6). What a step gives is there at the end, not at the start. *)
+      let bare n = lower (if starts "the " n then after "the " n else n) in
+      let concerned =
+        List.map (fun (t : Domain.thing) -> bare t.name) a.concerns
+      in
+      let given =
+        List.filter_map
+          (fun (st : System.step) -> Option.map bare st.given)
+          a.steps
+      in
+      let named =
+        List.concat_map
+          (fun (st : System.step) ->
+            List.filter_map
+              (fun f ->
+                let f = String.trim f in
+                if starts "the " (lower f) then Some (bare f) else None)
+              st.fills)
+          a.steps
+      in
+      let check key allowed (line, text) =
+        match expand d text with
+        | Error m -> problem line m
+        | Ok c -> (
+            match Expr.parse c with
+            | Error _ -> (
+                match read_cond d text with
+                | Error m -> problem line m
+                | Ok _ -> ())
+            | Ok _ ->
+                let n = String.length c in
+                let rec names i acc =
+                  match String.index_from_opt c i '{' with
+                  | None -> acc
+                  | Some j -> (
+                      match String.index_from_opt c j '}' with
+                      | None -> acc
+                      | Some k ->
+                          names
+                            (min n (k + 1))
+                            (String.trim (String.sub c (j + 1) (k - j - 1))
+                            :: acc))
+                in
+                List.iter
+                  (fun x ->
+                    if
+                      (not (starts "this " (lower x)))
+                      && not (List.mem (lower x) allowed)
+                    then
+                      problem line
+                        (Printf.sprintf
+                           "Under `%s` of %s, {%s} is neither a thing the \
+                            activity concerns%s nor a value one of its steps \
+                            names (`the %s`)%s."
+                           key (quoted a.aname) x
+                           (if key = "achieves:" then ", nor what a step gives"
+                            else "")
+                           x
+                           (if key = "needs:" && List.mem (lower x) given then
+                              ". A step gives it, so it is not there at the \
+                               start"
+                            else "")))
+                  (List.sort_uniq compare (names 0 [])))
+      in
       List.iter
-        (fun (line, text) ->
-          match read_cond d text with Error m -> problem line m | Ok _ -> ())
-        a.needs_plain)
+        (check "needs:"
+           (concerned @ List.filter (fun x -> not (List.mem x given)) named))
+        a.needs_plain;
+      List.iter (check "achieves:" (concerned @ named @ given)) a.achieves_plain)
     s.activities;
   List.iter
     (fun (p : System.participant) ->
@@ -796,6 +964,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               bound = [];
               needs = [];
               needs_plain = [];
+              achieves_plain = [];
               achieves = [];
             }
     | None ->
@@ -841,6 +1010,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   let st = ref (match example with Some e -> e.rows | None -> []) in
   let things = ref [] in
   let choices = ref [] in
+  (* How a step with nothing to run ends, where the scenario says (D53, 2). *)
+  let said_ends = ref [] in
   let later = ref [] in
   let plain_ref = ref (fun (_ : string) -> (None : string option)) in
   let trace = ref [] in
@@ -946,6 +1117,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   v,
                   c.line );
               ]
+      | k, Some v
+        when String.length k > 5 && Data.ends_with " ends" k && v <> "" ->
+          said_ends :=
+            !said_ends
+            @ [
+                ( lower (String.trim (String.sub k 0 (String.length k - 5))),
+                  String.trim v,
+                  c.line );
+              ]
       | k, _
         when List.mem (lower k)
                [ "of"; "of operation"; "from"; "today"; "expect" ] ->
@@ -957,7 +1137,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                 `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, \
                 `the THING: KEY` for each thing the activity concerns, `the \
                 NAME: VALUE` for a plain value a step gives, `WHO chooses: \
-                WAY`, and `expect:`."
+                WAY`, `STEP'S WORDS ends: WAY` for a step with nothing to run, \
+                and `expect:`."
                (quoted c.text)))
     n.children;
   let op_of (stp : System.step) =
@@ -1063,12 +1244,67 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             stp.towards stp.content
         in
         let the_op = op_of stp in
+        (* What follows an ending: its `when` block, if it has one. *)
+        let after_end ending is_ordinary =
+          match ending with
+          | None -> ()
+          | Some e -> (
+              match
+                List.find_opt
+                  (fun (b : System.branch) -> lower b.bname = lower e)
+                  stp.whens
+              with
+              | Some b ->
+                  entered := b.bline :: !entered;
+                  items b.body;
+                  finish b e
+              | None ->
+                  if not is_ordinary then (
+                    problem stp.sline
+                      (Printf.sprintf
+                         "Step %d ended %s, and nothing says what happens then \
+                          (`when %s:` beneath the step)."
+                         num (quoted e) e);
+                    raise (Over ("stopped, " ^ e))))
+        in
+        (* The ending the scenario gives this step, if it is one of its own. *)
+        let told ways =
+          match
+            List.find_opt
+              (fun (c, _, _) -> c = lower (String.trim stp.content))
+              !said_ends
+          with
+          | None -> None
+          | Some (_, way, line) -> (
+              match List.find_opt (fun w -> lower w = lower way) ways with
+              | Some w -> Some (w, line)
+              | None ->
+                  problem line
+                    (Printf.sprintf
+                       "In the scenario %s, step %d is said to end %s, and its \
+                        endings are: %s."
+                       (quoted sname) num (quoted way)
+                       (if ways = [] then "none said (`ends:` beneath it)"
+                        else String.concat ", " ways));
+                  raise (Over "not run to its end"))
+        in
         match the_op with
-        | None ->
-            say (head ^ "  (words: nothing is run)");
-            (* With nothing to run, a step ends in its ordinary way. *)
-            ()
-        | Some o -> (
+        | None -> (
+            (* With nothing to run, a step ends in its ordinary way, unless
+               the scenario says how. *)
+            match told stp.ends with
+            | None -> say (head ^ "  (words: nothing is run)")
+            | Some (w, _) ->
+                say
+                  (Printf.sprintf
+                     "%s  -> %s  (words: nothing is run; the scenario says how \
+                      it ends)"
+                     head w);
+                after_end (Some w)
+                  (match stp.ends with
+                  | x :: _ -> lower x = lower w
+                  | [] -> true))
+        | Some o ->
             (* Said, and the run goes on. *)
             let wrong m =
               problem stp.sline
@@ -1170,6 +1406,25 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             let ending =
               match ending with Some e -> Some e | None -> ordinary
             in
+            let ending, is_ordinary, by_scenario =
+              match told o.oends with
+              | None -> (ending, is_ordinary, false)
+              | Some (_, line) when o.body <> [] || o.guards <> [] ->
+                  problem line
+                    (Printf.sprintf
+                       "In the scenario %s, step %d is said to end a certain \
+                        way, and `%s` decides that itself: it has a body or a \
+                        `WAY when:`. A scenario says how a step ends only \
+                        where nothing is run."
+                       (quoted sname) num o.oname);
+                  raise (Over "not run to its end")
+              | Some (w, _) ->
+                  ( Some w,
+                    (match ordinary with
+                    | Some x -> lower x = lower w
+                    | None -> false),
+                    true )
+            in
             (match ending with
             | Some e -> reached := (stp.towards, o.oname, lower e) :: !reached
             | None -> ());
@@ -1267,32 +1522,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             say
               (head
               ^ (match ending with Some e -> "  -> " ^ e | None -> "")
-              ^ (if o.body = [] && o.guards = [] then
+              ^ (if by_scenario then
+                   "  (no body: nothing is run; the scenario says how it ends)"
+                 else if o.body = [] && o.guards = [] then
                    "  (no body: nothing is run)"
                  else "")
               ^
               if !done_ = [] then ""
               else "\n       " ^ String.concat "; " !done_);
-            match ending with
-            | None -> ()
-            | Some e -> (
-                match
-                  List.find_opt
-                    (fun (b : System.branch) -> lower b.bname = lower e)
-                    stp.whens
-                with
-                | Some b ->
-                    entered := b.bline :: !entered;
-                    items b.body;
-                    finish b e
-                | None ->
-                    if not is_ordinary then (
-                      problem stp.sline
-                        (Printf.sprintf
-                           "Step %d ended %s, and nothing says what happens \
-                            then (`when %s:` beneath the step)."
-                           num (quoted e) e);
-                      raise (Over ("stopped, " ^ e)))))
+            after_end ending is_ordinary
       in
       (* What the activity needs and achieves, where the data model says
          what those facts mean in the records (D51). *)
@@ -1332,6 +1570,21 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                 ())
         | _ -> ()
       in
+      List.iter
+        (fun (c, _, line) ->
+          if
+            not
+              (List.exists
+                 (fun (st : System.step) -> lower (String.trim st.content) = c)
+                 a.steps)
+          then
+            problem line
+              (Printf.sprintf
+                 "In the scenario %s, no step of %s has the words %s, so \
+                  nothing is said to end that way. Write the step's words as \
+                  the activity has them, then ` ends: WAY`."
+                 (quoted sname) (quoted a.aname) (quoted c)))
+        !said_ends;
       try
         List.iter (holds "needed") a.needs;
         (* What it needs, said in the plain form, of what it starts with. *)
@@ -1365,7 +1618,32 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
           a.needs_plain;
         items a.body;
         ended := "done";
-        List.iter (holds "achieved") a.achieves
+        List.iter (holds "achieved") a.achieves;
+        List.iter
+          (fun (line, text) ->
+            let slots =
+              List.map
+                (fun (k, b) ->
+                  ((if starts "the " k then after "the " k else k), b))
+                !things
+            in
+            match
+              Result.bind (read_cond d text)
+                (Expr.eval_truth { d; st = !st; slots; today; row = None })
+            with
+            | Ok true -> say (Printf.sprintf "  achieved, and so: %s" text)
+            | Ok false ->
+                say (Printf.sprintf "  achieved, and NOT so: %s" text);
+                problem n.line
+                  (Printf.sprintf
+                     "In the scenario %s, %s achieves `%s`, and in the records \
+                      at its end that is not so."
+                     (quoted sname) (quoted a.aname) text)
+            | Error m ->
+                problem line
+                  (Printf.sprintf "In the scenario %s, of what %s achieves: %s"
+                     (quoted sname) (quoted a.aname) m))
+          a.achieves_plain
       with Over how -> ended := how)
   | _ -> ended := "not run");
   (* Of one operation, the ending is the operation's own. *)
@@ -1386,6 +1664,22 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   (* Refused, and the scenario does not say how it ends: not as expected.
      Of a refusal the scenario did not expect, that is the one problem. *)
   let refused = starts "refused, since" !ended in
+  (* How an ending said is matched: whole, or its first part before a comma;
+     of a refusal, with the need that refused it (`refused, since FACT`), the
+     backticks and `is not so` of the trace being optional (D53, 5). *)
+  let ends_as want =
+    let plainly x =
+      let x =
+        String.concat "" (String.split_on_char '`' (lower (String.trim x)))
+      in
+      let tail = " is not so" in
+      if String.ends_with ~suffix:tail x then
+        String.sub x 0 (String.length x - String.length tail)
+      else x
+    in
+    let w = plainly want and e = plainly !ended in
+    w = e || starts (w ^ ",") e
+  in
   let ends_said =
     List.concat_map
       (fun (c : Source.node) ->
@@ -1399,20 +1693,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             c.children)
       n.children
   in
-  let unexpected_refusal =
-    refused
-    && not
-         (List.exists
-            (fun w -> w = lower !ended || starts (w ^ ",") (lower !ended))
-            ends_said)
-  in
+  let unexpected_refusal = refused && not (List.exists ends_as ends_said) in
   if refused then
     if ends_said = [] then
       problem n.line
         (Printf.sprintf
            "In the scenario %s, %s was %s, so it did not start and nothing \
             changed. If that is what the scenario is for, expect it: `ends: \
-            refused` beneath `expect:`."
+            refused` beneath `expect:`, or `ends: refused, since FACT` to say \
+            which need."
            (quoted sname)
            (quoted (Option.value activity_name ~default:""))
            !ended);
@@ -1425,10 +1714,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             (fun (g : Source.node) ->
               match System.colon g.text with
               | k, Some want when lower k = "ends" ->
-                  let ok =
-                    lower want = lower !ended
-                    || starts (lower want ^ ",") (lower !ended)
-                  in
+                  let ok = ends_as want in
                   if not ok then
                     problem g.line
                       (Printf.sprintf

@@ -1340,7 +1340,7 @@ may name what it is given.
     member chooses: to collect it
     15. member tells desk staff: I have come for my held copy  (words: nothing is run)
     16. desk staff sets in loans register: lend the copy to the member  -> lent
-         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
     17. desk staff updates catalogue: close the hold of the member on the title
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
       achieved, and so: the copy is lent to the member
@@ -1443,7 +1443,7 @@ may name what it is given.
   
   What happened
     1. member asks register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
+         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
     2. member asks register: extend the loan by a week
          changed the loan B-220 / 2026-12-10: due = 2027-01-07
       achieved, and so: the copy is lent to the member
@@ -1564,7 +1564,7 @@ What cannot be so, in a body, a step's answer or a scenario.
     - `add loan` does not set "sent to", which is never missing. [line 24]
     - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 52]
     - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 54]
-    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY` or `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, and `expect:`. [line 55]
+    - I can't read "colour: blue" in a scenario. Its lines are `of: ACTIVITY` or `of operation: SENTENCE`, `from: EXAMPLE SET`, `today: DATE`, `the THING: KEY` for each thing the activity concerns, `the NAME: VALUE` for a plain value a step gives, `WHO chooses: WAY`, `STEP'S WORDS ends: WAY` for a step with nothing to run, and `expect:`. [line 55]
     - member chooses at line 43, and the scenario does not say which way: add `member chooses: WAY` (now, later). [line 57]
     - `from: a quiet weak` names no example set of Library records. Did you mean "a quiet week"? [line 71]
     - `of: Borow` names no activity of this system. Did you mean "Borrow"? [line 71]
@@ -1916,7 +1916,7 @@ its denial, a scenario checks it after the body has run.
          added the hold Middlemarch / M-9: title = Middlemarch, member = M-9, placed on = 2026-12-10; so: the member has a hold on the title
          changed the loan B-104 / 2026-12-01: returned on = 2026-12-10; so: the copy is not lent to the borrower
          changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the member
-         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
       achieved, and so: the copy is lent to the member
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "so:"
@@ -1974,7 +1974,7 @@ ending.
   $ vivace show ../examples/systems/library.system "A copy on the shelf is lent" | sed -n '/^What happened/,/^Ended/p'
   What happened
     1. the scenario asks loans register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
+         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
   
   Ended: lent
   $ mkdir one && cd one && cp ../../examples/systems/library.* .
@@ -2122,7 +2122,7 @@ refused, nothing changes, and the scenario can expect that (D52, 1).
     {repair job}.status: waiting
   $ sed -i '/    ends: refused/d' collect-unfinished.system
   $ vivace check collect-unfinished.system | grep "refused\|Scenarios"
-    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" was refused, since `the repair job is finished` is not so, so it did not start and nothing changed. If that is what the scenario is for, expect it: `ends: refused` beneath `expect:`. [line 197]
+    - In the scenario "Ana comes too early for her Gazelle", "Collect a bicycle" was refused, since `the repair job is finished` is not so, so it did not start and nothing changed. If that is what the scenario is for, expect it: `ends: refused` beneath `expect:`, or `ends: refused, since FACT` to say which need. [line 197]
   Scenarios: 12 run, 11 as expected.
   $ vivace ask repairs.data "a week in March" "how many repair jobs where estimate > 10"
   "how many repair jobs where estimate > 10" is partly in words (as `is before`, `is more than`, `how many`) and partly in the plain form (as `=`, `<`, `.`, `count(...)`). A question is in one or the other. Read as the plain form: "how many repair jobs" names no records. Its records: customers, bicycles, parts, pieces of work, repair jobs.
@@ -2190,9 +2190,9 @@ A meaning that does not speak of what the fact speaks of (D52, 7).
   $ cd ..
 
 The eighth trial's files, as the subject left them (F60), and three
-of the mistakes whose messages were not enough then: a question used
-above where it is written, a fact about the record at hand said in
-words, and `or` under `achieves:`.
+of what did not work then: `or` under `achieves:` (read since D53),
+a question used above where it is written, and a fact about the
+record at hand said in words.
 
   $ mkdir eight && cd eight && cp ../../usability/system-8/given/library.domain ../../usability/system-8/written/* .
   $ vivace check library.data | tail -1
@@ -2203,15 +2203,86 @@ words, and `or` under `achieves:`.
   Made true with no meaning in the data model, so not checked: `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ sed -i 's/^  achieves: the copy is not lent to the borrower$/  achieves: the copy is not lent to the borrower, the copy is set aside for the member or the copy is on the shelf/' library.system
   $ vivace check library.system | grep "achieves\|Scenarios\|untested"
-    - `achieves:` takes facts with commas between them, each of which must hold; `or` is not read there. Say what holds on every way through, and the rest in a scenario's `expect:`. [line 168]
   Scenarios: 12 run, 12 as expected.
-  What the scenarios leave untested is said once nothing is a problem and each is as expected.
   $ sed -i 's/^questions:$/&\n  worn early: copies on the shelf where condition = worn/' library.data
   $ vivace check library.data | grep "worn early"
     - In the question "worn early": "copies on the shelf" names no records. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds. If "copies on the shelf" is meant as the question of that name, that question is written below this one: a question is used by name only beneath where it is written. [line 92]
   $ vivace ask library.data "a quiet week" "how many copies that are on the shelf"
   A question asks for records of one type: `titles`, `titles where CONDITION`, `how many titles`. "copies that are on the shelf" is not a record of this model. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds. A fact about the record at hand (`this is ...`) stands in the plain form: `RECORDS where this ...`, `count(RECORDS where this ...)`.
   [2]
+The proposals after the eighth trial (D53), on the same files. A part
+of `needs:` or `achieves:` is a condition in which facts stand, so
+`or` and `not` are read there (4); a scenario can say which need
+refused it (5); a name in such a condition is checked with nothing
+run (6).
+
+  $ cp ../../usability/system-8/written/* .
+  $ sed -i 's/^  achieves: the copy is not lent to the borrower$/  achieves: not the copy is lent to the borrower, the copy is set aside for the member or the copy is on the shelf/' library.system
+  $ vivace show library.system "Ana brings back the copy Tom waits for" | grep "achieved"
+      achieved, and so: not the copy is lent to the borrower
+      achieved, and so: the copy is set aside for the member or the copy is on the shelf
+  $ sed -i '258s/.*/    ends: refused, since the copy is lent to the borrower/' library.system
+  $ vivace check library.system | grep "Scenarios"
+  Scenarios: 12 run, 12 as expected.
+  $ sed -i '258s/.*/    ends: refused, since the copy is a copy of the title/' library.system
+  $ vivace check library.system | grep "refused, since\|Scenarios"
+    - In the scenario "Tom waits for a copy nobody has out", the activity was expected to end "refused, since the copy is a copy of the title", and it ended: refused, since `the copy is lent to the borrower` is not so. [line 258]
+  Scenarios: 12 run, 11 as expected.
+  $ sed -i '258s/.*/    ends: refused/' library.system
+  $ sed -i 's/^  needs: count(members where name = {name}) = 0/&, count(members where email = {email}) = 0/' library.system
+  $ vivace check library.system | grep "Under\|Scenarios"
+    - Under `needs:` of "Join the library", {email} is neither a thing the activity concerns nor a value one of its steps names (`the email`). [line 151]
+  Scenarios: 12, not run while a condition or a body has a problem.
+  $ sed -i 's/, count(members where email = {email}) = 0//' library.system
+
+A record held inside, made in a body from the values given (1): the
+address the subject could not write.
+
+  $ sed -i 's/^  address: an address, if any/  address: an address/' library.data
+  $ sed -i 's/enrol {name: text} with card {card number: text}/enrol {name: text} of {street: text} in {town: text} with card {card number: text}/; s/          add member: card number = {card number}, name = {name}/          add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})/; s/enrol the name with card the card number/enrol the name of the street in the town with card the card number/; s/^    members where address is missing: M-12/    members where address.street = "3 High St": M-12/' library.system
+  $ sed -i 's/^  the card number: \(.*\)$/&\n  the street: 3 High St\n  the town: March/' library.system
+  $ vivace check library.system | grep "Problems\|Scenarios"
+  Scenarios: 12 run, 12 as expected.
+  $ vivace show library.system "Kit joins" | grep "added"
+         added the member M-12: card number = M-12, name = Kit Wu, address = (street = 3 High St, town = March)
+  $ sed -i 's/address = (street = {street}, town = {town})/address = (street = {street}, twn = {town})/' library.system
+  $ vivace check library.system | grep "twn\|never missing"
+    - An address has no field "twn". Did you mean "town"? Its fields: street, town. [line 94]
+    - `address = (...)` does not set "town", which is never missing. [line 94]
+  $ sed -i 's/address = (street = {street}, twn = {town})/address = {street}/' library.system
+  $ vivace check library.system | grep "holds an address"
+    - "address" of a member holds an address inside, and "{street}" is a single value. In a body, write its fields in brackets, as `address = (street = {street}, town = {town})`, or copy one whole from another record. [line 94]
+  $ sed -i 's/address = {street}/address = (street = {street}, town = {town})/' library.system
+
+How a step with nothing to run ends, said by the scenario (2): the
+`when renewed:` block the subject could not reach.
+
+  $ cat >> library.system <<'EOF'
+  > 
+  > scenario Ana renews instead
+  >   of: Get a title that is out
+  >   from: before Tom asks
+  >   today: 2026-12-10
+  >   the title: Middlemarch
+  >   the copy: B-104
+  >   the member: M-9
+  >   the borrower: M-7
+  >   renew the loan of the copy ends: renewed
+  >   expect:
+  >     ends: goes to the renewal rule
+  > EOF
+  $ vivace check library.system | tail -3
+  Scenarios: 13 run, 13 as expected.
+  `when` blocks no scenario went into: `when it is not:` of "Get a title that is out" (line 122); `when already out:` of "Get a title that is out" (line 138).
+  Made true with no meaning in the data model, so not checked: `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
+  $ vivace show library.system "Ana renews instead" | grep "renew the loan"
+    3. borrower asks loans register: renew the loan of the copy  -> renewed  (no body: nothing is run; the scenario says how it ends)
+  $ sed -i 's/  renew the loan of the copy ends: renewed/  renew the loan of the copy ends: granted/' library.system
+  $ vivace check library.system | grep "granted"
+    - In the scenario "Ana renews instead", step 3 is said to end "granted", and its endings are: refused, renewed. [line 355]
+  $ sed -i 's/  renew the loan of the copy ends: granted/  take the copy back from the borrower ends: taken back/' library.system
+  $ vivace check library.system | grep "taken back"
+    - In the scenario "Ana renews instead", step 5 is said to end "taken back", and its endings are: none said (`ends:` beneath it). [line 355]
   $ cd ..
 
 A fact wherever a condition stands (D51, 1): by its words in
@@ -2220,7 +2291,7 @@ and what an activity needs and achieves is worked out on the records.
 
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back" | grep "needed\|achieved\|is lent to the"
       needed, and so: the copy is lent to the borrower
-         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = ...; so: the copy is lent to the member
+         added the loan B-104 / 2026-12-10: copy = B-104, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
       achieved, and so: the copy is lent to the member
     the copy is lent to the member: yes
     the copy is lent to the borrower or the member has a hold on the title: no

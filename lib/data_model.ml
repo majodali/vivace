@@ -570,10 +570,7 @@ let row_faults records (st : state) (r : record) (row : row) : string list =
           | (Record n | Private n), One _ when not (keyed records n) ->
               fault
                 (Printf.sprintf
-                   "%s of %s holds %s inside, and it was given a single value. \
-                    A record held inside cannot yet be made from values where \
-                    this is written; it can be copied whole from another \
-                    record."
+                   "%s of %s holds %s inside, and it was given a single value."
                    (quoted f) (article r.rname) (article n))
           | Simple _, (Inside _ | Many _ | Pairs _) ->
               fault
