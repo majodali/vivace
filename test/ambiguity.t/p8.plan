@@ -1,0 +1,31 @@
+plan P
+domain: g
+beds: X, Y
+beds: Z
+plan Q
+domain: nosuch
+known:
+  X is sown
+known:
+  X is not sown
+  Y is small
+  Y is large
+goal G
+  done when: X is dug over
+  done when: Y is dug over
+  check: one
+  check: two
+  note: n1
+  note: n2
+  due: 2027-01-01
+  due: 2027-02-01
+  by W
+    needs: X is sown
+    needs: Z is sown
+    also gives: Z is sown
+    also gives: Y is sown
+    tries: 1
+    tries: 5
+outcome Z is sown
+  by V
+    needs: nothing

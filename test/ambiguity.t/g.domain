@@ -1,0 +1,43 @@
+domain: g
+about: test
+
+kinds: bed, crop, person (people)
+values:
+  size: small, large, tiny
+  status: found, lost
+
+facts:
+  {bed} is dug over
+    about: x
+    not so: {bed} is not dug over
+  {crop} is dug over
+    about: x
+    not so: {crop} is not dug over
+  {bed} is next to {bed}
+    about: x
+    not so: {bed} is not next to {bed}
+  {bed} is {size}
+    about: x
+    at most one {size}
+  {bed} is sown
+    about: x
+    not so: {bed} is not sown
+  {bed} has state {status}
+    about: x
+    at most one {status}
+    called: the status of {bed}
+  {bed} is {number} metres long
+    about: x
+    at most one {number}
+    called: the length of {bed}
+  {bed} costs {number}
+    about: x
+    not so: {bed} does not cost {number}
+  {bed} is sown on {date}
+    about: x
+    at most one {date}
+    called: the sowing day of {bed}
+  {bed} has motto {text}
+    about: x
+    at most one {text}
+    called: the motto of {bed}

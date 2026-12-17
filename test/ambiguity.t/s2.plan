@@ -1,0 +1,12 @@
+plan P
+domain: g
+beds: X, Y
+goal G
+  done when: X is sown, Y is sown
+  check: c
+  outcome X is sown
+    by Plant
+      needs: nothing
+  outcome Y is sown
+    by Plant
+      needs: nothing

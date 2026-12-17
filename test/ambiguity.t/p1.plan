@@ -1,0 +1,8 @@
+plan P
+domain: g
+beds: X
+crops: X
+goal G
+  done when: X is dug over
+  by W
+    needs: nothing

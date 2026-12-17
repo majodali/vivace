@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: north, North, North
+known:
+  NORTH   is   Dug Over
+goal G
+  done when: north is sown
+  check: c
+  by W
+    needs: nothing

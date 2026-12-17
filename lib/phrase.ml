@@ -78,6 +78,34 @@ let match_strict ?(scan = fun _ -> None) (t : t)
   in
   go t 0 []
 
+(** Every way a text matches a template: a name may end in more than one place
+    where one declared name begins another. *)
+let match_all ?(scan = fun _ -> None) (t : t) ~(names : string -> string list)
+    text =
+  let s = normalise text in
+  let lower = String.lowercase_ascii s in
+  let len = String.length s in
+  let rec go parts at acc =
+    match parts with
+    | [] -> if at = len then [ List.rev acc ] else []
+    | Text p :: rest ->
+        if has_at ~lower ~at p then go rest (at + String.length p) acc else []
+    | Slot k :: rest -> (
+        match scan k with
+        | Some (scanner : string -> int -> int option) -> (
+            match scanner s at with
+            | Some stop -> go rest stop (String.sub s at (stop - at) :: acc)
+            | None -> [])
+        | None ->
+            List.concat_map
+              (fun name ->
+                if has_at ~lower ~at name then
+                  go rest (at + String.length name) (name :: acc)
+                else [])
+              (List.sort_uniq compare (names k)))
+  in
+  go t 0 []
+
 (** Match with each slot taking any text. Used to explain a near miss: the
     result pairs each slot's kind with what was written there. *)
 let match_loose (t : t) text =

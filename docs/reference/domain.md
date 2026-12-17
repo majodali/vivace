@@ -28,7 +28,19 @@ facts:
 ```
 
 Indentation shows what belongs to what. Use spaces. `#` starts a
-comment.
+comment, as in a plan.
+
+A domain is refused where a plan over it could be read two ways:
+two sentences that read alike, also once a value word is put in a
+slot (`{bed} is {size}` beside `{bed} is sown`, with `sown` a
+size); a value beginning `not ` beside the value it would deny; a
+sentence written by hand that a `called:` value already gives
+(`the length of {bed} is at least {number}`); a kind named `date`,
+`number` or `text`; a plural that begins a line of a plan (`goal`,
+`plan`, `outcome`, `must`, `should`, `by`, `history`); a fact that
+reads `nothing`. `domain:`, and under a fact `about:`, `not so:`
+and `called:`, are said once. The file of a domain is found
+whatever the capitals of its name.
 
 | Line | Meaning |
 |---|---|

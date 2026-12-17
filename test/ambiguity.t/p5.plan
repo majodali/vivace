@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X has state lost
+goal G
+  done when: the status of X is known
+  check: c
+  by W
+    needs: nothing

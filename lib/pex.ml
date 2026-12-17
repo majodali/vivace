@@ -3,6 +3,15 @@
     worked out. See docs/domains/pex.md. *)
 
 let quoted = Domain.quoted
+
+(** Free words written whole in double quotes are the words inside. *)
+let unquote s =
+  let n = String.length s in
+  if n >= 2 && s.[0] = '"' && s.[n - 1] = '"' then
+    let inner = String.sub s 1 (n - 2) in
+    if String.contains inner '"' then s else inner
+  else s
+
 let lower = String.lowercase_ascii
 
 type severity =
@@ -115,9 +124,25 @@ module Make (D : Domain.S) = struct
             String.trim (String.sub text (i + 1) (String.length text - i - 1))
           )
 
+  (* Cut at commas, but not inside quotes: nothing inside quotes is read. *)
   let commas s =
-    String.split_on_char ',' s |> List.map String.trim
+    let out = ref [] and from = ref 0 and q = ref false in
+    String.iteri
+      (fun i c ->
+        if c = '"' then q := not !q
+        else if c = ',' && not !q then (
+          out := String.sub s !from (i - !from) :: !out;
+          from := i + 1))
+      s;
+    List.rev (String.sub s !from (String.length s - !from) :: !out)
+    |> List.map String.trim
     |> List.filter (fun x -> x <> "")
+
+  (** Figures only: a count is written `3`, not `+3`, `0x3` or `1_000`. *)
+  let figures s = s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s
+
+  (** A name without regard to capitals or spacing. *)
+  let same_name a b = lower (Phrase.normalise a) = lower (Phrase.normalise b)
 
   let read text : (plan, (int * string) list) result =
     let errors = ref [] in
@@ -125,13 +150,25 @@ module Make (D : Domain.S) = struct
     (* [rules: strict, not independent] *)
     let rules line rest strict independent =
       if commas rest = [] then err line "No rule is listed here.";
+      (* A rule is said once: with its opposite, or twice, neither is taken. *)
+      let set word cell v =
+        match !cell with
+        | Some _ ->
+            err line
+              (Printf.sprintf
+                 "`%s` and `not %s` are both said here, or one is said twice. \
+                  The rule is said once."
+                 word word)
+        | None -> cell := Some v
+      in
+      let strict' = ref None and independent' = ref None in
       List.iter
         (fun r ->
           match lower r with
-          | "strict" -> strict := Some true
-          | "not strict" -> strict := Some false
-          | "independent" -> independent := Some true
-          | "not independent" -> independent := Some false
+          | "strict" -> set "strict" strict' true
+          | "not strict" -> set "strict" strict' false
+          | "independent" -> set "independent" independent' true
+          | "not independent" -> set "independent" independent' false
           | _ ->
               err line
                 (Printf.sprintf
@@ -140,7 +177,28 @@ module Make (D : Domain.S) = struct
                     (whoever finished the work may not check it), and `not \
                     strict`, `not independent` to lift one."
                    (quoted r)))
-        (commas rest)
+        (commas rest);
+      if !strict' <> None then strict := !strict';
+      if !independent' <> None then independent := !independent'
+    in
+    (* A line that may stand once in its place. *)
+    let once (ns : Source.node list) keys =
+      List.iter
+        (fun k ->
+          match
+            List.filter
+              (fun (c : Source.node) ->
+                match key c.text with Some (k', _) -> k' = k | None -> false)
+              ns
+          with
+          | _ :: (second : Source.node) :: _ ->
+              err second.line
+                (Printf.sprintf
+                   "`%s:` stands twice here. It is said once: neither is taken \
+                    over the other."
+                   k)
+          | _ -> ())
+        keys
     in
     let nodes =
       try Source.parse text
@@ -149,7 +207,7 @@ module Make (D : Domain.S) = struct
         []
     in
     (* Things first, so that facts anywhere can name them. *)
-    let things =
+    let things_at =
       List.concat_map
         (fun (n : Source.node) ->
           match key n.text with
@@ -166,11 +224,78 @@ module Make (D : Domain.S) = struct
                     err n.line
                       (Printf.sprintf "No %s are listed here." kind.plural);
                   List.map
-                    (fun name -> Domain.{ kind = kind.singular; name })
+                    (fun name ->
+                      (Domain.{ kind = kind.singular; name }, n.line))
                     names
               | None -> [])
           | None -> [])
         nodes
+    in
+    (* A thing is declared once (D49): twice in one kind, or under two
+       kinds whose sentences would then read alike, is refused here. *)
+    (let rec pairs = function
+       | [] -> ()
+       | ((a : Domain.thing), _) :: rest ->
+           List.iter
+             (fun ((b : Domain.thing), line) ->
+               if same_name a.name b.name then
+                 if a.kind = b.kind then
+                   err line
+                     (Printf.sprintf
+                        "The %s %s is declared twice%s. Declare it once." a.kind
+                        (quoted a.name)
+                        (if a.name = b.name then ""
+                         else " (also as " ^ quoted b.name ^ ")"))
+                 else
+                   let swap k = if k = b.kind then a.kind else k in
+                   let shape t =
+                     List.map
+                       (function
+                         | Phrase.Text x -> lower x
+                         | Phrase.Slot k -> "{" ^ swap k ^ "}")
+                       t
+                   in
+                   let all =
+                     List.concat_map (fun (_, y, n) -> [ y; n ]) T.compiled
+                   in
+                   let uses k t = List.mem k (Phrase.slots t) in
+                   match
+                     List.find_map
+                       (fun t ->
+                         if not (uses a.kind t) then None
+                         else
+                           List.find_opt
+                             (fun u -> uses b.kind u && shape u = shape t)
+                             all
+                           |> Option.map (fun u -> (t, u)))
+                       all
+                   with
+                   | Some (t, u) ->
+                       err line
+                         (Printf.sprintf
+                            "%s is declared as a %s and as a %s, and the \
+                             domain has `%s` and `%s`: a sentence about %s \
+                             could mean either. Give the two different names."
+                            (quoted a.name) a.kind b.kind (Phrase.to_string t)
+                            (Phrase.to_string u) (quoted a.name))
+                   | None -> ())
+             rest;
+           pairs rest
+     in
+     pairs things_at);
+    (* Of a thing declared twice in one kind, one is kept, so that the one
+       mistake is reported once. *)
+    let things =
+      List.fold_left
+        (fun kept ((t : Domain.thing), _) ->
+          if
+            List.exists
+              (fun (k : Domain.thing) ->
+                k.kind = t.kind && same_name k.name t.name)
+              kept
+          then kept
+          else kept @ [ t ])
+        [] things_at
     in
     let facts (n : Source.node) rest =
       let items =
@@ -184,14 +309,43 @@ module Make (D : Domain.S) = struct
             n.children
       in
       if items = [] then err n.line "Nothing is listed here.";
-      List.filter_map
-        (fun (line, s) ->
-          match T.parse things s with
-          | Ok l -> Some l
-          | Error m ->
-              err line m;
+      let read =
+        List.filter_map
+          (fun (line, s) ->
+            if figures s then (
+              err line
+                (Printf.sprintf
+                   "%s stands alone between commas. A number is written \
+                    without a comma in it: 1000, not 1,000."
+                   (quoted s));
               None)
-        items
+            else
+              match T.parse things s with
+              | Ok l -> Some (line, l)
+              | Error m ->
+                  err line m;
+                  None)
+          items
+      in
+      (* A fact beside its denial, or said twice, in one list. *)
+      List.iteri
+        (fun i (line, (f, pos)) ->
+          List.iteri
+            (fun j (_, (g, pos')) ->
+              if j < i && f = g then
+                err line
+                  (if pos <> pos' then
+                     Printf.sprintf
+                       "%s and %s are both listed here. Both cannot hold: \
+                        neither is taken over the other."
+                       (quoted (T.show (g, pos')))
+                       (quoted (T.show (f, pos)))
+                   else
+                     Printf.sprintf "%s is listed twice here."
+                       (quoted (T.show (f, pos)))))
+            read)
+        read;
+      List.map snd read
     in
     let no_children (n : Source.node) =
       if n.children <> [] then
@@ -202,7 +356,7 @@ module Make (D : Domain.S) = struct
       let days, rest =
         match String.split_on_char ' ' text with
         | n :: ("days" | "day") :: (("before" | "after") as dir) :: rest
-          when int_of_string_opt n <> None ->
+          when figures n ->
             let n = int_of_string n in
             ((if dir = "before" then -n else n), String.concat " " rest)
         | _ -> (0, text)
@@ -235,6 +389,21 @@ module Make (D : Domain.S) = struct
     in
     let rec outcome (n : Source.node) name : outcome =
       if name = "" then err n.line "This outcome has no name.";
+      once n.children
+        [ "done when"; "check"; "note"; "rules"; "due"; "should be done by" ];
+      (* A name in quotes is only a name: nothing in it is read. *)
+      let name, in_quotes =
+        let k = String.length name in
+        if k > 2 && name.[0] = '"' && name.[k - 1] = '"' then
+          (String.sub name 1 (k - 2), true)
+        else (name, false)
+      in
+      if String.contains name '"' then
+        err n.line
+          (Printf.sprintf
+             "The name %s has a quote mark inside it, so a history could not \
+              name it. Take the mark out."
+             name);
       let note = ref None and done_when = ref None and check = ref None in
       let strict = ref None and independent = ref None in
       let must = ref [] and should = ref [] and due = ref None in
@@ -270,14 +439,14 @@ module Make (D : Domain.S) = struct
                 | Some ("done when", rest) -> done_when := Some (facts c rest)
                 | Some ("note", rest) ->
                     no_children c;
-                    note := Some rest
+                    note := Some (unquote rest)
                 | Some ("check", rest) ->
                     no_children c;
                     if rest = "" then
                       err c.line
                         "Say after `check:` what someone should look at to \
                          know the outcome is really done."
-                    else check := Some rest
+                    else check := Some (unquote rest)
                 | Some ("rules", rest) ->
                     no_children c;
                     rules c.line rest strict independent
@@ -302,12 +471,66 @@ module Make (D : Domain.S) = struct
       let parts = List.rev !parts and ways = List.rev !ways in
       (* A name that is itself a fact says when the outcome is done. *)
       let named =
-        match T.parse things name with Ok l -> Some l | Error _ -> None
+        if in_quotes then None
+        else
+          match T.parse things name with
+          | Ok l -> Some l
+          | Error m ->
+              (* Not a fact, yet read as two, or one word from one: said, not
+                 taken for a free name (D49). *)
+              let two =
+                let w = "can be read" in
+                let k = String.length w in
+                let rec has i =
+                  i + k <= String.length m
+                  && (String.sub m i k = w || has (i + 1))
+                in
+                has 0
+              in
+              if two then err n.line m
+              else if
+                List.length (commas name) > 1
+                && List.exists
+                     (fun part ->
+                       Result.is_ok (T.parse things part)
+                       || T.misnamed part <> None)
+                     (commas name)
+              then
+                err n.line
+                  (Printf.sprintf
+                     "The name %s has a comma, and part of it reads as a fact: \
+                      it could be a list of facts, or only a name. For an \
+                      outcome that is done when several facts hold, give it a \
+                      name and list them under `done when:`; if it is a name, \
+                      put it in quotes."
+                     (quoted name))
+              else
+                Option.iter
+                  (fun form ->
+                    err n.line
+                      (Printf.sprintf
+                         "The name %s has the words of the fact `%s`, with \
+                          something the plan does not declare where a thing \
+                          stands. So it could be that fact, or only a name. If \
+                          it is the fact, declare the thing; if it is a name, \
+                          put it in quotes."
+                         (quoted name) form))
+                  (T.misnamed name);
+              None
       in
       let done_when, restates =
         match (!done_when, named) with
         | None, Some l -> (Some [ l ], false)
         | Some [ l' ], Some l when l' = l -> (Some [ l ], true)
+        | (Some _ as d), Some l ->
+            err n.line
+              (Printf.sprintf
+                 "The name %s is itself a fact, which says when the outcome is \
+                  done, and `done when:` says something else. Say it once: \
+                  drop `done when:`, add the name's fact to it, or put the \
+                  name in quotes."
+                 (quoted (T.show l)));
+            (d, false)
         | d, _ -> (d, false)
       in
       if parts <> [] && ways <> [] then
@@ -335,7 +558,16 @@ module Make (D : Domain.S) = struct
            else Unplanned);
       }
     and way (n : Source.node) wname : way =
+      (* A name in quotes is only a name. *)
+      let wname = unquote wname in
       if wname = "" then err n.line "This way has no name.";
+      once n.children [ "needs"; "also gives"; "tries"; "note" ];
+      if String.contains wname '"' then
+        err n.line
+          (Printf.sprintf
+             "The name of the way %s has a quote mark in it, so a history \
+              could not name it. Take the mark out."
+             (quoted wname));
       let note = ref None
       and needs = ref None
       and gives = ref None
@@ -354,7 +586,9 @@ module Make (D : Domain.S) = struct
               | Some ("also gives", rest) -> gives := Some (facts c rest)
               | Some ("tries", rest) -> (
                   no_children c;
-                  match int_of_string_opt rest with
+                  match
+                    if figures rest then int_of_string_opt rest else None
+                  with
                   | Some k when k >= 1 -> tries := Some k
                   | _ ->
                       err c.line
@@ -363,7 +597,7 @@ module Make (D : Domain.S) = struct
                          is ruled out.")
               | Some ("note", rest) ->
                   no_children c;
-                  note := Some rest
+                  note := Some (unquote rest)
               | _ ->
                   err c.line
                     (Printf.sprintf
@@ -389,6 +623,7 @@ module Make (D : Domain.S) = struct
                });
       }
     in
+    once nodes [ "domain"; "rules" ];
     let title = ref None and known = ref [] and goals = ref [] in
     let must_plan = ref [] and should_plan = ref [] in
     let strict = ref None and independent = ref None in
@@ -400,6 +635,10 @@ module Make (D : Domain.S) = struct
         with
         | Some t, _, _ ->
             no_children n;
+            if !title <> None then
+              err n.line
+                "A plan has one name: `plan NAME` stands twice. Neither is \
+                 taken over the other.";
             title := Some t
         | _, Some nm, _ -> goals := outcome n nm :: !goals
         | _, _, Some nm -> support := outcome n nm :: !support
@@ -427,6 +666,32 @@ module Make (D : Domain.S) = struct
                            D.kinds)))))
       nodes;
     let goals = List.rev !goals and support = List.rev !support in
+    (let rec pairs = function
+       | [] -> ()
+       | (f, pos) :: rest ->
+           if List.exists (fun (g, pos') -> g = f && pos' <> pos) rest then
+             if
+               not
+                 (List.exists
+                    (fun (_, m) ->
+                      let w = "are both listed here" in
+                      let k = String.length w in
+                      let rec has i =
+                        i + k <= String.length m
+                        && (String.sub m i k = w || has (i + 1))
+                      in
+                      has 0)
+                    !errors)
+             then
+               err 1
+                 (Printf.sprintf
+                    "`known:` says both %s and %s. Both cannot hold: neither \
+                     is taken over the other."
+                    (quoted (T.show (f, pos)))
+                    (quoted (T.show (f, not pos))));
+           pairs rest
+     in
+     pairs !known);
     (* A limit said at the top holds for every goal. *)
     let goals =
       List.map
@@ -490,6 +755,18 @@ module Make (D : Domain.S) = struct
                 name."
                (quoted o.name) first o.line)
       | None -> Hashtbl.add seen (lower o.name) o.line);
+      (match T.parse things o.name with
+      | Ok l when not (Hashtbl.mem seen (lower (T.show l))) ->
+          Hashtbl.add seen (lower (T.show l)) o.line
+      | Ok l when Hashtbl.find seen (lower (T.show l)) <> o.line ->
+          err o.line
+            (Printf.sprintf
+               "Two outcomes are named by one fact, %s, in two spellings \
+                (lines %d and %d). An outcome is declared once."
+               (quoted (T.show l))
+               (Hashtbl.find seen (lower (T.show l)))
+               o.line)
+      | _ -> ());
       match o.how with
       | Unplanned -> ()
       | Parts ps -> List.iter names ps
@@ -502,7 +779,7 @@ module Make (D : Domain.S) = struct
             ws
     in
     List.iter names (goals @ support);
-    if !errors <> [] then Error (List.sort compare !errors)
+    if !errors <> [] then Error (List.sort_uniq compare !errors)
     else
       Ok
         {
@@ -860,10 +1137,11 @@ module Make (D : Domain.S) = struct
                       an outcome that is done when it is known (%s), or give \
                       the value under `known:`."
                      subject (show l)
-                     (String.concat ", "
-                        (List.map
-                           (fun k -> "`" ^ T.show (k, true) ^ "`")
-                           (D.settled_by (fst l))))
+                     (match D.settled_by (fst l) with
+                     | [] -> "a fact that gives the value"
+                     | ks ->
+                         String.concat ", "
+                           (List.map (fun k -> "`" ^ T.show (k, true) ^ "`") ks))
                | `Unknown ->
                    Printf.sprintf
                      "%s %s, but nothing in the plan makes that true and it is \
@@ -1267,8 +1545,16 @@ module Make (D : Domain.S) = struct
         !digits)
     &&
     let m = int_of_string (String.sub s 5 2)
-    and d = int_of_string (String.sub s 8 2) in
-    m >= 1 && m <= 12 && d >= 1 && d <= 31
+    and d = int_of_string (String.sub s 8 2)
+    and y = int_of_string (String.sub s 0 4) in
+    let leap = (y mod 4 = 0 && y mod 100 <> 0) || y mod 400 = 0 in
+    let days =
+      match m with
+      | 2 -> if leap then 29 else 28
+      | 4 | 6 | 9 | 11 -> 30
+      | _ -> 31
+    in
+    m >= 1 && m <= 12 && d >= 1 && d <= days
 
   (** [quoted_name {|"A" for "B"|}] is [Some ("A", {| for "B"|})]. *)
   let quoted_name s =
@@ -1329,8 +1615,18 @@ module Make (D : Domain.S) = struct
     List.iter
       (fun (n : Source.node) ->
         match (header "history of" n.text, key n.text) with
-        | Some t, _ -> title := Some t
-        | None, Some ("plan", f) -> plan_file := Some f
+        | Some t, _ ->
+            if !title <> None then
+              err n.line
+                "`history of` stands twice here. It is said once: neither is \
+                 taken over the other.";
+            title := Some t
+        | None, Some ("plan", f) ->
+            if !plan_file <> None then
+              err n.line
+                "`plan:` stands twice here. A history is of one plan: neither \
+                 line is taken over the other.";
+            plan_file := Some f
         | None, _ -> (
             let date, rest =
               match String.index_opt n.text ' ' with
@@ -1462,7 +1758,7 @@ module Make (D : Domain.S) = struct
         "The history does not say whose it is. Start with `history of NAME`.";
     if !plan_file = None then
       err 1 "The history does not name its plan. Add a line `plan: FILE`.";
-    if !errors <> [] then Error (List.sort compare !errors)
+    if !errors <> [] then Error (List.sort_uniq compare !errors)
     else
       Ok
         {
@@ -1809,7 +2105,7 @@ module Make (D : Domain.S) = struct
       outcome makes. *)
   let own_work st who f =
     (match List.assoc_opt f st.facts with
-      | Some (_, Claimed (by, _, _)) -> by = who
+      | Some (_, Claimed (by, _, _)) -> same_name by who
       | _ -> false)
     && List.exists
          (fun ((o : outcome), _, independent) -> independent && makes o f)
@@ -1817,7 +2113,7 @@ module Make (D : Domain.S) = struct
 
   let claimed_by st who f =
     match List.assoc_opt f st.facts with
-    | Some (_, Claimed (by, _, _)) -> by = who
+    | Some (_, Claimed (by, _, _)) -> same_name by who
     | _ -> false
 
   let attempts_of st key =
@@ -2234,17 +2530,33 @@ module Make (D : Domain.S) = struct
       let ending verb how (r : wayref) =
         (* Work on a way the plan no longer has can still be ended. *)
         match
-          List.find_opt
+          List.filter
             (fun ((on, wn), _) ->
-              lower wn = lower r.way
+              same_name wn r.way
               &&
               match r.of_outcome with
-              | Some n -> lower n = lower on
+              | Some n -> same_name n on
               | None -> true)
             (stranded st)
         with
-        | None -> ending_planned verb how r
-        | Some (key, a) ->
+        | [] -> ending_planned verb how r
+        | _ :: _ :: _ as several ->
+            {
+              st with
+              broken =
+                Printf.sprintf
+                  "%s: more than one way named %s is under way that the plan \
+                   no longer has. Say which: %s."
+                  e.date (quoted r.way)
+                  (String.concat " or "
+                     (List.map
+                        (fun ((on, _), _) ->
+                          Printf.sprintf "`%s for %s`" (quoted r.way)
+                            (quoted on))
+                        several))
+                :: st.broken;
+            }
+        | [ (key, a) ] ->
             let st =
               set key
                 ({ a with ended = Some (how, e.date, e.enote) }
@@ -2463,7 +2775,7 @@ module Make (D : Domain.S) = struct
     in
     let step st e = settle (step st e) in
     let st = List.fold_left step (initial p) h.events in
-    if !errors <> [] then Error (List.sort compare !errors)
+    if !errors <> [] then Error (List.sort_uniq compare !errors)
     else
       match as_of with
       | None ->
@@ -2791,6 +3103,55 @@ module Make (D : Domain.S) = struct
               (Printf.sprintf "it must first have %s"
                  (String.concat ", " (List.map (need st) unmet))))
     | s -> s
+
+  (** Work under way that the standing of its outcome does not show (F23, D23):
+      the outcome's facts say it is done or stopped, or another way of it is the
+      one reported. Standing comes from the facts; work is reported apart from
+      it. *)
+  let unseen_work (st : state) : string list =
+    let going =
+      List.filter_map
+        (fun (((o : outcome), (w : way), outer) as it) ->
+          match attempts_of st (o.name, w.wname) with
+          | ({ ended = None; _ } as a) :: _ -> Some (it, a, standing st outer o)
+          | _ -> None)
+        (ways_of st.plan)
+    in
+    List.filter_map
+      (fun (((o : outcome), (w : way), _), a, s) ->
+        let others =
+          List.filter
+            (fun (((o' : outcome), (w' : way), _), _, _) ->
+              o'.name = o.name && w'.wname <> w.wname)
+            going
+        in
+        let started =
+          Printf.sprintf "%s is under way (started %s by %s) for %s"
+            (quoted w.wname) a.began a.starter (quoted o.name)
+        in
+        match s with
+        | Under_way _ when others = [] -> None
+        | Under_way _ ->
+            Some
+              (Printf.sprintf
+                 "%s, and so %s. One outcome needs one way: end the others \
+                  with `cancelled`."
+                 started
+                 (match others with
+                 | [ ((_, (w' : way), _), _, _) ] -> "is " ^ quoted w'.wname
+                 | _ ->
+                     "are "
+                     ^ String.concat ", "
+                         (List.map
+                            (fun ((_, (w' : way), _), _, _) -> quoted w'.wname)
+                            others)))
+        | _ ->
+            Some
+              (Printf.sprintf
+                 "%s, which is %s. End it with `finished`, `failed` or \
+                  `cancelled`."
+                 started (word s)))
+      going
 
   (** The outcomes that are done, by name. *)
   let finished (st : state) : string list =
@@ -3349,6 +3710,12 @@ module Make (D : Domain.S) = struct
       Printf.bprintf b "\nProblems in what happened (%d)\n"
         (List.length problems);
       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) problems);
+    (let unseen = unseen_work st in
+     if unseen <> [] then (
+       Printf.bprintf b
+         "\nWork under way that the standing does not show (%d)\n"
+         (List.length unseen);
+       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) unseen));
     if st.changes <> [] then (
       Printf.bprintf b "\nChanges to the plan (%d)\n" (List.length st.changes);
       List.iter
@@ -3399,6 +3766,10 @@ module Make (D : Domain.S) = struct
     section "Can start now" !ready (fun o _ -> work_name o);
     section "Under way" !going (fun o r ->
         Printf.sprintf "%s, for %s" r (quoted o.name));
+    (let unseen = unseen_work st in
+     if unseen <> [] then (
+       Printf.bprintf b "\nUnder way, where the outcome stands otherwise\n";
+       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) unseen));
     section "To check" !to_check (fun o r ->
         Printf.sprintf "%s: %s" (quoted o.name) r);
     section "In doubt" !doubtful (fun o r ->

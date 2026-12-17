@@ -1351,3 +1351,37 @@ Chosen in building and open to correction:
 - A scenario may not say how a step ends where the operation has a
   body or a `WAY when:`; that is a problem, not an override.
 
+
+**D49, built for the plan and fact readers (2026-12-17).** Cases P1
+to P44 ([ambiguity.md §6](ambiguity.md)); pinned in
+`test/ambiguity.t`. Chosen in building and open to correction:
+
+- A name of an outcome is refused, unless in quotes, when it has a
+  fact's own words with an undeclared thing where a thing stands,
+  or has a comma and a part that reads as a fact. A wider measure
+  (one word away from a fact) refused sound names and was dropped.
+- `known:`, `must:`, `should:` and the lines of things may repeat
+  and add up; every other line of a plan is said once.
+- Text in quotes is compared exactly; names are not (rule 5 gives
+  names only).
+- `#` begins a comment only with a space or the line's end after
+  it; `#word` in the middle of a line is refused. A check, a note
+  and a way's name may stand whole in quotes.
+- A domain's file is matched without regard to capitals. If two
+  files beside a plan differ only in capitals, neither is chosen
+  and the domain is not found.
+- A domain's `facts:` and `values:` may repeat (a system appends
+  its own facts); `domain:` and `about:` may not.
+- A plural may not begin with `goal`, `plan`, `outcome`, `must`,
+  `should`, `by` or `history`.
+- Not changed: P13 (the form blamed is the nearest by slots that
+  do not fit); P35 (a sound plan does not say which domain file
+  was used).
+
+**D23, item 3, built (2026-12-17).** Work under way that the
+standing of its outcome does not show is listed apart from it, in
+`status` ("Work under way that the standing does not show") and in
+`next`: a way under way on an outcome that is done or stopped, and
+a second way under way beside the one reported. It is not a
+problem of `check` and does not change the exit code. Open to
+correction: whether it should be a problem.

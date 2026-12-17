@@ -32,6 +32,11 @@ let quoted = Domain.quoted
     as its plural. *)
 let taken = [ "domain"; "known"; "rules"; "kinds"; "facts"; "about"; "values" ]
 
+(** Words a line of a plan may begin with and be read by: no plural of a kind
+    begins with one. *)
+let begins_a_line =
+  [ "goal"; "plan"; "outcome"; "must"; "should"; "by"; "history" ]
+
 let key text =
   match String.index_opt text ':' with
   | None -> None
@@ -71,6 +76,32 @@ let shape s =
     | Phrase.Slot k -> "{" ^ String.lowercase_ascii k ^ "}")
   |> String.concat ""
 
+type comparison = { words : string; holds : int -> bool }
+(** A comparison as written, and whether it holds given how the left side
+    compares with the right. *)
+
+let equal = { words = "is"; holds = (fun c -> c = 0) }
+
+let comparisons kind =
+  match kind with
+  | "date" ->
+      [
+        { words = "is on or before"; holds = (fun c -> c <= 0) };
+        { words = "is on or after"; holds = (fun c -> c >= 0) };
+        { words = "is before"; holds = (fun c -> c < 0) };
+        { words = "is after"; holds = (fun c -> c > 0) };
+        equal;
+      ]
+  | "number" ->
+      [
+        { words = "is less than"; holds = (fun c -> c < 0) };
+        { words = "is more than"; holds = (fun c -> c > 0) };
+        { words = "is at most"; holds = (fun c -> c <= 0) };
+        { words = "is at least"; holds = (fun c -> c >= 0) };
+        equal;
+      ]
+  | _ -> [ equal ]
+
 let read text : (checked, (int * string) list) result =
   let errors = ref [] in
   let err line m = errors := (line, m) :: !errors in
@@ -86,6 +117,7 @@ let read text : (checked, (int * string) list) result =
   in
   let name = ref None and summary = ref "" in
   let kinds = ref [] and forms = ref [] and values = ref [] in
+  let top_said = ref [] in
   let kind line s =
     let singular, plural =
       match String.index_opt s '(' with
@@ -94,7 +126,20 @@ let read text : (checked, (int * string) list) result =
             String.trim (String.sub s (i + 1) (String.length s - i - 2)) )
       | _ -> (s, s ^ "s")
     in
-    if singular = "" || plural = "" then
+    (* Brackets hold the plural and nothing else: one pair, at the end. *)
+    let brackets =
+      List.length (String.split_on_char '(' s)
+      + List.length (String.split_on_char ')' s)
+      - 2
+    in
+    let lone_bracket =
+      String.contains singular ')'
+      || String.contains singular '('
+      || String.contains plural '(' || String.contains plural ')'
+      || (brackets <> 0 && brackets <> 2)
+    in
+    let low = String.lowercase_ascii in
+    if singular = "" || plural = "" || lone_bracket then
       err line
         (Printf.sprintf
            "I can't read %s as a kind. Write its name, and its plural in \
@@ -104,8 +149,10 @@ let read text : (checked, (int * string) list) result =
       if
         List.exists
           (fun (k : Domain.kind) ->
-            k.singular = singular || k.plural = plural || k.singular = plural
-            || k.plural = singular)
+            low k.singular = low singular
+            || low k.plural = low plural
+            || low k.singular = low plural
+            || low k.plural = low singular)
           !kinds
       then
         problem line
@@ -114,6 +161,25 @@ let read text : (checked, (int * string) list) result =
               its own two words."
              (quoted singular) (quoted plural))
       else kinds := !kinds @ [ Domain.{ singular; plural } ];
+      if List.mem (low singular) built_in || List.mem (low plural) built_in then
+        problem line
+          (Printf.sprintf
+             "%s is a kind of value already (date, number and text), so a kind \
+              of thing cannot have the name. Rename the kind."
+             (quoted
+                (if List.mem (low singular) built_in then singular else plural)));
+      let first =
+        match String.split_on_char ' ' (low plural) with
+        | w :: _ -> w
+        | [] -> ""
+      in
+      if List.mem first begins_a_line && not (List.mem (low plural) taken) then
+        problem line
+          (Printf.sprintf
+             "A plan lists its things under the plural of their kind, and a \
+              line of a plan that begins %s is read as something else. Give \
+              the kind %s another plural."
+             (quoted first) (quoted singular));
       if List.mem (String.lowercase_ascii plural) taken then
         problem line
           (Printf.sprintf
@@ -126,6 +192,7 @@ let read text : (checked, (int * string) list) result =
   let form (n : Source.node) =
     let about = ref "" and no = ref None in
     let one = ref [] and called = ref None in
+    let said = ref [] in
     let limit = "at most one " in
     let starts p s =
       String.length s >= String.length p
@@ -136,6 +203,16 @@ let read text : (checked, (int * string) list) result =
         (if c.children <> [] then
            let (g : Source.node) = List.hd c.children in
            err g.line "Nothing belongs under this line.");
+        (match key c.text with
+        | Some ((("about" | "not so" | "called") as k), _) ->
+            if List.mem k !said then
+              problem c.line
+                (Printf.sprintf
+                   "`%s:` is said twice under %s. It is said once: neither is \
+                    taken over the other."
+                   k (quoted n.text));
+            said := k :: !said
+        | _ -> ());
         match key c.text with
         | Some ("about", v) -> about := v
         | Some ("not so", v) -> no := Some (c.line, v)
@@ -193,6 +270,16 @@ let read text : (checked, (int * string) list) result =
   in
   List.iter
     (fun (n : Source.node) ->
+      (match key n.text with
+      | Some ((("domain" | "about") as k), _) ->
+          if List.mem k !top_said then
+            problem n.line
+              (Printf.sprintf
+                 "`%s:` stands twice at the top of the domain. It is said \
+                  once: neither is taken over the other."
+                 k);
+          top_said := k :: !top_said
+      | _ -> ());
       match key n.text with
       | Some ("domain", v) when v <> "" -> name := Some v
       | Some ("about", v) -> summary := v
@@ -212,7 +299,43 @@ let read text : (checked, (int * string) list) result =
                          "%s is a kind of value already: date, number and text \
                           need no line."
                          (quoted k))
-                  else values := !values @ [ (k, commas ws) ]
+                  else if List.mem_assoc k !values then
+                    problem c.line
+                      (Printf.sprintf
+                         "The kind of value %s is given twice. Its words are \
+                          listed once."
+                         (quoted k))
+                  else
+                    let ws = commas ws in
+                    let low = String.lowercase_ascii in
+                    List.iter
+                      (fun w ->
+                        (* `not small` beside `small`: the denial, or a value? *)
+                        let n = String.length w in
+                        if
+                          n > 4
+                          && low (String.sub w 0 4) = "not "
+                          && List.exists
+                               (fun x -> low x = low (String.sub w 4 (n - 4)))
+                               ws
+                        then
+                          problem c.line
+                            (Printf.sprintf
+                               "%s has the words %s and %s, so a sentence with \
+                                %s could be the one value or the denial of the \
+                                other. Give the first another word."
+                               (quoted k) (quoted w)
+                               (quoted (String.sub w 4 (n - 4)))
+                               (quoted w));
+                        if
+                          List.length (List.filter (fun x -> low x = low w) ws)
+                          > 1
+                        then
+                          problem c.line
+                            (Printf.sprintf "%s has the word %s twice."
+                               (quoted k) (quoted w)))
+                      (List.sort_uniq compare ws);
+                    values := !values @ [ (k, ws) ]
               | _ ->
                   err c.line
                     (Printf.sprintf
@@ -246,6 +369,7 @@ let read text : (checked, (int * string) list) result =
              (quoted k)))
     values;
   let seen = Hashtbl.create 16 in
+  let filled = Hashtbl.create 64 in
   List.iter
     (fun f ->
       let check line s =
@@ -277,6 +401,10 @@ let read text : (checked, (int * string) list) result =
                 ends and the next begins cannot be told. Put a word between \
                 them."
                (quoted s));
+        if String.lowercase_ascii (Phrase.normalise s) = "nothing" then
+          problem line
+            "\"nothing\" cannot be a fact: under `needs:` it says that a way \
+             needs nothing. Give the fact other words.";
         (match Hashtbl.find_opt seen (shape s) with
         | Some other ->
             problem line
@@ -285,7 +413,42 @@ let read text : (checked, (int * string) list) result =
                   could not say which is meant. Reword one of them."
                  (quoted s) other)
         | None -> ());
-        Hashtbl.replace seen (shape s) line
+        Hashtbl.replace seen (shape s) line;
+        (* With one of its words in a slot for a value, a sentence may read
+           as another: each such reading is kept, and a meeting is said. *)
+        let rec fill = function
+          | [] -> [ ("", []) ]
+          | Phrase.Text t :: rest ->
+              List.map
+                (fun (x, ws) -> (String.lowercase_ascii t ^ x, ws))
+                (fill rest)
+          | Phrase.Slot k :: rest ->
+              let tails = fill rest in
+              let k' = String.lowercase_ascii k in
+              List.map (fun (x, ws) -> ("{" ^ k' ^ "}" ^ x, ws)) tails
+              @ List.concat_map
+                  (fun w ->
+                    List.map
+                      (fun (x, ws) ->
+                        (String.lowercase_ascii w ^ x, (k, w) :: ws))
+                      tails)
+                  (Option.value (List.assoc_opt k values) ~default:[])
+        in
+        List.iter
+          (fun (v, ws) ->
+            (match Hashtbl.find_opt filled v with
+            | Some (other, s', ws') when s' <> s && (ws <> [] || ws' <> []) ->
+                let k, w = List.hd (ws @ ws') in
+                problem line
+                  (Printf.sprintf
+                     "With %s for {%s}, %s and %s (line %d) read the same, so \
+                      a plan could not say which is meant. Reword one, or give \
+                      the value another word."
+                     (quoted w) k (quoted s) (quoted s') other)
+            | _ -> ());
+            if not (Hashtbl.mem filled v) then
+              Hashtbl.replace filled v (line, s, ws))
+          (fill p)
       in
       check f.fline f.yes;
       if f.no <> "" then check f.fline f.no;
@@ -324,7 +487,13 @@ let read text : (checked, (int * string) list) result =
                      "The name %s must have the slots of %s other than {%s}, \
                       in the same order, so that it names one value."
                      (quoted c) (quoted f.yes) v);
-              check f.fline (c ^ " is known")
+              check f.fline (c ^ " is known");
+              (* The sentences a named value brings: none may read as one
+                 the domain writes itself. *)
+              List.iter
+                (fun (cmp : comparison) ->
+                  check f.fline (Printf.sprintf "%s %s {%s}" c cmp.words v))
+                (comparisons v)
           | _ ->
               problem f.fline
                 (Printf.sprintf
@@ -410,6 +579,24 @@ let scan_number s at =
     Some (digits (whole + 1))
   else Some whole
 
+(** Whole days, in figures: no sign and no fraction. *)
+let scan_days s at =
+  let n = String.length s in
+  let rec digits i = if i < n && digit s.[i] then digits (i + 1) else i in
+  let stop = digits at in
+  if stop = at || (stop < n && (s.[stop] = '.' || s.[stop] = ',')) then None
+  else Some stop
+
+(** A number is its value: `1`, `1.0` and `01` are one number, written `1`. *)
+let canon_number w =
+  match float_of_string_opt w with
+  | None -> w
+  | Some f ->
+      if Float.is_integer f && Float.abs f < 1e15 then Printf.sprintf "%.0f" f
+      else
+        let t = Printf.sprintf "%.12g" f in
+        t
+
 let scan_text s at =
   let n = String.length s in
   if at < n && s.[at] = '"' then
@@ -418,35 +605,10 @@ let scan_text s at =
     | None -> None
   else None
 
-type comparison = { words : string; holds : int -> bool }
-(** A comparison as written, and whether it holds given how the left side
-    compares with the right. *)
-
-let equal = { words = "is"; holds = (fun c -> c = 0) }
-
-let comparisons kind =
-  match kind with
-  | "date" ->
-      [
-        { words = "is on or before"; holds = (fun c -> c <= 0) };
-        { words = "is on or after"; holds = (fun c -> c >= 0) };
-        { words = "is before"; holds = (fun c -> c < 0) };
-        { words = "is after"; holds = (fun c -> c > 0) };
-        equal;
-      ]
-  | "number" ->
-      [
-        { words = "is less than"; holds = (fun c -> c < 0) };
-        { words = "is more than"; holds = (fun c -> c > 0) };
-        { words = "is at most"; holds = (fun c -> c <= 0) };
-        { words = "is at least"; holds = (fun c -> c >= 0) };
-        equal;
-      ]
-  | _ -> [ equal ]
-
 let order kind a b =
   match kind with
   | "number" -> compare (float_of_string a) (float_of_string b)
+  | "text" -> compare a b
   | _ -> compare (String.lowercase_ascii a) (String.lowercase_ascii b)
 
 type named = {
@@ -507,7 +669,7 @@ let domain (m : t) : (module Domain.S) =
   let offset = function
     | 0 -> ""
     | s ->
-        Printf.sprintf "{number} days %s " (if s < 0 then "before" else "after")
+        Printf.sprintf "{days} days %s " (if s < 0 then "before" else "after")
   in
   let made =
     List.concat_map
@@ -606,7 +768,15 @@ let domain (m : t) : (module Domain.S) =
               no;
               about;
               shown;
-              make = (fun args -> (i, args));
+              make =
+                (fun args ->
+                  ( i,
+                    List.map2
+                      (fun k a -> if k = "number" then canon_number a else a)
+                      (let ks = Phrase.slots (Phrase.of_string yes) in
+                       if List.length ks = List.length args then ks
+                       else List.map (fun _ -> "") args)
+                      args ));
               args = (fun (j, args) -> if i = j then Some args else None);
             })
         (List.map (fun (f : form) -> (f.yes, denial f, f.about, true)) m.forms
@@ -618,6 +788,7 @@ let domain (m : t) : (module Domain.S) =
       | "date" -> Some scan_date
       | "number" -> Some scan_number
       | "text" -> Some scan_text
+      | "days" -> Some scan_days
       | _ -> None
 
     let written k =
@@ -625,6 +796,10 @@ let domain (m : t) : (module Domain.S) =
       | "date" -> Some "A date is a day that exists, written as 2027-04-03."
       | "number" -> Some "A number is written in figures: 95 or 9.5."
       | "text" -> Some "A text is written in quotes."
+      | "days" ->
+          Some
+            "A number of days is whole and written in figures: `3 days \
+             before`. For the other direction say `after`."
       | _ ->
           Option.map
             (fun ws ->

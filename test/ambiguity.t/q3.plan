@@ -1,0 +1,10 @@
+plan P
+domain: g
+beds: X, Y
+goal G
+  done when: X is sown
+  check: c
+  due: 0x10 days after 2027-01-01
+  by W
+    needs: nothing
+    tries: 0b11

@@ -1,0 +1,10 @@
+plan P
+domain: G
+beds: X, Y
+goal G
+  done when: X is sown
+  check: "see ticket #12 first"
+  note: "issue #7, and more"
+  rules: independent
+  by "Plan #2"
+    needs: nothing

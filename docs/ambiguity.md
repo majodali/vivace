@@ -240,7 +240,32 @@ system, data and expression readers; pinned in `test/system.t`
 | D3, D7 | As before |
 | D4, D5 | Problems |
 | Said twice | `about:`, `data:`, `domain:`, `started by:`, `record of:`, `does:`, `ends:`, `gives:` twice in one place: a problem. A fact beside its denial under `needs:` or `achieves:`: a problem |
-| P1 to P44 | Not yet: the next P/Ex iteration |
+| P1, P7, P8 | A problem where the things are declared, and where a sentence then has two readings; the message shows each reading with its things in brackets |
+| P2, P3, P5, P6 | Problems of the domain: a value word that makes two sentences read alike; a value beginning `not ` beside the value; a hand-written sentence that a `called:` value gives |
+| P4 | Stated in the reference: names match without regard to capitals or spacing |
+| P9 | A number is its value in a fact as in a comparison: `1` and `1.0` are one fact |
+| P10 | Text is compared as written, capitals included |
+| P11, P12 | Days are figures only: `2.9 days`, `-5 days`, `0x10 days`, `tries: 0b11` are refused |
+| P13 | The form blamed is the one with fewest slots that do not fit. Still a guess when no form fits well |
+| P14 | A comma inside quotes does not cut. A lone number between commas (`1,000`) is refused |
+| P15 | `#` inside quotes is text. `#word` in the middle of a line is refused; `# ` begins a comment |
+| P16 | A domain may not have a fact `nothing` |
+| P17, P18, P33, P34, P40 | As before |
+| P19, P20, P21 | Problems. A name in quotes is only a name |
+| P22 to P25 | Problems: said once, and no fact beside its denial |
+| P26 to P32 | Problems of the domain |
+| P35 | Not changed: the domain beside the plan is used, and the message of a faulty domain says where it was found. A sound plan does not say which was used |
+| P36 | The file is found whatever its capitals; the name is compared likewise |
+| P37, P38 | Read at the top of the file only; a history is a file whose first line begins `history of` |
+| P39 | A problem |
+| P41 | Reported in the record: say which, with `for "OUTCOME"` |
+| P42 | One person |
+| P43 | Refused: an event's date is a day that exists |
+| P44 | A way's name may stand in quotes in the plan; a quote mark inside a name is still refused |
+
+Pinned in `test/ambiguity.t`. The audit's own domain
+(`ambiguity-inputs/pex/g.domain`) is now refused as a domain, so
+the test uses a sound copy of it.
 
 Still to do in these readers: one tokenizer shared by all of them.
 What a near fact is, is a measure chosen in building (the words left

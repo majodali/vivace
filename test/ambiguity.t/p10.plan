@@ -1,0 +1,8 @@
+plan P
+domain: g
+beds: X, Y
+goal G
+  done when: X is sown
+  check: c
+  by W
+    needs: Q is dug over, X is nxt to Y, X is huge

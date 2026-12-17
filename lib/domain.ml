@@ -116,45 +116,78 @@ module Tools (D : S) = struct
           things
 
   let parse ?undeclared (things : thing list) text : (literal, string) result =
-    let strict =
-      List.find_map
+    (* Every reading: each form, stated and denied, each way its slots can be
+       filled. More than one is refused, not resolved (D49). *)
+    let readings =
+      List.concat_map
         (fun (form, yes, no) ->
-          match
-            Phrase.match_strict ~scan:D.scan yes ~names:(names things) text
-          with
-          | Some args -> Some (form.make args, true)
-          | None -> (
-              match
-                Phrase.match_strict ~scan:D.scan no ~names:(names things) text
-              with
-              | Some args -> Some (form.make args, false)
-              | None -> None))
+          let of_ t positive =
+            List.map
+              (fun args ->
+                let f = form.make args in
+                let l =
+                  match (positive, D.states f) with
+                  | true, Some g -> (g, true)
+                  | _ -> (f, positive)
+                in
+                ( l,
+                  Phrase.render t (List.map (fun a -> "[" ^ a ^ "]") args),
+                  Phrase.to_string t ))
+              (Phrase.match_all ~scan:D.scan t ~names:(names things) text)
+          in
+          of_ yes true @ of_ no false)
         compiled
     in
-    match strict with
-    | Some (f, true) when D.states f <> None ->
-        Ok (Option.get (D.states f), true)
-    | Some l -> Ok l
-    | None -> (
+    let distinct =
+      List.fold_left
+        (fun acc ((l, _, _) as r) ->
+          if List.exists (fun (m, _, _) -> m = l) acc then acc else acc @ [ r ])
+        [] readings
+    in
+    match distinct with
+    | [ (l, _, _) ] -> Ok l
+    | (_, a, ta) :: (_, b, tb) :: _ ->
+        Error
+          (if ta <> tb then
+             Printf.sprintf
+               "%s can be read as two facts: as `%s` and as `%s`. Nothing is \
+                chosen between them. Rename a thing, or have the domain reword \
+                one of the sentences."
+               (quoted (Phrase.normalise text))
+               ta tb
+           else
+             Printf.sprintf
+               "%s can be read two ways, with the things in brackets: %s, or \
+                %s. Two declared names fit the same words. Rename one."
+               (quoted (Phrase.normalise text))
+               a b)
+    | [] -> (
+        let fits (k, written) =
+          match D.scan k with
+          | Some scanner -> scanner written 0 = Some (String.length written)
+          | None ->
+              List.exists
+                (fun n ->
+                  String.lowercase_ascii n = String.lowercase_ascii written)
+                (names things k)
+        in
+        (* Of the sentences the words fit loosely, the one with the fewest
+           slots that do not fit is the one meant, as far as can be told. *)
         let loose =
-          List.find_map
+          List.concat_map
             (fun (_, yes, no) ->
-              match Phrase.match_loose yes text with
-              | Some r -> Some r
-              | None -> Phrase.match_loose no text)
+              List.filter_map (fun t -> Phrase.match_loose t text) [ yes; no ])
             compiled
+          |> List.map (fun slots ->
+              (List.length (List.filter (fun s -> not (fits s)) slots), slots))
+          |> List.filter (fun (n, _) -> n > 0)
+          |> List.stable_sort (fun (a, _) (b, _) -> compare a b)
+          |> function
+          | (_, slots) :: _ -> Some slots
+          | [] -> None
         in
         match loose with
         | Some slots ->
-            let fits (k, written) =
-              match D.scan k with
-              | Some scanner -> scanner written 0 = Some (String.length written)
-              | None ->
-                  List.exists
-                    (fun n ->
-                      String.lowercase_ascii n = String.lowercase_ascii written)
-                    (names things k)
-            in
             let bad = List.find (fun s -> not (fits s)) slots in
             let k, written = bad in
             let declared = names things k in
@@ -220,6 +253,23 @@ module Tools (D : S) = struct
                   else " Closest: " ^ String.concat "; " top ^ ".")
               ^ Printf.sprintf
                   " Run `vivace domain %s` to see every fact it has." D.name))
+
+  (** A sentence that has a fact's own words, with something the plan does not
+      declare where a thing stands: the sentence of the domain it fits. *)
+  let misnamed text : string option =
+    List.find_map
+      (fun ((form : D.fact form), yes, no) ->
+        if not form.shown then None
+        else
+          List.find_map
+            (fun t ->
+              if Phrase.slots t = [] then None
+              else
+                Option.map
+                  (fun _ -> Phrase.to_string t)
+                  (Phrase.match_loose t text))
+            [ yes; no ])
+      compiled
 
   (** Words that are not a fact, yet one word away from one: the form they are
       close to. The names of things are set aside before the words are compared.

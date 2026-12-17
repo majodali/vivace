@@ -1,0 +1,16 @@
+plan P
+domain: g
+beds: X, Y
+goal G
+  done when: X is sown
+  by Sow by hand
+    needs: nothing
+  or by Sow by drill
+    needs: nothing
+goal H
+  done when: Y is sown
+  must: Y is small
+  by Scatter
+    needs: nothing
+  or by Plant out
+    needs: nothing

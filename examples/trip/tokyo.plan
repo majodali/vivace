@@ -50,7 +50,7 @@ outcome Everything is ready to leave
       note: one day, costs more
     or others
 
-  outcome Travel is booked
+  outcome "Travel is booked"
     done when: Flight out is booked, Flight home is booked, Flight out is paid for, Flight home is paid for
 
     by Book direct with the airline

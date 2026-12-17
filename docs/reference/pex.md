@@ -39,7 +39,40 @@ outcome the brief is agreed
 ```
 
 Indentation shows what belongs to what. Use spaces. `#` starts a
-comment. A trailing colon after a name is allowed.
+comment when it begins the line or follows a space. Inside double quotes `#` is a
+character like any other. A `#` with a word straight after it in
+the middle of a line (`ticket #12`) is refused: put a space after
+it for a comment, or put the words in quotes. A trailing colon
+after a name is allowed.
+
+**One reading only.** A text that can be read in more than one way
+is refused, and the message says what the readings are; nothing is
+chosen between them.
+
+- Names of things, outcomes, ways and people are matched without
+  regard to capitals or to how many spaces stand between words:
+  `north` and `North` are one bed, `ana` and `Ana` one person. A
+  thing is declared once.
+- Double quotes mark words that are only a name or only free words:
+  `outcome "Travel is booked"`, `by "Plan #2"`, `check: "see ticket
+  #12"`. Nothing inside quotes is read. An outcome's name that has
+  the words of a fact about something the plan does not declare, or
+  a comma with a fact beside it, must be in quotes or be made the
+  fact.
+- A line that is said once (`plan`, `domain:`, `rules:` at the top;
+  `done when:`, `check:`, `note:`, `rules:`, `due:`, `should be done
+  by:` on an outcome; `needs:`, `also gives:`, `tries:`, `note:` on
+  a way) is a problem when it stands twice. Lines that add to a list
+  (`known:`, `must:`, `should:`, a kind's things) may repeat; a fact
+  beside its denial, or the same fact twice, in one list is a
+  problem.
+- A number is its value: `1`, `1.0` and `01` are the same number. It
+  is written without a comma (`1000`). Days are whole and counted
+  forward: `3 days before`, never `2.5 days` or `-3 days`. A date is
+  a day that exists. Text in quotes is compared as written, capitals
+  included.
+- `domain:` and `history of` are read at the top of the file only;
+  a history begins with `history of`.
 
 ## The top of a plan
 
@@ -89,7 +122,9 @@ was only `observed:` is never put in doubt. See
 
 A thing must be declared at the top before a fact can name it. A name
 may be several words (`journeys: the flight out, the flight home`) and
-is written in facts exactly as declared.
+is written in facts as declared; capitals and spacing do not matter.
+If two declared names fit the same words of a sentence in different
+ways, the sentence is refused and one of them must be renamed.
 
 Under `known:`, the denying form records something known to be false:
 `Tom has no valid passport`. A plan can then include an outcome that

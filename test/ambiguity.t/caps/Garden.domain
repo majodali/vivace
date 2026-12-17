@@ -1,0 +1,9 @@
+domain: Garden
+about: test
+
+kinds: bed
+
+facts:
+  {bed} is sown
+    about: x
+    not so: {bed} is not sown

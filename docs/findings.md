@@ -476,8 +476,11 @@ carry both. This is also what made "in doubt", "to check" and "limit
 broken" each a special case of standing (F18, H4).
 *Consequence for Allegro.* A state machine with one state per element
 does not fit an element with two independent aspects.
-*Status.* Open. The first thing to settle when the state of an outcome
-is given a model.
+*Status.* The report is built as D23 ruled (2026-12-17): work under
+way that the standing of its outcome does not show is listed in
+`status` and `next`, apart from the standing. The model question is
+still open: the first thing to settle when the state of an outcome is
+given a model.
 
 ### F24. A deadline is about a date in the world, and the history has two dates
 
@@ -1247,3 +1250,28 @@ grammar-to-model mapping (D46) is what would remove it, and the
 evidence for doing it before more notation is now strong.
 *Status.* Plain faults fixed; proposals ruled (D53) and built. Not trialled.
 
+
+### F61. The plan and fact readers under D49: thirty silent choices, and what refusing them cost
+
+*Found.* Of the 44 cases of the audit, 33 were choices made in
+silence. Refusing them changed one line of one example (an
+outcome's name, `Travel is booked`, that has a fact's words about a
+thing the plan does not declare; it is now in quotes) and no pinned
+answer to a question. The first measure tried for "a name that is
+nearly a fact" (the one used for a step's words, F53) refused sound
+names in two examples (`Pages built`, `The site is launched`); it
+was narrowed to a fact's own words with an undeclared thing.
+*Evidence.* `test/ambiguity.t`; `examples/trip/tokyo.plan`;
+`docs/ambiguity.md` §6.
+*Consequence for Vivace.* As F54 for the system readers: the rule
+costs sound texts almost nothing. The two measures of "nearly a
+fact" now differ between the plan reader and the system reader,
+which is the tokenizer debt (H13) again: each reader carries its
+own idea of where free words end. The audit's own domain was
+unsound under the rule, so a rule about readings is partly a rule
+about what may be declared.
+*Consequence for Allegro.* A check of a vocabulary for sentences
+that can collide once values are put in slots is cheap and found
+real collisions in a domain written to be ordinary.
+*Status.* Built. Not trialled on a reader. P13 (which form to blame
+for a sentence that is no fact) is still a guess; P35 is unchanged.

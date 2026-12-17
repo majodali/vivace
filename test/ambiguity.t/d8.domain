@@ -1,0 +1,20 @@
+domain: zzz
+Domain: h
+about: one
+about: two
+kinds: a(b)(c), person (people) of note, bed
+facts:
+  {bed} is dug
+    About: x
+    AT MOST ONE {bed}
+    not so: {bed} is not dug
+  {a} is dug
+    about: x
+    not so: {a} is not dug
+  {person (people) of note} is dug
+    about: x
+    not so: {person (people) of note} is not dug
+facts:
+  {bed} is wet
+    about: x
+    not so: {bed} is dry

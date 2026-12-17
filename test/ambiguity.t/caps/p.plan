@@ -1,0 +1,8 @@
+plan P
+domain: garden
+beds: X
+goal G
+  done when: X is sown
+  check: look
+  by W
+    needs: nothing

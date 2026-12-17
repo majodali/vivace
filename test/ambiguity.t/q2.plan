@@ -1,0 +1,8 @@
+plan P
+beds:
+  X
+  domain: website
+domain: g
+goal G
+  done when: X is sown
+  check: c

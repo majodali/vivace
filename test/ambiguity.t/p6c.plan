@@ -1,0 +1,12 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X has motto "Menu"
+goal G
+  done when: Y is sown
+  check: c
+  by W
+    needs: the motto of X is "menu"
+  or by W2
+    needs: the motto of X is not "menu"

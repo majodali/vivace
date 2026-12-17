@@ -186,7 +186,17 @@ type resolver =
 
 let beside : resolver =
  fun ~read ~dir name ->
-  let path = Filename.concat dir (name ^ ".domain") in
+  (* The file's name is matched without regard to capitals, as the name is. *)
+  let want = String.lowercase_ascii name ^ ".domain" in
+  let files =
+    try
+      List.filter
+        (fun f -> String.lowercase_ascii f = want)
+        (Array.to_list (Sys.readdir dir))
+    with Sys_error _ -> []
+  in
+  let file = match files with [ f ] -> f | _ -> name ^ ".domain" in
+  let path = Filename.concat dir file in
   match read path with Ok text -> Some (text, path) | Error _ -> None
 
 let shipped : resolver =
@@ -218,7 +228,7 @@ let model ?(extra = "") ~read ~dir name :
           Error
             (snd
                (unreadable (Printf.sprintf "domain %s (%s)" name where) errors))
-      | Ok c when c.model.name <> name ->
+      | Ok c when String.lowercase_ascii c.model.name <> name ->
           Error
             (Printf.sprintf
                "The domain found for \"%s\" (%s) calls itself \"%s\". The name \
@@ -248,14 +258,25 @@ let starts_with prefix line =
   String.length line > n
   && String.lowercase_ascii (String.sub line 0 n) = prefix
 
+(** What follows [prefix] on the first line of the file's top level that begins
+    with it. A line indented under another is not at the top. *)
 let line_after prefix text =
   String.split_on_char '\n' text
-  |> List.find_map (fun line ->
-      let line = String.trim (Source.strip_comment line) in
-      if starts_with prefix line then
+  |> List.find_map (fun raw ->
+      let line = String.trim (Source.strip_comment raw) in
+      if raw <> "" && (raw.[0] = ' ' || raw.[0] = '\t') then None
+      else if starts_with prefix line then
         let n = String.length prefix in
         Some (String.trim (String.sub line n (String.length line - n)))
       else None)
+
+(** A history is a file whose first line begins `history of`. *)
+let is_history text =
+  String.split_on_char '\n' text
+  |> List.find_map (fun raw ->
+      let line = String.trim (Source.strip_comment raw) in
+      if line = "" then None else Some (starts_with "history of " line))
+  |> Option.value ~default:false
 
 (** A domain document has kinds or facts at its top and is not a plan. *)
 let is_domain text =
@@ -292,7 +313,7 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
   | Error m -> (2, m ^ "\n")
   | Ok text -> (
       let loaded =
-        if line_after "history of " text = None then Ok (text, None)
+        if not (is_history text) then Ok (text, None)
         else
           match line_after "plan:" text with
           | None ->

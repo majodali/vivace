@@ -160,8 +160,11 @@ conditions under `needs:` and `achieves:`, which need refused, names
 checked with nothing run, a record held inside made in a body, how
 a step with nothing to run ends. Not yet trialled.
 
-**Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
-as the next P/Ex iteration; one proposal on what a step gives (its
+The plan and fact readers under D49 (P1 to P44) are built, with
+the report of F23 as D23 ruled (`test/ambiguity.t`, finding F61).
+Not yet trialled on a reader.
+
+**Owed:** a trial of the plan reader's new refusals; one proposal on what a step gives (its
 answer as the user it creates, §19; an answer that is "if any",
 §23); a trial of increment 9. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the
@@ -170,7 +173,7 @@ grammar-to-model mapping (D46) would remove.
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
 notation (rules, "every");
-"for each"; and, first in the next P/Ex iteration, finding F23.
+"for each".
 
 ## 3. Done
 
@@ -206,3 +209,4 @@ notation (rules, "every");
 | 2026-12-16 | The fourth system trial (`usability/system-4`): bodies and two scenarios written and passing; after it, values that cannot be worked out are refused, goals and `makes true:` may speak of a step's answer, a broken run is one problem (F45 to F48) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | Data model increment 5 (D47): one expression language for the plain form (`lib/expr.ml`), read once, checked with nothing run, worked out on the engine; `numbered from` on a field; `add RECORD to {SLOT}.FIELD`; plain values in slots, given by a step or a scenario; the repair shop as a second example with scenarios | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-16 | The fifth system trial (`usability/system-5`): a clinic's operations, activity and two scenarios, clean at the fifth check; five of six planted mistakes found with nothing run. After it: the longer of two fitting sentences is taken, a plain value may be `missing`, a list held inside is counted and shown, nothing is run while a body has a problem (F49 to F52) | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-17 | D49 for the plan and fact readers (P1 to P44): two readings refused in facts, names, values, lines said twice, comments, domain lookup and histories; work under way reported apart from standing (D23 item 3, F23). One example line changed. Not trialled. Finding F61 | the branch `claude/dreamy-cerf-apf9g4` |

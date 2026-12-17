@@ -1,0 +1,12 @@
+plan P
+domain: g
+beds: X, Y
+known:
+  X has motto "a #1 bed"
+  Y has motto "go # slow"
+goal G
+  done when: X is sown
+  check: see ticket #12 first
+  note: issue #7
+  by W
+    needs: the motto of X is "a, b"
