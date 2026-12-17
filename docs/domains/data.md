@@ -1,95 +1,97 @@
 # The data model domain
 
-This document defines the data model domain as it now stands. It is
-ordered by what the model is, not by when each part was built.
+This document defines the data model domain as it now stands. The
+domain stands on its own: a data model does not know how it is
+used, and nothing here speaks of components, activities, steps or
+scenarios. Those belong to the software system model, and how a
+system uses a data model is defined there
+([system.md §11](system.md#11-a-system-on-a-data-model)) (D55).
 
 | Section | What it gives |
 |---|---|
-| 1. Purpose | What the domain is for, and how far it has got |
+| 1. What a data model is | The definition, its boundary, and how far it has got |
 | 2. Words used here | Each term the rest relies on, with an example |
-| 3. The model | Its parts, one by one: what each says, why it is there, where it is specified and where it was argued |
+| 3. The model | Its elements, one by one: what each says, why it is there, where it is specified and where it was argued |
 | 4. What the model cannot say yet | The known gaps, in one place |
-| 5. Open proposal | The one thing waiting for a ruling |
-| 6. How it got here | One line for each increment and trial |
+| 5. Open question | Where operation definitions are written |
+| 6. How it got here | One line for each increment |
 
 Beside it: the notation in full is in
-[reference/data.md](../reference/data.md) and
-[reference/system.md](../reference/system.md); every proposal with
-its options, and every increment as it was built, is in
+[reference/data.md](../reference/data.md); every proposal with its
+options, and every increment as it was built, is in
 [data-record.md](data-record.md) (cited below as `R7`, `R12`);
 rulings are in [decisions.md](../decisions.md) (`D35`); what trials
 taught is in [findings.md](../findings.md) (`F45`).
 
-## 1. Purpose
+## 1. What a data model is
 
-The data model domain says what data a software system keeps and
-passes: the types and structures an application uses (records,
-collections, questions, what is kept where). It is narrower than
-the modeling system, and it is not a domain model, which describes
-the world whatever the solution ([terms.md](../terms.md), D25,
-D32).
+A data model is a set of related data type definitions and other
+elements that go with them: the collections in which data is kept,
+conditions and questions over the data, example data, and
+definitions of operations on the data. It describes the types and
+structures an application uses ([terms.md](../terms.md), D25, D32).
 
-Within the prototype it has one job: to make a model of a system
-something that can be **run and tested**, not only read. A system
-model says who asks whom for what ([system.md](system.md)). With a
-data model beside it, the same activities can be checked against
-typed operations and then run on example records, so that a
-scenario is both an explanation and a functional test (D33).
+**Its boundary.**
 
-A mature data model lets its user do five things. The first three
-are built; the last two are not begun.
+- It is not a domain model, which describes the world whatever the
+  solution. A data model may say how it relates to one (§3.7), and
+  that is its only tie to another model.
+- It does not know who uses it. Which part of a system keeps a
+  collection, who asks for an operation, in what order and to what
+  end: none of that is in a data model.
+- Primitive operations are assumed, not defined: arithmetic and
+  comparison on simple values, and the basic operations on
+  collections and other structured types (add, get, find, change,
+  remove, count, sum, reach a field). A data model defines
+  operations built from these (§3.6).
+
+A mature data model lets its user do five things.
 
 | # | A user can | State |
 |---|---|---|
-| 1 | Say what records a system keeps, and have the tool find what is malformed or undecided | Built (§3.1 to §3.3) |
-| 2 | Write example records, and ask questions of them | Built (§3.4, §3.5) |
-| 3 | Say what a component keeps and can do, and run an activity of the system on example records, with what is expected afterwards | Built, with one gap that §5 proposes to close (§3.6 to §3.9) |
+| 1 | Define types and how they relate, and have the tool find what is malformed or undecided | Built (§3.1 to §3.3) |
+| 2 | Write example data, and ask questions of it | Built (§3.4, §3.5) |
+| 3 | Define operations on the data, checked against the types and run on example data | Built, but written and run only from a system model: §5 |
 | 4 | Derive a first data model from a domain model by a transformation | Not begun |
 | 5 | Relate a new version of a data model to the old, and carry data over | Not begun |
 
 ## 2. Words used here
 
-The examples are from `examples/systems/library.data` and
-`library.system`.
+The examples are from `examples/systems/library.data`.
 
 | Word | Meaning | Example |
 |---|---|---|
-| **Record** | A named thing with named fields | `a loan has: copy, member, lent on, due` |
-| **Repository** | Where records of some types are kept | `loans register: keeps loans` |
+| **Type** | What a value may be: a simple type, a collection, or a record | `date`; `a list of text`; `a loan` |
+| **Record** | A type with named fields | `a loan has: copy, member, lent on, due` |
+| **Repository** | A named collection in which records of some types are kept | `loans register: keeps loans` |
 | **Example set** | Named records written out as tables, checked against their types | `examples: a quiet week` |
+| **Condition** | Something that is so or not so of the data. One model (§3.5), two written forms: in words, and the *plain form* with signs and brackets | `due is before 2026-12-20`; `due < 2026-12-20` |
 | **Question** | Records of one type, or a count of them, where a condition holds | `loans where returned on is missing` |
-| **Condition** | Something that is so or not so of records. One model (§3.5), two written forms: in words, and the *plain form* with signs and brackets | `due is before 2026-12-20`; `due < 2026-12-20` |
-| **Fact** | A sentence of the domain model about things of the world | `the copy is lent to the member` |
-| **Meaning** (of a fact) | The condition on the records that makes the fact so | `exists(loans where copy = {copy} and ...)` |
-| **Component** | A part of a system that keeps repositories and can be asked to do things | `loans register` |
-| **Operation** | One thing a component can do, declared as a sentence with slots | `lend {copy} to {member}` |
+| **Operation** | A named thing that can be done to the data, defined as a sentence with slots | `lend {copy} to {member}` |
 | **Slot** | A place in an operation's sentence for a record or a plain value | `{copy}`, `{phone: text}` |
-| **Answer** | What an operation gives back to whoever asked | `gives: a loan` |
+| **Answer** | What an operation gives back | `gives: a loan` |
 | **Ending** | One of the named ways an operation can end | `ends: lent, already out` |
-| **Body** | What an operation does to the records, so that it can be run | `does: add loan: copy = {copy}, ...` |
-| **Activity** | Exchanges between the participants of a system toward a goal | `activity Borrow a copy` |
-| **Step** | One line of an activity: someone asks or tells someone something. When it is addressed to a component and its words fit one of that component's operations, the step is that operation being asked for, with the step's things in the slots | `member asks loans register: lend the copy to the member` |
-| **Thing of an activity** | Something the steps may speak of by name. It exists from the start (`concerns: a copy, the member`), or is a value a participant gives in a step (`the phone`), or is the answer of an earlier step | `the copy`, `the loan` |
-| **Scenario** | One run of an activity on an example set, with what is given and what is expected | `scenario Tom asks twice` |
+| **Body** | What an operation does, in primitive operations | `add loan: copy = {copy}, ...` |
+| **Fact** | A sentence of a domain model about things of the world | `the copy is lent to the member` |
+| **Meaning** (of a fact) | The condition on the data that makes the fact so | `exists(loans where copy = {copy} and ...)` |
 
 ## 3. The model
 
-Each part says what it contributes, shows its notation in a line or
-two, and points to its specification and its argument.
+Each element says what it contributes, shows its notation in a line
+or two, and points to its specification and its argument.
 
-### 3.1 Records and their fields
+### 3.1 Types, records and fields
 
-*Contributes:* the shape of the data. Everything else in the model
-is about records.
+*Contributes:* the shape of the data. Every other element is about
+values of these types.
 
 A record has named fields. A field's type is a simple type (`text`,
 `number`, `date`, `yes or no`, `one of good, worn, withdrawn`), a
 collection (`a list of`, `a set of`, `a map from ... to ...`), or
 another record. After the type a field may say `if any` (it may be
 missing), `immutable` (it never changes), `unique`, or `numbered
-from J-1` (the tool gives the next). A record may say which kind of
-the domain it is a record of (`record of: copy`). Any place may be
-`unknown` or `to be decided`.
+from J-1` (the next is given when a record is added). Any place may
+be `unknown` or `to be decided`.
 
 Specified in reference/data.md, "A record" and "Types". Argued in
 R4 (words, not declarations, D35), R7, R8 (D37), R14 (numbering,
@@ -98,8 +100,8 @@ D47).
 ### 3.2 Identity, and how records relate
 
 *Contributes:* what makes two records different, and what one
-record is to another. This decides what an example may contain and
-what a removal does.
+record is to another. This decides what example data may contain
+and what a removal does.
 
 `identified by: barcode` tells records of a type apart; there may
 be several such lines. Between two records there are three
@@ -113,9 +115,10 @@ relationships:
 
 `a private copy of X` keeps the values as they were. The other way
 along a pointer is declared where it is wanted (`loans: every loan
-whose member is this member`). Rules of the business across records
-("when a customer leaves, remove their bicycles") are not on types;
-they are written in operation bodies (§3.6).
+whose member is this member`). A rule across records that is a
+choice and not a consequence of the types ("when a customer leaves,
+remove their bicycles") is not on a type; it is written in an
+operation (§3.6).
 
 Specified in reference/data.md, "Pointed to, or held inside" to
 "When a record that is pointed to is removed". Argued in R7.3
@@ -123,8 +126,8 @@ Specified in reference/data.md, "Pointed to, or held inside" to
 
 ### 3.3 Repositories
 
-*Contributes:* where records live, which is what a component of a
-system can then be said to keep.
+*Contributes:* where records are kept, so that there is something
+for a question to be asked of and for an operation to change.
 
 ```
 repositories:
@@ -132,16 +135,16 @@ repositories:
   loans register: keeps loans
 ```
 
-Every repository can add, get by identity, find where a condition
-holds, change and remove. A record that is not identified is kept
-inside its holder.
+A repository has the primitive operations of a kept collection:
+add, get by identity, find where a condition holds, change, remove.
+A record that is not identified is kept inside its holder.
 
 Specified in reference/data.md, "Repositories". Argued in R9 (D38).
 
 ### 3.4 Example sets
 
-*Contributes:* concrete data, checked against the types. They are
-what questions are asked of and what scenarios start from.
+*Contributes:* concrete data, checked against the types. It is what
+a question is asked of and what an operation is tried on.
 
 An example set is tables of records under a name. A set may begin
 as another and state changes (`add`, `change`, `remove`), each
@@ -154,64 +157,69 @@ Specified in reference/data.md, "Examples", "Expecting answers",
 ### 3.5 Conditions and questions: one model, two written forms
 
 *Contributes:* the single language in which anything is said to be
-so of the records. Questions, an operation's guards and body, a
-fact's meaning and a scenario's expectations all use it, so each is
-checked the same way with nothing run.
+so of the data, or worked out from it. Questions, an operation's
+conditions and body, and a fact's meaning all use it, so each is
+checked the same way with nothing run. It is also where the assumed
+primitive operations on values and collections live.
 
 A condition or value is a tree (`lib/expr.ml`): fields, values,
-comparisons, `and`, `or`, `not`, records with a condition, `count`,
-`exists`, `sum`, a field of each of a list, `this` for the record
-at hand. A tree is checked against the types, fitted to a field, or
-worked out on records. Two written forms read to it: words
-(`returned on is missing and due is before 2026-12-20`) and the
-plain form (`returned on is missing and due < 2026-12-20`). A
-question may be written in either and named; a named question may
+comparisons, sums and differences, `and`, `or`, `not`, records with
+a condition, `count`, `exists`, `sum`, a field of each of a list,
+`this` for the record at hand. A tree is checked against the types,
+fitted to a field, or worked out on data. Two written forms read to
+it: words (`returned on is missing and due is before 2026-12-20`)
+and the plain form (`returned on is missing and due < 2026-12-20`).
+A question may be written in either and named; a named question may
 stand inside another in the plain form.
 
 Specified in reference/data.md, "Questions and conditions". Argued
 in R14 and R15 (D47), R16 and R17 (D48), R21 and R22 (D52). The two
-forms cannot be mixed in one condition, which three trials have
-marked (§4).
+forms cannot be mixed in one condition (§4).
 
-### 3.6 Operations: what a component can do
+### 3.6 Operations
 
-*Contributes:* the typed interface between a system's activities
-and its data. This is where the system model and the data model
-meet.
-
-In a system that names a data model, a component says what it
-keeps and what it can do:
+*Contributes:* what can be done to the data beyond the primitives,
+defined once, typed, and able to be run. It is also the home of a
+rule across records that the types do not imply (§3.2).
 
 ```
-  loans register:
-    keeps: loans register
-    can:
-      lend {copy} to {member}
-        gives: a loan
-        ends: lent, already out
-        already out when: exists(loans where copy = {copy} and returned on is missing)
-        does:
-          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days
-        makes true: {copy} is lent to {member}
+lend {copy} to {member}
+  gives: a loan
+  ends: lent, already out
+  already out when: exists(loans where copy = {copy} and returned on is missing)
+  does:
+    add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days
 ```
 
 An operation is a sentence with slots. A slot takes a record or a
 plain value (`{phone: text}`); a part of the sentence in square
-brackets may be left out. `gives:` is its answer, `ends:` its
-endings, `WAY when:` the condition for an ending, `does:` its body,
-`makes true:` the facts of the domain that hold afterwards. Two
-sentences that a step could fit both are refused where declared
-(D49).
+brackets may be left out. `gives:` is the type of its answer,
+`ends:` its endings, `WAY when:` the condition for an ending, and
+`does:` its body: primitive operations on repositories and values,
+in the plain form. Each line is checked against the types with
+nothing run. Two operations whose sentences one text could fit both
+are refused where they are declared (D49).
 
-Specified in reference/system.md, "What a component keeps and can
-do" and "What an operation does, and scenarios". Argued in R11
-(D43, D44), R12 (D45), R18 (D50), R23 and R24 (D53).
+An operation says nothing of who may ask for it or when.
 
-### 3.7 What a fact of the domain means in the records
+*As built, this element is in the wrong place.* Operations are
+written in a system document, beneath the component that offers
+them, and can be run only by a scenario of a system. §5 asks where
+they should be written. Specified meanwhile in
+[reference/system.md](../reference/system.md), "What a component
+keeps and can do" and "What an operation does, and scenarios".
+Argued in R11 (D43), R12 (D45), R14 (D47), R18 (D50), R23 and R24
+(D53).
 
-*Contributes:* the join between the three models. A domain's fact,
-an operation's `makes true:` and an activity's `needs:` and
-`achieves:` are all judged on the same records.
+### 3.7 What a fact of a domain means in the data
+
+*Contributes:* the tie between a data model and a domain model. It
+lets anything said in a domain's facts be judged on data.
+
+A data model may name a domain (`domain: library`), a record may
+say which kind of that domain it is a record of (`record of:
+copy`), and a fact of the domain may be given the condition that
+makes it so:
 
 ```
 facts:
@@ -219,224 +227,93 @@ facts:
     means: exists(loans where copy = {copy} and member = {member} and returned on is missing)
 ```
 
-With a meaning given, the fact may be written by its words wherever
-a condition stands in a system; a scenario checks what an operation
-makes true after its body has run, and works out what an activity
-needs at its start and achieves at its end.
+An operation may say which facts hold once it has ended in the
+ordinary way (`makes true: {copy} is lent to {member}`); when the
+operation is run, each such fact with a meaning is worked out on
+the data and must be so. A meaning is checked with nothing run: it
+must be a condition, and must speak of each kind its fact speaks
+of.
+
+This is a mapping between two models and may come to be a model of
+its own (the charter's "delivers" mapping, D2); for now it is
+written in the data model, the one document that names both.
 
 Specified in reference/data.md, "What a fact of the domain means in
-the records". Argued in R16, R17 (D48), R19, R20 (D51), R21 to R24
-(D52, D53); F55.
-
-### 3.8 Activities on the data
-
-*Contributes:* the check that an activity, written as steps between
-participants, asks only for what components can do, with things of
-the right types.
-
-A step addressed to a component is matched to one of its
-operations, and the things it names must fit the slots. The things
-an activity may name come from three places: `concerns:` (what
-exists at the start), a value a participant gives in a step, and
-the answer of an earlier step, named beneath it:
-
-```
-  member asks loans register: lend the copy to the member
-    gives: the loan
-  member asks loans register: extend the loan by a week
-```
-
-The third is built only for an answer that is a single record and
-is always there. §5 proposes the rest.
-
-Specified in reference/system.md, "The answer of a step". Argued in
-R12.1, R12.2 (D45), R14 (D47).
-
-### 3.9 Scenarios
-
-*Contributes:* the functional test. This is the capability the
-domain exists for within the prototype (D33).
-
-```
-scenario Tom gets the copy Ana brings back
-  of: Get a title that is out
-  from: before Tom asks
-  today: 2026-12-10
-  the copy: B-104
-  the member: M-9
-  expect:
-    ends: done
-    still out: B-104 / 2026-12-10
-```
-
-A scenario runs an activity's steps in order on an example set. It
-gives the things that exist at the start, the choices participants
-make, and how a step ends where the model does not yet say. A need
-that is not so refuses the activity before anything changes, and a
-scenario can expect that. `expect:` holds the ending and the
-answers to questions. `show` gives the run step by step. After the
-scenarios, `check` lists what none of them tested: activities,
-operations, endings, `when` blocks. A scenario may also be of one
-operation alone.
-
-Specified in reference/system.md, "What an operation does, and
-scenarios". Argued in R12.4, R13 (D45, D46), R16 to R24 (D48 to
-D53); F45, F57.
+the records". Argued in R16, R17 (D48), R21, R22 (D52); F55.
 
 ## 4. What the model cannot say yet
 
 | Gap | Seen in | Standing |
 |---|---|---|
-| An activity cannot use an operation's answer unless it is one record that is always there | F34, F56, F60 | Proposed in §5 |
-| "For each" of a list, in a step or a body | R12, D32 | Next on D32's list; nothing proposed |
-| A component opened up into inner components, with an operation's body as an activity inside it | R12.3 (B) | Later; bodies in the plain form stand meanwhile |
+| Operations are written in a system document, and run only from one | §3.6 | Asked in §5 |
+| "For each" of a list, in a body | R12, D32 | Next on D32's list; nothing proposed |
 | The two written forms of a condition do not mix, and the plain form has no words | F47, F56, F60 | Waits for the grammar-to-model mapping (D46) |
-| Undoing what was done when an activity stops part-way | R16.6 | Recorded; a rule of the business |
+| An operation whose body is other operations | R12.3 | Nothing proposed |
+| Undoing what an operation did when a later one fails | R16.6 | Recorded |
 | A record two levels inside, made in a body; totals other than `sum` | R17, R24 | Small; no example has needed them |
-| A `when` block shown to be unreachable | R23.3 | Would need the reasoning paused by D31 |
+| Units (money, durations), and rules between fields of one record | R8 | Wait for the logic side of the fact notation (D31) |
 | A data model derived from a domain model; versions | §1, rows 4 and 5 | Not begun |
 
-## 5. Open proposal: an activity uses what its operations give back
+## 5. Open question: where operation definitions are written
 
 *Asked. Nothing here is built.*
 
-### 5.1 The purpose
+By §1 an operation definition is an element of a data model. As
+built it is not: `lend {copy} to {member}`, with its answer,
+endings and body, is written in `library.system` beneath the
+component `loans register`, and the only way to run it is a
+scenario of that system. Three things follow that the definition
+of §1 does not allow:
 
-The domain's job is to run an activity on data (§1). To run, each
-step must know which records and values it is about. They reach an
-activity in three ways (§3.8): it starts with them, a participant
-gives them, or an operation gives them back. The third way is the
-ordinary one in any real activity (find something, then act on what
-was found), and it is the one the model mostly lacks: a step may
-name its operation's answer only when the answer is a single record
-that is always there.
+- a data model cannot be read, checked or tried without a system
+  around it;
+- an operation offered by two components would be written twice;
+- the test of one operation (R17, "a scenario of one operation") is
+  a part of the system model, though it speaks of nothing but data.
 
-The cost has been the same in three trials (F34, F56, F60). Authors
-worked round it by declaring, as existing at the start, things the
-activity is supposed to find or create, and then having each
-scenario supply them by hand. Two activities of the library show
-it:
+**Options.**
 
-- **Bring a copy back.** The desk asks the catalogue whether the
-  title is held. If it is, the copy is set aside for the member who
-  holds it. The operation gives `a hold, if any`. The step cannot
-  name it, so the activity declares "the member" in `concerns:` and
-  every scenario names one, even the scenario in which nobody is
-  waiting.
-- **Join the library.** A newcomer asks to join; the desk enrols
-  them, which gives a member record. That record is the newcomer,
-  and nothing says so: the activity has a participant and a record
-  that are one person, unlinked.
+- (A) **Operations move to the data model.** A data document gains
+  `operations:` with the definitions as they are now written. A
+  component of a system then says which it offers, by their
+  sentences, and nothing else about them. An example set may apply
+  an operation as one of its changes and expect what follows, which
+  is the test of one operation, now in the data model. *Cost:* the
+  reader and the three example systems change; `can:` in a system
+  becomes a list of names; an operation with no body yet (a system
+  still in words) must be allowed in either place or be declared
+  empty in the data model.
+- (B) **Both places.** An operation may be defined in the data
+  model or beneath a component. *Cost:* two homes for one element,
+  and a rule for what happens when both define a sentence.
+- (C) **As built**, with this document saying the element belongs
+  here. *Cost:* the model and its notation disagree, and the three
+  consequences above stay.
 
-A scenario that supplies by hand what the activity should have
-found tests less than it appears to. The proposal is done when both
-activities are written with nothing in `concerns:` but what exists
-at the start, and their scenarios give only that.
+*Recommended:* A. It is what the definition says, it gives the data
+model a test of its own, and it leaves a system's component saying
+only what is the system's to say: who offers what.
 
-### 5.2 The rule proposed
-
-One rule, in place of the present restriction:
-
-> A step may name the answer of its operation, whatever the
-> operation says it gives. From then on the name is a thing of the
-> activity, with the type the operation declares. Where it may be
-> used follows from that type, and is checked with nothing run.
-
-What "follows from the type" means differs for four kinds of
-answer. Each is a consequence of the rule, and each needs one
-choice of notation:
-
-| The answer is | So the name may be used | To choose |
-|---|---|---|
-| A record that may not be there (`a hold, if any`) | Only where it is known to be there | How the model knows: §5.3 |
-| A record with fields that point to others | And so may what it points to | How a step says that: §5.4 |
-| A record that is someone already taking part | As that participant, and the participant as it | How the step says who it is: §5.5 |
-| A plain value, or a list | Where a value stands; a list where "for each" stands | Whether now: §5.6 |
-
-### 5.3 An answer that may not be there
-
-- (A) The operation says with which of its endings it gives the
-  record: `ends: held, not held` and `gives: a hold when held`. The
-  step names it (`gives: the hold`), and `the hold` may be used
-  only inside the step's `when held:` block. A body that ends
-  `held` without giving one is a problem. *Cost:* such an operation
-  must have endings.
-- (B) A branch of its own beneath the step: `when there is a hold:`
-  and `when there is none:`. *Cost:* a second kind of branch beside
-  `when WAY:`, and two ways to say one thing where the operation
-  has endings too.
-- (C) The name may be used anywhere, and a run that finds none
-  refuses the step. *Cost:* found only by a scenario that happens
-  to go that way, against checking with nothing run.
-
-*Recommended:* A. Presence is already what an ending is for, and
-the reason there is none then has a name.
-
-### 5.4 What the answer points to
-
-With the hold named, the member who waits is the hold's `member`
-field.
-
-- (A) A step's words may reach through a field that points: `the
-  hold's member`, wherever a thing is named, to any depth. It is
-  the words for `{hold}.member` of the plain form. What stands
-  before `'s` must be a thing of the activity and what follows a
-  field of its record, or the line is refused (D49). *Cost:* one
-  new form in a step's words.
-- (B) Named where given: `gives: the hold, the member of the hold`.
-  *Cost:* a line for every such use.
-- (C) Not at all: the scenario gives the member, as now.
-
-*Recommended:* A.
-
-### 5.5 An answer that is someone already taking part
-
-- (A) The step says who it is, in the form `concerns:` already has
-  for a participant who is a thing: `gives: the newcomer (a
-  member)`. From that step on the newcomer is that record. *Cost:*
-  one form with two uses: in `concerns:` the record exists at the
-  start, here it begins to.
-- (B) In words: `gives: the member, who is the newcomer`. *Cost:* a
-  second form for one idea.
-- (C) On the `users:` line (`newcomer (a member)`), with `gives:
-  the newcomer`. *Cost:* it says of every activity what is true
-  only after this one has run.
-- (D) Not at all.
-
-*Recommended:* A.
-
-### 5.6 A plain value, or a list
-
-- A plain value (`gives: the fee`) used by later steps where a
-  value stands, as a value a participant gives already is.
-  *Recommended:* now; it is the rule with nothing added.
-- A list (`gives: the overdue loans`). It has no use until a step
-  can say "for each" (§4). *Recommended:* with that, not now.
-
-### 5.7 What is asked
-
-1. The rule of §5.2.
-2. §5.3: A, B or C.
-3. §5.4: A, B or C.
-4. §5.5: A, B, C or D.
-5. §5.6: plain values now, lists later.
-
-Order recommended, if approved: §5.3 with §5.4 (together they are
-"Bring a copy back"), then §5.5 ("Join the library"), then §5.6;
-then a trial that rewrites both activities and their scenarios, as
-§5.1 says.
+One point to settle with A: an operation's `makes true:` (§3.7)
+stays with the operation, since it ties the operation to a domain
+and not to a system.
 
 ## 6. How it got here
 
-| Step | What it added to the model | Ruled | Record | Trial and findings |
-|---|---|---|---|---|
-| Iteration 1 | Records, types, identity, pointing and holding inside, example sets (§3.1, §3.2, §3.4) | D35, D36, D37 | R6 to R8 | `usability/data-3` |
-| Iteration 2 | Repositories, questions, changes, expectations (§3.3 to §3.5) | D38 to D40 | R9 | `usability/data-4` |
-| Relationships | `belongs to`; business rules kept off types (§3.2) | D41, D42 | R10 | |
-| Increment 3 | A component keeps and can do; steps checked against operations (§3.6, §3.8) | D43, D44 | R11 | `usability/system-3`; F41 to F44 |
-| Increment 4 | Operation bodies; a step's answer named; scenarios (§3.6, §3.8, §3.9) | D45, D46 | R12, R13 | `usability/system-4`; F45 to F48 |
-| Increment 5 | One expression model; plain values in slots; numbering (§3.5, §3.6) | D47 | R14, R15 | `usability/system-5`; F49 to F52 |
-| Increment 6 | Questions on the one model; a fact's meaning; a scenario of one operation; an optional part of a sentence (§3.5 to §3.7, §3.9) | D48, D50 | R16 to R18 | `usability/system-6`; F55, F56 |
-| Increment 7 | A fact wherever a condition stands; needs and achieves worked out; what no scenario tested (§3.7, §3.9) | D51 | R19, R20 | `usability/system-7`; F57, F58 |
-| Increment 8 | An activity refused by an unmet need; `this`; a question inside a question (§3.5, §3.9) | D52 | R21, R22 | `usability/system-8`; F59, F60 |
-| Increment 9 | Conditions under `needs:` and `achieves:`; a record held inside made in a body; a scenario decides how a step ends (§3.6, §3.9) | D53 | R23, R24 | Not yet trialled |
+Increments 3 to 9 were built for a system's use of a data model;
+the rows below give only what each added to the data model itself.
+The other half of each is in
+[system.md §11.7](system.md#117-how-it-got-here).
+
+| Step | What it added to the data model | Ruled | Record |
+|---|---|---|---|
+| Iteration 1 | Types, records, identity, pointing and holding inside, example sets (§3.1, §3.2, §3.4) | D35, D36, D37 | R6 to R8 |
+| Iteration 2 | Repositories, questions, changes, expectations (§3.3 to §3.5) | D38 to D40 | R9 |
+| Relationships | `belongs to`; rules across records kept off types (§3.2) | D41, D42 | R10 |
+| Increment 3 | Operations as sentences with typed slots, answers and endings (§3.6) | D43 | R11 |
+| Increment 4 | Operation bodies (§3.6) | D45, D46 | R12, R13 |
+| Increment 5 | One expression model; plain values in slots; numbering (§3.5, §3.6) | D47 | R14, R15 |
+| Increment 6 | Questions on the one model; a fact's meaning; an optional part of a sentence (§3.5 to §3.7) | D48, D50 | R16 to R18 |
+| Increment 8 | `this`; a question inside a question (§3.5) | D52 | R21, R22 |
+| Increment 9 | A record held inside, made in a body (§3.6) | D53 | R23, R24 |
+| D55 | The domain defined apart from the system model; this document rewritten | D55 | |

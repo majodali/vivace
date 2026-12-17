@@ -1,10 +1,14 @@
 # The data model domain: the record
 
-How the data model came to be what it is: each proposal as it was
-put, with its options and costs, and each increment as it was
-built, in the order they happened. Nothing here is the current
-definition; that is [data.md](data.md), which says for each part of
-the model where in this record it was argued. Rulings are in
+How the data model, and a system's use of it, came to be what they
+are: each proposal as it was put, with its options and costs, and
+each increment as it was built, in the order they happened. From
+R11 on, a section usually speaks of both at once, because they were
+built together. Nothing here is the current definition. That is
+[data.md](data.md) for the data model, which stands on its own
+(D55), and [system.md §11](system.md#11-a-system-on-a-data-model)
+for what a system does with one; each says where in this record its
+parts were argued. Rulings are in
 [decisions.md](../decisions.md); what the trials taught is in
 [findings.md](../findings.md).
 

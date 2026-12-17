@@ -1425,3 +1425,46 @@ building and open to correction:
 - Point 3 holds for plans and histories; the other readers still
   report the first.
 - Point 6 looks only at texts in quotes that fail to hold.
+
+## D55. The data model domain stands apart from the software system model (2026-12-17)
+
+The maintainer, on the rewritten `domains/data.md`: "you've defined
+the data model domain as a subdomain of the software system domain.
+That is reasonable, as there are no other applications of the data
+model domain within the prototype project, but we should define it
+as independent of the software system domain. It doesn't require
+knowledge of how it is used, or of any SSM elements such as
+components and activities. A data model is a set of related data
+type definitions and other elements. A data model can include
+operation definitions, although primitive operations such as
+arithmetic and basic operations on collections and other structured
+types should be assumed. Nothing about activities, steps,
+scenarios, should be known by the data model metamodel."
+
+Earlier, on the same document: its sections must say their purpose
+and what they contribute to the definition of the domain; a
+proposal must state its purpose and define its terms.
+
+**Done.** [domains/data.md](domains/data.md) defines the data model
+alone, by element. What a system does with a data model (what a
+component keeps and offers, steps checked against operations,
+needs and achieves judged on data, scenarios, and the proposal on
+an operation's answer) is
+[domains/system.md §11](domains/system.md#11-a-system-on-a-data-model).
+The proposals and increments in the order they happened are
+[domains/data-record.md](domains/data-record.md).
+
+**Follows from it, and not built.** As built, an operation is
+defined in a system document beneath a component, and the data
+reader (`lib/data.ml`) reads `domain:` but nothing of a system;
+`lib/system.ml` holds the operation definitions and `lib/run.ml`
+runs them. By this ruling the definition is the data model's.
+Where it is written is asked in
+[domains/data.md §5](domains/data.md#5-open-question-where-operation-definitions-are-written).
+Recorded as host-code debt H14.
+
+**As practice.** A domain's document defines the domain as it
+stands, by element, each with what it contributes; the order of
+events is kept in a record beside it. `domains/system.md` §1 to §10
+and `domains/pex.md` are still in the order of events and are owed
+the same treatment.

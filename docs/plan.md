@@ -169,7 +169,9 @@ D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
 start (D54 point 2); the maintainer's answer on what a step gives
-([domains/data.md §5](domains/data.md#5-open-proposal-an-activity-uses-what-its-operations-give-back)), proposed and not built;
+([domains/system.md §11.6](domains/system.md#116-open-proposal-an-activity-uses-what-its-operations-give-back)), proposed and not built;
+where operation definitions are written
+([domains/data.md §5](domains/data.md#5-open-question-where-operation-definitions-are-written));
 a trial of increment 9. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the
 grammar-to-model mapping (D46) would remove.

@@ -6,6 +6,12 @@
 > notation as built is in [the reference](../reference/system.md). Allegro's
 > `next/models/specs/software-system.md` was read as input and is not
 > followed where this differs (D3, D5).
+>
+> Sections 1 to 10 are the proposals and rulings in the order they
+> were made. **§11 defines, as the model now stands, what a system
+> adds when it names a data model**: what a component keeps and
+> offers, steps checked against operations, scenarios, and the one
+> open proposal there.
 
 ## 1. Vision
 
@@ -591,3 +597,265 @@ to it are checked.
 5. Modules.
 6. Other words for elements (small; can come at any point).
 
+
+## 11. A system on a data model
+
+This section defines what the software system model adds when a
+system names a data model. It is written as the model now stands,
+by element. The data model itself is defined in
+[data.md](data.md) and knows nothing of what is here (D55). The
+proposals and increments behind each part are in
+[data-record.md](data-record.md) (`R12`); the notation in full is
+in [reference/system.md](../reference/system.md).
+
+*Why it is here.* A system model says who asks whom for what. With
+a data model beside it, the same activities can be checked against
+typed operations and then run on example data, so that a scenario
+is both an explanation and a functional test (D33). That is the
+purpose of everything below.
+
+### 11.1 Words used here
+
+A data model's own words (record, repository, operation, slot,
+answer, ending, example set, question, fact, meaning) are defined
+in [data.md §2](data.md#2-words-used-here).
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Component** | A part of a system. With a data model, it may keep repositories and offer operations | `loans register` |
+| **Activity** | Exchanges between the participants of a system toward a goal | `activity Borrow a copy` |
+| **Step** | One line of an activity: someone asks or tells someone something. When it is addressed to a component and its words fit an operation that component offers, the step is that operation being asked for, with the step's things in its slots | `member asks loans register: lend the copy to the member` |
+| **Thing of an activity** | Something the steps may speak of by name. It exists from the start (`concerns: a copy, the member`), or is a value a participant gives in a step (`the phone`), or is the answer of an earlier step | `the copy`, `the loan` |
+| **Scenario** | One run of an activity on an example set of the data model, with what is given and what is expected | `scenario Tom asks twice` |
+
+### 11.2 What a component keeps and offers
+
+*Contributes:* the place where the system model and the data model
+meet. It says which part of the system is answerable for which
+data and which operations.
+
+A system names a data model (`data: Library records`). A component
+says which repositories it keeps (`keeps: loans register`) and
+which operations it can be asked for (`can:`). A component holds
+the facts its operations make true and every fact about the kinds
+it keeps (D44).
+
+As built, an operation is also *defined* beneath `can:`. By D55 the
+definition is an element of the data model;
+[data.md §5](data.md#5-open-question-where-operation-definitions-are-written)
+asks where it should be written.
+
+Specified in reference/system.md, "What a component keeps and can
+do". Argued in R11 (D43, D44).
+
+### 11.3 Steps checked against operations
+
+*Contributes:* the check that an activity asks components only for
+what they offer, with things of the right types.
+
+A step addressed to a component is matched to one of its
+operations, and the things it names must fit the slots. The things
+an activity may name come from three places: `concerns:` (what
+exists at the start), a value a participant gives in a step, and
+the answer of an earlier step, named beneath it:
+
+```
+  member asks loans register: lend the copy to the member
+    gives: the loan
+  member asks loans register: extend the loan by a week
+```
+
+The third is built only for an answer that is a single record and
+is always there. §11.6 proposes the rest. A step's `when WAY:`
+blocks follow the endings of its operation.
+
+Specified in reference/system.md, "The answer of a step" and "How
+a step ends". Argued in R12.1, R12.2 (D45), R14 (D47).
+
+### 11.4 What an activity needs and achieves, judged on data
+
+*Contributes:* an activity's `needs:` and `achieves:`, written in
+facts of the domain, become things that are so or not so of the
+data at its start and end.
+
+Where the data model gives a fact a meaning
+([data.md §3.7](data.md#37-what-a-fact-of-a-domain-means-in-the-data)),
+the fact may be written by its words wherever a condition stands in
+a system: under `needs:` and `achieves:`, after `WAY when:`, in a
+scenario's `expect:`. Each part of `needs:` or `achieves:` is a
+fact or a condition. A fact under `achieves:` that has a meaning is
+judged on the data at the end of each scenario and not by the
+carried-fact reasoning (D31, paused).
+
+Specified in reference/system.md, "In the terms of a domain".
+Argued in R19, R20 (D51), R21 to R24 (D52, D53).
+
+### 11.5 Scenarios
+
+*Contributes:* the functional test of a system (D33).
+
+```
+scenario Tom gets the copy Ana brings back
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-104
+  the member: M-9
+  expect:
+    ends: done
+    still out: B-104 / 2026-12-10
+```
+
+A scenario runs an activity's steps in order on an example set of
+the data model. It gives the things that exist at the start, the
+choices participants make, and how a step ends where the model does
+not yet say. A need that is not so refuses the activity before
+anything changes, and a scenario can expect that. `expect:` holds
+the ending and the answers to questions. `show` gives the run step
+by step. After the scenarios, `check` lists what none of them
+tested: activities, operations, endings, `when` blocks. A scenario
+may also be of one operation alone (which, by D55, belongs with the
+data model if operations move there).
+
+Specified in reference/system.md, "What an operation does, and
+scenarios". Argued in R12.4, R13 (D45, D46), R16 to R24 (D48 to
+D53); F45, F57.
+
+Not yet: a `when` block shown to be unreachable (R23.3); `WHO
+chooses:` ways in the list of what was not tested; undoing what
+was done when an activity stops part-way (R16.6).
+
+### 11.6 Open proposal: an activity uses what its operations give back
+
+*Asked. Nothing here is built.*
+
+**The purpose.** To run, each step must know which records and
+values it is about. They reach an activity in three ways (§11.3):
+it starts with them, a participant gives them, or an operation
+gives them back. The third way is the ordinary one in any real
+activity (find something, then act on what was found), and it is
+the one the model mostly lacks: a step may name its operation's
+answer only when the answer is a single record that is always
+there.
+
+The cost has been the same in three trials (F34, F56, F60). Authors
+worked round it by declaring, as existing at the start, things the
+activity is supposed to find or create, and then having each
+scenario supply them by hand. Two activities of the library show
+it:
+
+- **Bring a copy back.** The desk asks the catalogue whether the
+  title is held. If it is, the copy is set aside for the member who
+  holds it. The operation gives `a hold, if any`. The step cannot
+  name it, so the activity declares "the member" in `concerns:` and
+  every scenario names one, even the scenario in which nobody is
+  waiting.
+- **Join the library.** A newcomer asks to join; the desk enrols
+  them, which gives a member record. That record is the newcomer,
+  and nothing says so: the activity has a participant and a record
+  that are one person, unlinked.
+
+A scenario that supplies by hand what the activity should have
+found tests less than it appears to. The proposal is done when both
+activities are written with nothing in `concerns:` but what exists
+at the start, and their scenarios give only that.
+
+**The rule proposed.** One rule, in place of the present
+restriction:
+
+> A step may name the answer of its operation, whatever the
+> operation says it gives. From then on the name is a thing of the
+> activity, with the type the operation declares. Where it may be
+> used follows from that type, and is checked with nothing run.
+
+What "follows from the type" means differs for four kinds of
+answer. Each is a consequence of the rule, and each needs one
+choice of notation:
+
+| The answer is | So the name may be used | To choose |
+|---|---|---|
+| A record that may not be there (`a hold, if any`) | Only where it is known to be there | How the model knows: (a) below |
+| A record with fields that point to others | And so may what it points to | How a step says that: (b) |
+| A record that is someone already taking part | As that participant, and the participant as it | How the step says who it is: (c) |
+| A plain value, or a list | Where a value stands; a list where "for each" stands | Whether now: (d) |
+
+**(a) An answer that may not be there.**
+
+- (A) The operation says with which of its endings it gives the
+  record: `ends: held, not held` and `gives: a hold when held`. The
+  step names it (`gives: the hold`), and `the hold` may be used
+  only inside the step's `when held:` block. A body that ends
+  `held` without giving one is a problem. *Cost:* such an operation
+  must have endings. This part is a change to the operation's
+  definition, and so to the data model.
+- (B) A branch of its own beneath the step: `when there is a hold:`
+  and `when there is none:`. *Cost:* a second kind of branch beside
+  `when WAY:`, and two ways to say one thing where the operation
+  has endings too.
+- (C) The name may be used anywhere, and a run that finds none
+  refuses the step. *Cost:* found only by a scenario that happens
+  to go that way, against checking with nothing run.
+
+*Recommended:* A. Presence is already what an ending is for, and
+the reason there is none then has a name.
+
+**(b) What the answer points to.** With the hold named, the member
+who waits is the hold's `member` field.
+
+- (A) A step's words may reach through a field that points: `the
+  hold's member`, wherever a thing is named, to any depth. It is
+  the words for `{hold}.member` of the plain form. What stands
+  before `'s` must be a thing of the activity and what follows a
+  field of its record, or the line is refused (D49). *Cost:* one
+  new form in a step's words.
+- (B) Named where given: `gives: the hold, the member of the hold`.
+  *Cost:* a line for every such use.
+- (C) Not at all: the scenario gives the member, as now.
+
+*Recommended:* A.
+
+**(c) An answer that is someone already taking part.**
+
+- (A) The step says who it is, in the form `concerns:` already has
+  for a participant who is a thing: `gives: the newcomer (a
+  member)`. From that step on the newcomer is that record. *Cost:*
+  one form with two uses: in `concerns:` the record exists at the
+  start, here it begins to.
+- (B) In words: `gives: the member, who is the newcomer`. *Cost:* a
+  second form for one idea.
+- (C) On the `users:` line (`newcomer (a member)`), with `gives:
+  the newcomer`. *Cost:* it says of every activity what is true
+  only after this one has run.
+- (D) Not at all.
+
+*Recommended:* A.
+
+**(d) A plain value, or a list.**
+
+- A plain value (`gives: the fee`) used by later steps where a
+  value stands, as a value a participant gives already is.
+  *Recommended:* now; it is the rule with nothing added.
+- A list (`gives: the overdue loans`). It has no use until a step
+  can say "for each". *Recommended:* with that, not now.
+
+**What is asked.** The rule; then (a) A, B or C; (b) A, B or C; (c)
+A, B, C or D; (d) plain values now, lists later. Order recommended,
+if approved: (a) with (b), which together are "Bring a copy back";
+then (c), "Join the library"; then (d); then a trial that rewrites
+both activities and their scenarios.
+
+### 11.7 How it got here
+
+What each increment added to a system's use of a data model. What
+it added to the data model itself is in
+[data.md §6](data.md#6-how-it-got-here).
+
+| Step | What it added | Ruled | Record | Trial and findings |
+|---|---|---|---|---|
+| Increment 3 | `data:`; a component keeps and can do; steps checked against operations; `makes true:` carried by a step (§11.2, §11.3) | D43, D44 | R11 | `usability/system-3`; F41 to F44 |
+| Increment 4 | A step's answer named; scenarios (§11.3, §11.5) | D45, D46 | R12, R13 | `usability/system-4`; F45 to F48 |
+| Increment 5 | Plain values given by a step or a scenario (§11.3) | D47 | R14, R15 | `usability/system-5`; F49 to F52 |
+| Increment 6 | A scenario of one operation; a step that leaves out an optional part (§11.5) | D48, D50 | R16 to R18 | `usability/system-6`; F55, F56 |
+| Increment 7 | A fact wherever a condition stands; needs and achieves worked out; what no scenario tested (§11.4, §11.5) | D51 | R19, R20 | `usability/system-7`; F57, F58 |
+| Increment 8 | An activity refused by an unmet need; `achieves:` judged on data (§11.4, §11.5) | D52 | R21, R22 | `usability/system-8`; F59, F60 |
+| Increment 9 | Conditions under `needs:` and `achieves:`; a scenario decides how a step ends (§11.4, §11.5) | D53 | R23, R24 | Not yet trialled |
