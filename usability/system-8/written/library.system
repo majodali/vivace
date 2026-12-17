@@ -1,0 +1,339 @@
+# An activity is built around something of value to whoever starts it,
+# not around one exchange. Here a hold is followed from the search that
+# finds the title out, to the copy lent to the member who waited or the
+# hold lapsing. A step whose words are a fact of the domain is read as
+# that fact; the rest are words.
+
+system Library
+domain: library
+data: Library records
+about: A library lends copies of titles to members, and lets a member wait for a title that is out.
+
+facts:
+  {member} has been reminded that {copy} is waiting
+    about: The library's own record, so that nobody is reminded twice in a day.
+    not so: {member} has not been reminded that {copy} is waiting
+
+to be decided:
+  the renewal rule: can a held title be renewed at all? the rule belongs to the domain
+
+users:
+  newcomer: someone who is not a member yet and wants to be one
+  member: wants a title and will wait for it
+  borrower: a member who has a copy of that title out
+  desk staff: lend books and take them back at the desk
+
+components:
+  catalogue: shows which copies are in, and keeps the holds
+    keeps: catalogue
+    can:
+      is a copy of {title} in
+        gives: yes or no
+        reads: copies
+      place a hold for {member} on {title}
+        ends: placed, already held
+        already held when: exists(holds where title = {title} and member = {member})
+        does:
+          add hold: title = {title}, member = {member}, placed on = today
+        makes true: {member} has a hold on {title}
+        adds: a hold
+      is {title} held
+        gives: a hold, if any
+        ends: it is held, it is not
+        it is not when: not exists(holds where title = {title})
+        reads: holds
+      set {copy} aside for {member}
+        does:
+          change every holds where member = {member} and set aside is missing: set aside = {copy}
+        makes true: {copy} is set aside for {member}
+        changes: a hold, a copy
+      put {copy} back on the shelf
+        does:
+          change every holds where set aside = {copy}: set aside = missing
+        makes true: {copy} is on the shelf
+        changes: a copy
+      close the hold of {member} on {title}
+        does:
+          remove hold {title} / {member}
+        makes true: {member} has no hold on {title}
+        removes: a hold
+      which held copies have waited seven days
+        gives: a list of copies
+        reads: holds
+      another morning has come
+      note that {member} has been reminded that {copy} is waiting
+        makes true: {member} has been reminded that {copy} is waiting
+  loans register: records which copy is lent to which member
+    keeps: loans register
+    can:
+      lend {copy} to {member}
+        gives: a loan
+        ends: lent, already out
+        already out when: exists(loans where copy = {copy} and returned on is missing)
+        does:
+          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+        makes true: {copy} is lent to {member}
+        adds: a loan
+      take {copy} back from {member}
+        does:
+          change every loans where copy = {copy} and returned on is missing: returned on = today
+        makes true: {copy} is not lent to {member}
+        changes: a loan
+      renew the loan of {copy}
+        ends: refused, renewed
+        changes: a loan
+  member register: keeps who the members are and where they live
+    keeps: membership
+    can:
+      enrol {name: text} with card {card number: text}
+        about: The address cannot be written here: a body cannot make a record held inside from plain values. It is left missing.
+        gives: a member
+        ends: enrolled, card in use
+        card in use when: exists(members where card number = {card number})
+        does:
+          add member: card number = {card number}, name = {name}
+        adds: a member
+  hold clock: fires each morning for every copy set aside; set up where the catalogue runs
+
+external systems:
+  email service: run by the council; sends email to members
+
+activity Get a title that is out
+  started by: member
+  goal: a member who wants a title whose copies are all out gets the next copy that comes back
+  concerns: a title, a copy, the member, the borrower (a member)
+  needs: the copy is a copy of the title, the copy is lent to the borrower
+  achieves: the copy is lent to the member
+  member repeats until the title is found:
+    member asks catalogue: is a copy of the title in
+  member tells catalogue: place a hold for the member on the title
+    ends: placed, already held
+    when already held:
+      stops
+  borrower asks loans register: renew the loan of the copy
+    ends: refused, renewed
+    when renewed:
+      goes to: the renewal rule
+  borrower tells desk staff: I am returning this copy
+  desk staff updates loans register: take the copy back from the borrower
+  desk staff asks catalogue: is the title held
+    when it is held:
+      desk staff updates catalogue: set the copy aside for the member
+    when it is not:
+      desk staff updates catalogue: put the copy back on the shelf
+      stops
+  catalogue calls email service: tell the member a copy is waiting
+  email service tells member: a copy of your title is waiting at the desk
+  hold clock repeats until the copy is collected or seven days have passed:
+    hold clock tells catalogue: another morning has come
+    catalogue calls email service: remind the member
+    email service tells member: your copy is still waiting
+    email service tells catalogue: note that the member has been reminded that the copy is waiting
+  member chooses:
+    to collect it:
+      member tells desk staff: I have come for my held copy
+      in any order:
+        desk staff sets in loans register: lend the copy to the member
+          ends: lent, already out
+          when already out:
+            stops
+        desk staff updates catalogue: close the hold of the member on the title
+    to let it lapse:
+      desk staff asks catalogue: which held copies have waited seven days
+      desk staff updates catalogue: put the copy back on the shelf
+      desk staff updates catalogue: close the hold of the member on the title
+      stops
+
+activity Join the library
+  started by: newcomer
+  goal: someone who was not on the library's books is, and can borrow and wait for titles
+  about: The address is given in words only; the notation has no way to put it in the member's record, so the record is made without one.
+  needs: count(members where name = {name}) = 0
+  newcomer tells desk staff: I would like to join, and here are my name and address
+  desk staff sets in member register: enrol the name with card the card number
+    ends: enrolled, card in use
+    when card in use:
+      desk staff tells newcomer: that card is taken, we will try another
+      stops
+  desk staff tells newcomer: here is your card
+
+# The member is whoever waits for the title, if anyone does: an activity
+# cannot yet take the member from the hold it finds.
+activity Bring a copy back
+  started by: borrower
+  goal: the borrower is rid of the copy, and it waits at the desk for the member who holds the title, or is back on the shelf
+  concerns: a copy, a title, the borrower (a member), the member
+  needs: the copy is a copy of the title, the copy is lent to the borrower
+  about: It also achieves that the copy is set aside for the member or is on the shelf; `achieves:` cannot say "or", so the scenarios expect it.
+  achieves: the copy is not lent to the borrower
+  borrower tells desk staff: I am returning this copy
+  desk staff updates loans register: take the copy back from the borrower
+  desk staff asks catalogue: is the title held
+    when it is held:
+      desk staff updates catalogue: set the copy aside for the member
+      catalogue calls email service: tell the member a copy is waiting
+      email service tells member: a copy of your title is waiting at the desk
+    when it is not:
+      desk staff updates catalogue: put the copy back on the shelf
+
+# A scenario runs the activity against an example set of the data model.
+# Tom (M-9) waits for Middlemarch; Ana (M-7) brings copy B-104 back.
+
+scenario Tom gets the copy Ana brings back
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  member chooses: to collect it
+  expect:
+    ends: done
+    still out: B-104 / 2026-12-10
+    loans where member = {member}: B-104 / 2026-12-10
+    count(holds): 0
+    the copy is lent to the member: yes
+    the copy is lent to the borrower or the member has a hold on the title: no
+
+scenario Tom lets it lapse
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  member chooses: to let it lapse
+  expect:
+    ends: stopped
+    still out: none
+    count(holds): 0
+
+scenario Tom asks twice
+  of: Get a title that is out
+  from: a quiet week
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-104
+  the member: M-9
+  the borrower: M-7
+  expect:
+    ends: stopped, already held
+    count(holds where member = {member}): 1
+
+# One operation, tried alone: an ending no activity above reaches.
+scenario A copy that is out cannot be lent
+  of operation: lend {copy} to {member}
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-104
+  the member: M-9
+  expect:
+    ends: already out
+    count(loans where copy = {copy}): 1
+
+scenario A copy on the shelf is lent
+  of operation: lend {copy} to {member}
+  from: before Tom asks
+  today: 2026-12-10
+  the copy: B-220
+  the member: M-9
+  expect:
+    ends: lent
+    loans where member = {member}: B-220 / 2026-12-10
+
+
+# Task 3: what the activity needs is not so: B-105 is not lent to Ana.
+scenario Tom waits for a copy nobody has out
+  of: Get a title that is out
+  from: before Tom asks
+  today: 2026-12-10
+  the title: Middlemarch
+  the copy: B-105
+  the member: M-9
+  the borrower: M-7
+  member chooses: to collect it
+  expect:
+    ends: refused
+    count(holds): 0
+    the copy is lent to the borrower: no
+    the copy is on the shelf: yes
+
+# Task 4: joining.
+scenario Kit joins
+  of: Join the library
+  from: before Tom asks
+  today: 2026-12-10
+  the name: Kit Wu
+  the card number: M-12
+  expect:
+    ends: done
+    count(members): 3
+    members where name = "Kit Wu": M-12
+    members where address.town = Ely: M-7, M-9
+    members where address is missing: M-12
+
+scenario Ana cannot join twice
+  of: Join the library
+  from: before Tom asks
+  today: 2026-12-10
+  the name: Ana Lima
+  the card number: M-12
+  expect:
+    ends: refused
+    count(members): 2
+
+scenario Kit is offered a card that is in use
+  of: Join the library
+  from: before Tom asks
+  today: 2026-12-10
+  the name: Kit Wu
+  the card number: M-7
+  expect:
+    ends: stopped, card in use
+    count(members): 2
+
+# Task 5: bringing a copy back, each way.
+scenario Ana brings back the copy Tom waits for
+  of: Bring a copy back
+  from: a quiet week
+  today: 2026-12-18
+  the copy: B-104
+  the title: Middlemarch
+  the borrower: M-7
+  the member: M-9
+  expect:
+    ends: done
+    still out: none
+    the copy is set aside for the member: yes
+    the copy is on the shelf: no
+    copies on the shelf: B-105, B-220
+    {copy}.title: Middlemarch
+
+scenario Ana brings back a copy nobody waits for
+  of: Bring a copy back
+  from: before Tom asks
+  today: 2026-12-18
+  the copy: B-104
+  the title: Middlemarch
+  the borrower: M-7
+  the member: M-9
+  expect:
+    ends: done
+    still out: none
+    the copy is on the shelf: yes
+    the copy is set aside for the member: no
+    count(copies on the shelf): 3
+
+scenario Tom cannot bring back what Ana has
+  of: Bring a copy back
+  from: a quiet week
+  today: 2026-12-18
+  the copy: B-104
+  the title: Middlemarch
+  the borrower: M-9
+  the member: M-7
+  expect:
+    ends: refused
+    still out: B-104 / 2026-12-01

@@ -573,6 +573,8 @@ says the field of the record at hand outright.
 and under a sentence or a step `does:`, `ends:`, `gives:`, stand
 once where they stand; a second is a problem, and neither is taken.
 A fact and its denial under one `needs:` or `achieves:` is a problem.
+Under both, facts stand with commas between and each must hold; `or`
+is not read there.
 
 **A fact where a condition stands.** Once the data model says what
 a fact of the domain means in the records (`facts:` there, see the
@@ -643,9 +645,13 @@ After the count of scenarios, `check` says what they left untested:
 activities no scenario runs, `when` blocks beneath a step that no
 scenario went into, operations with a body that no scenario ran,
 endings no scenario reached, and facts an operation makes true that
-have no meaning in the data model and so were not checked. These are
-open points, not problems, and are said once every scenario is as
-expected. `show FILE SCENARIO` of a scenario that is not as expected
+have no meaning in the data model and so were not checked, and
+facts that have a meaning but are made true by an operation with no
+body, which is taken on its word. These are open points, not
+problems, and are said once nothing is a problem and every scenario
+is as expected. A `when` block counts as gone into only when a
+scenario of its activity goes into it; an `of operation:` scenario
+reaches the ending, not the block. `show FILE SCENARIO` of a scenario that is not as expected
 exits with 1.
 
 An answer that is several values is written with commas between

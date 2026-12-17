@@ -336,7 +336,7 @@ and parse_plainly records text : (query, string) result =
         go 0
       in
       Error
-        (if has " this " then
+        (if has " this " || has " that is " || has " that are " then
            in_words
            ^ " A fact about the record at hand (`this is ...`) stands in the \
               plain form: `RECORDS where this ...`, `count(RECORDS where this \
@@ -1477,8 +1477,36 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                 known_questions := !known_questions @ [ (qname, text, q) ];
                 Some (qname, text, q)
             | Error m ->
+                (* A question used above where it is written. *)
+                let later =
+                  List.find_map
+                    (fun (g : Source.node) ->
+                      match colon g.text with
+                      | other, Some _
+                        when g.line > c.line
+                             && lower other <> lower qname
+                             &&
+                             let t = lower text and w = lower other in
+                             let k = String.length w in
+                             let rec go i =
+                               i + k <= String.length t
+                               && (String.sub t i k = w || go (i + 1))
+                             in
+                             k > 0 && go 0 ->
+                          Some other
+                      | _ -> None)
+                    !question_nodes
+                in
                 problem c.line
-                  (Printf.sprintf "In the question %s: %s" (quoted qname) m);
+                  (Printf.sprintf "In the question %s: %s%s" (quoted qname) m
+                     (match later with
+                     | Some other ->
+                         Printf.sprintf
+                           " If %s is meant as the question of that name, that \
+                            question is written below this one: a question is \
+                            used by name only beneath where it is written."
+                           (quoted other)
+                     | None -> ""));
                 None)
         | _ ->
             err c.line

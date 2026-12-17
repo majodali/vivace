@@ -769,6 +769,7 @@ user is told things and holds nothing (D29).
   Scenarios: 5 run, 5 as expected.
   `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
   Endings no scenario reached: "it is not" of `is {title} held`.
+  Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
     started by: member
@@ -1062,6 +1063,7 @@ sentences (data model increment 3).
   Scenarios: 5 run, 5 as expected.
   `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 101); `when it is not:` of "Get a title that is out" (line 108); `when already out:` of "Get a title that is out" (line 124).
   Endings no scenario reached: "it is not" of `is {title} held`.
+  Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
     catalogue: shows which copies are in, and keeps the holds
@@ -1304,7 +1306,7 @@ in each way and what it does to the records, in a plain form; a step
 may name what it is given.
 
   $ vivace check ../examples/systems/library.system | tail -1
-  Endings no scenario reached: "it is not" of `is {title} held`.
+  Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Scenarios/,$p'
   Scenarios
     Tom gets the copy Ana brings back: of Get a title that is out, from before Tom asks; ended done
@@ -1721,14 +1723,14 @@ run while a condition or a body has a problem.
 
   $ mkdir five && cp ../usability/system-5/written/* five/
   $ vivace check five/clinic.system | tail -2
-  Endings no scenario reached: "already booked" of `book {patient} with {clinician} on {day: date}`; "no note" of `mark {appointment} kept`; "cancelled" of `cancel {appointment}`; "not booked" of `cancel {appointment}`.
-  Made true with no meaning in the data model, so not checked: `{appointment} is booked for {patient}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is with {clinician}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is kept` of `mark {appointment} kept`; `{appointment} is cancelled` of `cancel {appointment}`.
+  Scenarios: 2 run, 2 as expected.
+  What the scenarios leave untested is said once nothing is a problem and each is as expected.
   $ (sed -n '1,14p' five/clinic.system; sed -n '19,23p' five/clinic.system; sed -n '15,18p' five/clinic.system; sed -n '24,$p' five/clinic.system) > five/swapped.system
   $ grep -n "^      register" five/swapped.system
   15:      register {name: text} born {born: date}
   20:      register {name: text} born {born: date} with phone {phone: text}
   $ vivace check five/swapped.system | tail -1
-  Made true with no meaning in the data model, so not checked: `{appointment} is booked for {patient}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is with {clinician}` of `book {patient} with {clinician} on {day: date}`; `{appointment} is kept` of `mark {appointment} kept`; `{appointment} is cancelled` of `cancel {appointment}`.
+  What the scenarios leave untested is said once nothing is a problem and each is as expected.
   $ sed 's/^  the phone: 555 0177$/  the phone: missing/; s/^    {appointment}.patient.phone: 555 0177$/    {appointment}.patient.phone is missing: yes\n    count({appointment}.notes): 1\n    {appointment}.notes: none/' five/clinic.system > five/nophone.system
   $ vivace check five/nophone.system | sed -n '/^Problems/,/^$/p'
   Problems (2)
@@ -2142,7 +2144,7 @@ What an activity needs, said in the plain form of what it starts with
   $ vivace check repairs.system | grep "Ana is known\|Scenarios\|untested"
     - In the scenario "Ana is known already", the activity was expected to end "stopped, known", and it ended: refused, since `count(customers where phone = {phone}) = 0` is not so. [line 163]
   Scenarios: 11 run, 10 as expected.
-  What the scenarios leave untested is said once each is as expected.
+  What the scenarios leave untested is said once nothing is a problem and each is as expected.
 
 A fact about the record at hand, after `where` (D52, 3); a question
 by its name inside another (D52, 4); and a condition written back
@@ -2185,6 +2187,31 @@ A meaning that does not speak of what the fact speaks of (D52, 7).
   $ sed -i 's/^    means: {repair job}.status = collected$/    means: count(repair jobs where status = collected) > 0/' repairs.data
   $ vivace check repairs.data | grep "does not speak"
     - The meaning of "{repair job} is collected" does not speak of {repair job}: it would be so, or not so, of every repair job alike. Say it with {repair job} in it. [line 64]
+  $ cd ..
+
+The eighth trial's files, as the subject left them (F60), and three
+of the mistakes whose messages were not enough then: a question used
+above where it is written, a fact about the record at hand said in
+words, and `or` under `achieves:`.
+
+  $ mkdir eight && cd eight && cp ../../usability/system-8/given/library.domain ../../usability/system-8/written/* .
+  $ vivace check library.data | tail -1
+  Sound: every type can be read, and every example fits its type. 17 things expected of the examples hold. Not checked: whether the examples are true to the world.
+  $ vivace check library.system | tail -3
+  Scenarios: 12 run, 12 as expected.
+  `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 115); `when it is not:` of "Get a title that is out" (line 122); `when already out:` of "Get a title that is out" (line 138).
+  Made true with no meaning in the data model, so not checked: `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
+  $ sed -i 's/^  achieves: the copy is not lent to the borrower$/  achieves: the copy is not lent to the borrower, the copy is set aside for the member or the copy is on the shelf/' library.system
+  $ vivace check library.system | grep "achieves\|Scenarios\|untested"
+    - `achieves:` takes facts with commas between them, each of which must hold; `or` is not read there. Say what holds on every way through, and the rest in a scenario's `expect:`. [line 168]
+  Scenarios: 12 run, 12 as expected.
+  What the scenarios leave untested is said once nothing is a problem and each is as expected.
+  $ sed -i 's/^questions:$/&\n  worn early: copies on the shelf where condition = worn/' library.data
+  $ vivace check library.data | grep "worn early"
+    - In the question "worn early": "copies on the shelf" names no records. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds. If "copies on the shelf" is meant as the question of that name, that question is written below this one: a question is used by name only beneath where it is written. [line 92]
+  $ vivace ask library.data "a quiet week" "how many copies that are on the shelf"
+  A question asks for records of one type: `titles`, `titles where CONDITION`, `how many titles`. "copies that are on the shelf" is not a record of this model. Its records: titles, copies, members, addresses, loans, notices, notice lines, holds. A fact about the record at hand (`this is ...`) stands in the plain form: `RECORDS where this ...`, `count(RECORDS where this ...)`.
+  [2]
   $ cd ..
 
 A fact wherever a condition stands (D51, 1): by its words in

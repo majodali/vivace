@@ -2327,6 +2327,22 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             (String.split_on_char ',' (after "concerns:" c.text)))
       n.children;
     let needs = ref [] and achieves = ref [] and late = ref [] in
+    (* Facts with commas between: `or` is not read there, and is said. *)
+    let no_or line key text =
+      let t = " " ^ lower text ^ " " in
+      let rec has i =
+        i + 4 <= String.length t && (String.sub t i 4 = " or " || has (i + 1))
+      in
+      if has 0 then (
+        problem line
+          (Printf.sprintf
+             "`%s` takes facts with commas between them, each of which must \
+              hold; `or` is not read there. Say what holds on every way \
+              through, and the rest in a scenario's `expect:`."
+             key);
+        "")
+      else text
+    in
     once n.children [ "started by:"; "about:" ];
     List.iter
       (fun (c : Source.node) ->
@@ -2362,7 +2378,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   @ [ (c.line, String.trim t) ])
               else
                 needs :=
-                  !needs @ facts c.line ~undeclared:not_concerned !things_now t)
+                  !needs
+                  @ facts c.line ~undeclared:not_concerned !things_now
+                      (no_or c.line "needs:" t))
             parts
         else if starts "achieves:" c.text then
           (* What a step gives may be spoken of: read once the steps are. *)
@@ -2381,7 +2399,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     List.iter
       (fun (line, text) ->
         achieves :=
-          !achieves @ facts line ~undeclared:not_concerned !things_now text)
+          !achieves
+          @ facts line ~undeclared:not_concerned !things_now
+              (no_or line "achieves:" text))
       !late;
     (* A fact with its denial on one list: neither is taken over the other. *)
     List.iter

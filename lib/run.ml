@@ -1356,7 +1356,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   (Over (Printf.sprintf "refused, since `%s` is not so" text))
             | Error m ->
                 problem line
-                  (Printf.sprintf "In the scenario %s, of what %s needs: %s"
+                  (Printf.sprintf
+                     "In the scenario %s, of what %s needs: %s Under `needs:` \
+                      each `{NAME}` is a thing of `concerns:` or a value the \
+                      scenario gives (`the NAME: VALUE`)."
                      (quoted sname) (quoted a.aname) m);
                 raise (Over "not run to its end"))
           a.needs_plain;

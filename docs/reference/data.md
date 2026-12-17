@@ -355,8 +355,9 @@ any order, except that an example set must come after one it begins
 as. `about:`, `domain:` and `record of:` are said once where they
 stand; a second is a problem. Two identified records may not have
 names where one begins with the other (`a note`, `a note line`): `the
-note line 3` could name either. A question's name is not itself
-written as a question is, and is used once.
+note line 3` could name either. A question's name must not itself
+read as a question (`loans`, `how many loans`); a name that only
+looks like one (`copies on the shelf`) is taken as a name. It is used once.
 
 Ask from the command line, of one example set, by name or in full:
 
@@ -471,7 +472,9 @@ what was done, and each expected answer.
 Questions that take a value when asked (`overdue on DAY`); comparing
 two fields; asking about each of a list held inside, or each of
 what points here (`bicycles's make`), in words (the plain form has
-them); adding up across records; a fact about the record at hand
+them); adding up across records; in a system's operation, making a
+record held inside from values (it can only be copied whole from
+another record); a fact about the record at hand
 in words (`how many repair jobs that are finished`); examples in a
 file of their own. How a
 system's components keep and use these records is in

@@ -980,3 +980,57 @@ Not done, and said: a plain need's slots are not checked until a
 scenario runs; `WHO chooses:` ways are not in the coverage; a fact
 with `this` has no words form.
 
+## 23. After the eighth trial: proposed next
+
+From F60 (`usability/system-8/results.md`). None is built; each is
+the maintainer's to rule.
+
+1. **A record held inside, made in a body.** Options: (a) in
+   brackets, where the value stands: `add member: name = {name},
+   address = (street = {street}, town = {town})`; (b) by dotted
+   fields: `address.street = {street}, address.town = {town}`; (c)
+   as now, copy only. *Recommended:* (a). It is the shape a key of
+   several parts and a list item already have, and all of a record
+   is given at once, so "never missing" can be checked. (b) lets
+   half an address be set.
+2. **How a step with no body ends, in a scenario.** Now always its
+   first ending, so the `when` blocks of the others cannot be
+   tested until the operation is written. Options: (a) a scenario
+   line for the step, by its sentence: `renew the loan of the copy
+   ends: renewed`; (b) nothing, and such blocks stay untested. 
+   *Recommended:* (a). A scenario of a model still in words is
+   exactly where the reader decides how things go (as `WHO chooses:`
+   already does).
+3. **A `when` block no run can enter.** Options: (a) leave it
+   listed: it is dead text, and the list is right; (b) let the
+   author mark it, with a reason (`unreached: every title asked
+   about is held by then`), which moves it to a line of its own; (c)
+   work it out. *Recommended:* (a) for now. (c) is the reasoning D31
+   paused; (b) invites marking instead of fixing.
+4. **`needs:` and `achieves:` as conditions.** Now a list of facts.
+   Let each part between commas be a condition in which facts stand,
+   as after `WAY when:` and in `expect:`: `achieves: the copy is set
+   aside for the member or the copy is on the shelf`. *Recommended:*
+   yes; the expansion is already the same code, and it ends the
+   split between a fact part and a plain part of `needs:` (D52, 2).
+   Cost: the carried-fact reasoning (D31) cannot read an `or`, and
+   would not be given for such a part.
+5. **Which need refused.** `ends: refused` passes for any unmet
+   need. *Recommended:* also read `ends: refused, since FACT`, the
+   words the trace already prints, and suggest it in the message.
+6. **A plain need checked with nothing run.** A `{NAME}` there must
+   be a thing of `concerns:` or a value some step of the activity
+   names (`the name`). *Recommended:* yes.
+7. **A step's answer that is "if any"** (F60, 5), with proposal 5 of
+   §19 (a step's answer as the user it creates). *Recommended:* take
+   the two together as the next proposal on what a step gives, not
+   now.
+8. **Kept as evidence, not acted on:** the two forms of a condition
+   that do not mix (third trial to say so); "refused" used of three
+   things; a suggestion that polices a goal's words.
+
+Order recommended: 4 with 5 and 6, then 1, then 2. The other course
+is to stop adding to the system and data notation here and take the
+plan and fact readers under D49, or the grammar-to-model mapping
+that 8 keeps pointing to.
+

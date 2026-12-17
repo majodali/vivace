@@ -1168,7 +1168,7 @@ twice, once on carried facts (paused by D31) and once on records
 a test must be able to say "this is refused because the need is not
 met", so an unmet need has to be an outcome and not a fault of the
 test.
-*Status.* Plain faults fixed; proposals ruled (D52) and built. Not trialled.
+*Status.* Plain faults fixed; proposals ruled (D52), built and trialled (F60).
 
 ### F59. A condition written back lost its brackets, and answered wrongly
 
@@ -1190,4 +1190,60 @@ needs the round trip tested as a property (read, write, read: the
 same tree), not case by case.
 *Status.* Fixed. The round trip is tested over every tree of a few
 shapes, three deep (`test/test_vivace.ml`, "plain form").
+
+### F60. Eighth system trial: the new parts held; the model's own gaps came next
+
+*Found.* A fresh subject extended the library model with the parts
+of D52. Both checks clean of problems, 12 scenarios as expected,
+after 16 check runs on the working files. Refusal, `this`, a
+question by name, a plain need and the meaning check were each used
+correctly from the reference, and five of eight planted mistakes
+drew a message that was enough. The bracketed question (F59) was
+checked by hand and was right. Not reached: "no line about anything
+untested", and joining with an address. What stood in the way, most
+serious first:
+
+1. An operation cannot make a record held inside (a member's
+   address) from values it is given. Six guesses, six messages, none
+   saying it cannot be done. The subject weakened the data model.
+2. Untested `when` blocks that no run can enter stay listed for
+   ever; nothing says a block is unreachable, and a scenario cannot
+   say how a step with no body ends.
+3. A fact with a meaning, made true by an operation with no body,
+   was neither checked nor listed. One given scenario made a false
+   fact "true" this way and nothing said so.
+4. `achieves:` cannot say "or", and the message misread the
+   sentence.
+5. A step's answer that is "if any" cannot be used by later steps,
+   so the scenario names the waiting member even when nobody waits.
+6. A plain need naming something no scenario gives is found only
+   when a scenario runs.
+7. "Refused" is three things (an activity, an operation's ending, a
+   body); `ends: refused` passes whatever need refused it.
+8. `this` and a question's name exist only in the plain form, so one
+   file mixes words and signs line by line. The subject called the
+   two unmixable forms "the largest standing cost of the notation".
+9. A question used above where it is written, and a fact said in
+   words about the record at hand, drew messages with no pointer.
+10. The untested lines were printed beside "Not sound"; a suggestion
+    made the subject reword a goal to avoid the word "member".
+
+*Evidence.* `usability/system-8/results.md`, `written/`;
+`test/system.t` ("The eighth trial's files").
+*Consequence for Vivace.* Fixed at once, no notation in them: 3 is
+now listed as untested, and facts with no meaning are listed for
+operations without a body too; the messages of 4 and 9; the message
+of 1 now says it cannot be done; a plain need's message says what a
+`{NAME}` there is; the untested lines wait until nothing is a
+problem. The rest are decisions, put in
+[domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next).
+Extending a given model turned its loose ends into the extender's
+problems as soon as facts had meanings: the tool now shows what a
+model does not test, and a model with dead branches cannot be made
+quiet. That is the tool working; it needs a way to answer it.
+*Consequence for Allegro.* Three trials running, the cost named is
+the same: two written forms of one condition, not mixable. The
+grammar-to-model mapping (D46) is what would remove it, and the
+evidence for doing it before more notation is now strong.
+*Status.* Plain faults fixed; proposals put, not ruled.
 

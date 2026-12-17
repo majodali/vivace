@@ -636,19 +636,26 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                   in
                   let unmeant =
                     each (fun _ (o : System.operation) ->
-                        if o.body = [] then []
+                        List.filter_map
+                          (fun (line, text) ->
+                            if
+                              List.exists
+                                (fun (l, t, _, _, _) -> l = line && t = text)
+                                o.checks
+                            then None
+                            else
+                              Some (Printf.sprintf "`%s` of `%s`" text o.oname))
+                          o.makes)
+                  in
+                  (* A meaning, and no body to bring it about. *)
+                  let bodiless =
+                    each (fun _ (o : System.operation) ->
+                        if o.body <> [] then []
                         else
-                          List.filter_map
-                            (fun (line, text) ->
-                              if
-                                List.exists
-                                  (fun (l, t, _, _, _) -> l = line && t = text)
-                                  o.checks
-                              then None
-                              else
-                                Some
-                                  (Printf.sprintf "`%s` of `%s`" text o.oname))
-                            o.makes)
+                          List.map
+                            (fun (_, text, _, _, _) ->
+                              Printf.sprintf "`%s` of `%s`" text o.oname)
+                            o.checks)
                   in
                   let line what l =
                     if l = [] then ""
@@ -696,9 +703,10 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                     List.exists
                       (fun (r : Run.result) -> r.problems <> [])
                       results
+                    || c.problems <> []
                   then
-                    "What the scenarios leave untested is said once each is as \
-                     expected.\n"
+                    "What the scenarios leave untested is said once nothing is \
+                     a problem and each is as expected.\n"
                   else
                     line "Activities no scenario runs" no_scenario
                     ^ line "`when` blocks no scenario went into" blocks
@@ -708,7 +716,11 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                     ^ line
                         "Made true with no meaning in the data model, so not \
                          checked"
-                        unmeant )
+                        unmeant
+                    ^ line
+                        "Made true by an operation with no body, so taken on \
+                         its word and not checked"
+                        bodiless )
           | Show None, Ok (c, results) ->
               ( 0,
                 System.show c.system

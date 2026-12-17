@@ -148,13 +148,15 @@ D52: the eight proposals after the seventh trial, approved and built
 an unmet need refuses the activity and can be expected; `achieves:`
 judged on the records; a fact about the record at hand (`this`); a
 named question inside another; a plain condition under `needs:`;
-coverage of `when` blocks. Found on the way and fixed: F59. Not yet
-trialled.
+coverage of `when` blocks. Found on the way and fixed: F59. The
+eighth trial closed the increment (F60): the new parts were used
+correctly from the reference, plain faults fixed, and proposals put
+([domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next)),
+not ruled.
 
 **Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
 as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
-the user it creates) as its own proposal; a trial of increment 8 (running:
-`usability/system-8/`).
+the user it creates) as its own proposal; a ruling on §23.
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
