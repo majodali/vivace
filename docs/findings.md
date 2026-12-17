@@ -1188,5 +1188,6 @@ and read twice. The tree should be what is kept.
 *Consequence for Allegro.* A notation that is both read and written
 needs the round trip tested as a property (read, write, read: the
 same tree), not case by case.
-*Status.* Fixed. The round trip is not yet tested as a property.
+*Status.* Fixed. The round trip is tested over every tree of a few
+shapes, three deep (`test/test_vivace.ml`, "plain form").
 

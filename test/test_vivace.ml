@@ -74,6 +74,46 @@ let round_trip (module D : Domain.S) () =
           [ form.yes; form.no ])
     D.forms
 
+(* The plain form read, written and read again is the same tree (F59):
+   every tree of a few shapes, three deep. *)
+let plain_round_trip () =
+  let open Expr in
+  let atoms =
+    [
+      Cmp ("=", Word "status", Word "done");
+      Cmp ("<", Dot (Word "bicycle", "price"), Word "10");
+      Is_missing (Word "finished");
+      Cmp
+        ( ">",
+          Count (Rows ("loans", Some (Cmp ("=", Word "copy", Slot "copy")))),
+          Word "0" );
+      Exists (Rows ("holds", None));
+    ]
+  in
+  let rec grow n =
+    if n = 0 then atoms
+    else
+      let below = grow (n - 1) in
+      let pairs f =
+        List.concat_map (fun a -> List.map (fun b -> f a b) atoms) below
+        @ List.concat_map (fun a -> List.map (fun b -> f a b) below) atoms
+      in
+      atoms
+      @ pairs (fun a b -> And (a, b))
+      @ pairs (fun a b -> Or (a, b))
+      @ List.map (fun a -> Not a) below
+      @ List.map (fun a -> Exists (Rows ("loans", Some a))) below
+  in
+  let trees = List.sort_uniq compare (grow 2) in
+  List.iter
+    (fun t ->
+      let text = written t in
+      match parse text with
+      | Ok t' when t' = t -> ()
+      | Ok t' -> Alcotest.failf "%s was read back as %s" text (written t')
+      | Error m -> Alcotest.failf "%s could not be read back: %s" text m)
+    trees
+
 let shipped name : (module Domain.S) =
   match Model.read (List.assoc name Shipped.all) with
   | Ok { model; problems = []; _ } -> Model.domain model
@@ -84,6 +124,8 @@ let () =
     [
       ("logic", [ Alcotest.test_case "three values" `Quick logic ]);
       ("phrases", [ Alcotest.test_case "matching" `Quick phrases ]);
+      ( "plain form",
+        [ Alcotest.test_case "reads what it writes" `Quick plain_round_trip ] );
       ( "domains",
         [
           Alcotest.test_case "trip reads what it writes" `Quick

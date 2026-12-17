@@ -153,8 +153,8 @@ trialled.
 
 **Owed:** the plan and fact readers under D49 (P1 to P44), with F23,
 as the next P/Ex iteration; proposal 5 of §19 (a step's answer as
-the user it creates) as its own proposal; a trial of increment 8; a
-round-trip test of the plain form (F59).
+the user it creates) as its own proposal; a trial of increment 8 (running:
+`usability/system-8/`).
 
 **Next (D32):** the data model domain (types, collections, what a component
 keeps) and with it opening up components; the logic side of the fact
