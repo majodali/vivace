@@ -1394,10 +1394,8 @@ each as recommended. The maintainer: "Approve recommendations".
 1. One name in two kinds is refused where declared, whatever the
    domain's sentences.
 2. `check` of a plan reports a `must:` that would keep its own
-   outcome from starting: over a value found out only by work under
-   that outcome, or by nothing in the plan. Whether a limit that is
-   unknown should block a start at all is a question for the next
-   P/Ex iteration.
+   outcome from starting. Whether a limit that is unknown should
+   block a start at all is a question for the next P/Ex iteration.
 3. Every `#` line that is refused is reported in one run.
 4. `status` shows an outcome's `check:` beneath it until it is done
    or waits to be checked. Where a comment may begin is not changed;
@@ -1416,11 +1414,14 @@ each as recommended. The maintainer: "Approve recommendations".
 building and open to correction:
 
 - Point 2 is a problem, not a suggestion, so a plan with such a
-  limit is "not sound". It found one in a pinned example
-  (`test/limits.t`: a plan-wide `must: the return is after the
-  departure`, with the dates fixed by an outcome under the goal).
-  The example is left as written and now reports the problem: it is
-  the case for the question point 2 leaves open.
+  limit is "not sound". It is reported when no outcome of the plan
+  is done when the value is known, or the value is given only by
+  `also gives:` of a way under the limited outcome. A limit never
+  binds the outcome that finds its value out (D21), so a value
+  found out by an outcome under the limited one is no deadlock; a
+  first version of the check reported that case wrongly, against a
+  pinned example, and was narrowed. Not covered: a finder that
+  itself needs work the limit blocks.
 - Point 3 holds for plans and histories; the other readers still
   report the first.
 - Point 6 looks only at texts in quotes that fail to hold.

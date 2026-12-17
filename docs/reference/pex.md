@@ -223,11 +223,11 @@ outcome Ryokan is reserved
 they hold for every goal. A `must:` that cannot yet be told blocks
 like one that fails, so put it on the smallest outcome it concerns. It
 never blocks the work that settles it: the outcome that makes it true
-or finds out a value it reads. So a `must:` over a value that only work under its own
-outcome finds out, or that nothing in the plan finds out, would keep
-that outcome from ever starting: `vivace check` reports it as a
-problem. Such a limit belongs in the `done when:` of the outcome it
-is about.
+or finds out a value it reads. A `must:` over a value that no outcome of the plan finds
+out (none is done when it is known) would keep its outcome from ever
+starting: `vivace check` reports it as a problem. Add such an
+outcome, or put the limit in the `done when:` of the outcome it is
+about.
 
 These lines may stand in any order among an outcome's lines.
 

@@ -168,7 +168,7 @@ eight points put to the maintainer in its `results.md`.
 D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
-start (D54 point 2; a pinned example now reports it); one proposal on what a step gives (its
+start (D54 point 2); one proposal on what a step gives (its
 answer as the user it creates, §19; an answer that is "if any",
 §23); a trial of increment 9. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the

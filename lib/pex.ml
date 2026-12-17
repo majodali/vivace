@@ -2103,16 +2103,22 @@ module Make (D : Domain.S) = struct
                   (fun k -> not (told k))
                   (if D.derived f then D.settled_by f else [ f ])
               in
+              (* An outcome that is done when the value is known is not bound
+                 by the limit ([bind_limits]), so it can find the value out
+                 wherever it stands. A way that only gives it is bound. *)
+              let finders k =
+                List.filter (fun (x : outcome) -> makes x k) all
+              in
               let makers k =
                 List.filter (fun (x : outcome) -> makes x k || gives x k) all
               in
               let inside k =
-                let ms = makers k in
-                ms <> []
+                finders k = []
+                && makers k <> []
                 && List.for_all
                      (fun (m : outcome) ->
                        List.exists (fun (x : outcome) -> x.name = m.name) mine)
-                     ms
+                     (makers k)
               in
               match List.filter inside wanted with
               | [] -> (
