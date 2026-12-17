@@ -145,6 +145,13 @@ operations:
   renew the loan of {copy}
     ends: refused, renewed
     changes: a loan
+  enrol {name: text} of {street: text} in {town: text} with card {card number: text}
+    gives: a member
+    ends: enrolled, card in use
+    card in use when: exists(members where card number = {card number})
+    does:
+      add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
+    adds: a member
 
 examples: a quiet week
   titles:

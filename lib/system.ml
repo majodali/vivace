@@ -53,6 +53,10 @@ type participant = {
   holds : fact list;  (** the facts a component keeps, each as a form *)
   keeps : string list;  (** the repositories of the data model it keeps *)
   can : operation list;  (** what it can be asked to do, where that is said *)
+  each : string option;
+      (** the record of the data model each one of this sort is, where the
+          system says so (`member (each a member)`): a thing of that type may
+          then take part in a step as itself (D59) *)
 }
 
 type store = {
@@ -92,6 +96,10 @@ type step = {
   from : string;
   verb : verb;
   towards : string;
+  from_as : string option;
+      (** the thing that begins it, where the step names one (`the hold's
+          member`) and not the participant's sort *)
+  towards_as : string option;  (** likewise, the thing it addresses *)
   content : string;  (** empty while it is not said *)
   formal : bool;  (** its words were read as facts of the domain *)
   op : string option;  (** the operation of the receiver its words name *)
@@ -1280,9 +1288,63 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     | Some p -> Some p
     | None -> if starts "the " n then pick (after "the " n) else None
   in
+  (* `member (each a member)`: the name, and the record each one is. *)
+  let each_of (n : string) : string * string option =
+    let n = String.trim n in
+    match String.index_opt n '(' with
+    | Some i when n <> "" && n.[String.length n - 1] = ')' ->
+        let inside =
+          String.trim (String.sub n (i + 1) (String.length n - i - 2))
+        in
+        if starts "each " inside then
+          (String.trim (String.sub n 0 i), Some (bare (after "each " inside)))
+        else (n, None)
+    | _ -> (n, None)
+  in
+  let pname_of text = fst (each_of (fst (colon text))) in
   let declare sort line s =
     let n, about = colon s in
+    let n, each = each_of n in
     let about = Option.value about ~default:"" in
+    let each, kept =
+      match (each, !store) with
+      | None, _ -> (None, [])
+      | Some r, None ->
+          err line
+            (Printf.sprintf
+               "`(each %s)` speaks of the records of a data model, and the \
+                system names none. Add `data: NAME` near the top."
+               (an r));
+          (None, [])
+      | Some r, Some st -> (
+          match
+            List.find_opt
+              (fun (one, many, _) ->
+                lower r = lower one || lower r = lower many)
+              st.records
+          with
+          | None ->
+              problem line
+                (Printf.sprintf "%s is not a record of %s. Its records: %s."
+                   (quoted r) st.dname
+                   (String.concat ", "
+                      (List.map (fun (o, _, _) -> o) st.records)));
+              (None, [])
+          | Some (one, many, _) ->
+              (* A component that is each a record keeps where they are. *)
+              ( Some one,
+                if sort <> Component then []
+                else
+                  List.filter_map
+                    (fun (repo, held) ->
+                      if
+                        List.exists
+                          (fun h -> lower h = lower one || lower h = lower many)
+                          held
+                      then Some repo
+                      else None)
+                    st.repos ))
+    in
     if n = "" then err line "A name is missing before the colon."
     else if undecided n <> None then
       err line
@@ -1308,8 +1370,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   about;
                   pline = line;
                   holds = [];
-                  keeps = [];
+                  keeps = kept;
                   can = [];
+                  each;
                 };
               ]
   in
@@ -1387,7 +1450,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                           (any_of_a_kind ()) t)
                   items
               in
-              let pname, _ = colon c.text in
+              let pname = pname_of c.text in
               participants :=
                 List.map
                   (fun p ->
@@ -1396,7 +1459,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     else p)
                   !participants
             else if starts "keeps:" g.text then (
-              let pname, _ = colon c.text in
+              let pname = pname_of c.text in
               no_data g.line "`keeps:`";
               if sort <> Component then
                 problem g.line
@@ -1498,7 +1561,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                     else p)
                   !participants)
             else if lower (String.trim g.text) = "can:" then (
-              let pname, _ = colon c.text in
+              let pname = pname_of c.text in
               let keeps, sort =
                 match
                   List.find_opt
@@ -1794,6 +1857,19 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                    (List.map (fun (f, _, _) -> f) fields)
                                ^ "."))))))
   in
+  (* The name a step gives an answer, and the kind in brackets after it where
+     it says who the answer is: `the newcomer (a member)`. *)
+  let answer_name (text : string) : string * string option =
+    let t = lower (String.trim text) in
+    match String.index_opt t '(' with
+    | Some i when t <> "" && t.[String.length t - 1] = ')' ->
+        ( String.trim (String.sub t 0 i),
+          Some
+            (bare
+               (String.trim (String.sub t (i + 1) (String.length t - i - 2))))
+        )
+    | _ -> (t, None)
+  in
   (* A thing by the name a step gives it: one the activity has, or one
      reached from it. *)
   let thing_named fill : Domain.thing option =
@@ -1828,9 +1904,55 @@ let read ?domain ?data text : (checked, (int * string) list) result =
              (i + String.length w + 2)
              (String.length head - i - String.length w - 2)) )
     in
+    (* A thing of the activity that is one of a sort of participant takes
+       part as itself (D59). *)
+    let as_entity n : (participant, string) result option =
+      let sort_named =
+        (* The bare name of a sort, or one with nothing said of each. *)
+        match find n with
+        | Some p -> p.each = None || not (starts "the " (lower n))
+        | None -> false
+      in
+      if sort_named || undecided n <> None then None
+      else
+        let of_thing (x : Domain.thing) =
+          let fits (p : participant) =
+            match (p.each, !store) with
+            | Some r, Some st -> (
+                lower r = lower x.kind
+                ||
+                match
+                  List.find_opt (fun (o, _, _) -> lower o = lower r) st.records
+                with
+                | Some (_, _, Some k) -> lower k = lower x.kind
+                | _ -> false)
+            | _ -> false
+          in
+          match List.find_opt fits !participants with
+          | Some p -> Ok p
+          | None ->
+              Error
+                (Printf.sprintf
+                   "%s is %s, and no participant of this system is each %s. \
+                    Say so on a participant's line, as `NAME (each %s): ...`."
+                   (quoted n) (article x.kind) (article x.kind) (article x.kind))
+        in
+        match
+          List.find_opt
+            (fun (x : Domain.thing) -> lower x.name = lower n)
+            !things_now
+        with
+        | Some x -> Some (of_thing x)
+        | None when find n <> None -> None
+        | None -> (
+            match reached (lower n) with
+            | Some (Ok x) -> Some (of_thing x)
+            | Some (Error m) -> Some (Error m)
+            | None -> None)
+    in
     let known (a, _, b) =
-      (find a <> None || undecided a <> None)
-      && (find b <> None || undecided b <> None)
+      (find a <> None || undecided a <> None || as_entity a <> None)
+      && (find b <> None || undecided b <> None || as_entity b <> None)
     in
     match List.map cut cuts with
     | [] ->
@@ -1859,15 +1981,27 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         let a, verb, b =
           match List.filter known all with x :: _ -> x | [] -> List.hd all
         in
-        let from = who c.line "who begins the step" a in
-        let towards = who c.line "whom the step addresses" b in
+        let reported = ref false in
+        let party what n =
+          match as_entity n with
+          | Some (Ok p) -> (Some p.pname, Some (lower n))
+          | Some (Error m) ->
+              if not !reported then problem c.line m;
+              reported := true;
+              (None, None)
+          | None -> (who c.line what n, None)
+        in
+        let from, from_as = party "who begins the step" a in
+        let towards, towards_as = party "whom the step addresses" b in
         (match (from, towards) with
-        | Some f, Some t when f = t && not (is_open_place f) ->
+        | Some f, Some t
+          when f = t && from_as = towards_as && not (is_open_place f) ->
             problem c.line
               (Printf.sprintf
                  "%s %s itself. A step is between two participants; what one \
                   does alone is not a step."
-                 (quoted f) (verb_word verb))
+                 (quoted (Option.value from_as ~default:f))
+                 (verb_word verb))
         | _ -> ());
         let st : step =
           {
@@ -1875,6 +2009,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             from = Option.value from ~default:a;
             verb;
             towards = Option.value towards ~default:b;
+            from_as;
+            towards_as;
             content;
             formal = false;
             op = None;
@@ -1894,7 +2030,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
              Option.bind towards find )
          with
         | Some k, Some p when content <> "" -> (
-            let name = lower (after "gives:" k.text) in
+            let name, _ = answer_name (after "gives:" k.text) in
             match List.find_opt (fun o -> cuts_of o content <> []) p.can with
             | Some ({ gives_when = Some way; _ } as o) when starts "the " name
               -> (
@@ -2102,6 +2238,33 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               ^ read_as o)
                         | None -> ())
                     o.slots fills;
+                  (* A step to one record asks it something of itself: the
+                     one addressed stands in the slot of its own type. *)
+                  (match (towards_as, p.each) with
+                  | Some name, Some r ->
+                      let own =
+                        List.filter
+                          (fun (slot, _) -> lower slot = lower r)
+                          (List.combine o.slots fills)
+                      in
+                      if own = [] then
+                        problem c.line
+                          (Printf.sprintf
+                             "`%s` has no slot {%s}, so it is not asked of one \
+                              %s. Address the step to a component that offers \
+                              it, or ask %s something with {%s} in it."
+                             o.oname r r (quoted name) r)
+                      else if not (List.exists (fun (_, f) -> f = name) own)
+                      then
+                        problem c.line
+                          (Printf.sprintf
+                             "This step is to %s, and asks about %s: what is \
+                              asked of one %s is asked about that one. Write \
+                              %s in {%s}, or address the step to the other."
+                             (quoted name)
+                             (quoted (snd (List.hd own)))
+                             r (quoted name) r)
+                  | _ -> ());
                   (* How the step ends, against how the operation can. *)
                   if o.oends <> [] then (
                     let known e =
@@ -2172,7 +2335,32 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           match Hashtbl.find_opt given_of c.line with
           | None -> None
           | Some (line, name) -> (
-              let name = lower (String.trim name) in
+              let name, who_is = answer_name name in
+              (* `the newcomer (a member)`: the answer is who a participant
+                 is from here on (D57, c). *)
+              (match who_is with
+              | None -> ()
+              | Some kind -> (
+                  (match find name with
+                  | Some _ -> ()
+                  | None ->
+                      problem line
+                        (Printf.sprintf
+                           "`%s (%s)` says that a participant is the record \
+                            given, and %s is not a participant of this system. \
+                            For a new thing, write only its name: `gives: %s`."
+                           name (an kind) (quoted name) name));
+                  match
+                    Option.bind the_op (fun o -> record_named (bare o.gives))
+                  with
+                  | Some (one, _, k)
+                    when lower kind <> lower one
+                         && Some (lower kind) <> Option.map lower k ->
+                      problem line
+                        (Printf.sprintf
+                           "The operation gives %s, and the step says %s is %s."
+                           (an one) (quoted name) (an kind))
+                  | _ -> ()));
               match the_op with
               | None ->
                   problem line
@@ -3711,8 +3899,10 @@ let show_one (s : t) name : (string, string) result =
             | Step st ->
                 incr i;
                 let n = !i in
-                Printf.bprintf b "%s%d. %s %s %s%s\n" pad n st.from
-                  (verb_word st.verb) st.towards
+                Printf.bprintf b "%s%d. %s %s %s%s\n" pad n
+                  (Option.value st.from_as ~default:st.from)
+                  (verb_word st.verb)
+                  (Option.value st.towards_as ~default:st.towards)
                   (if st.content = "" then " (what is not said)"
                    else if st.op <> None && st.formal then
                      ": " ^ st.content ^ "  [operation, fact]"

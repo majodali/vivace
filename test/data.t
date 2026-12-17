@@ -147,6 +147,13 @@ records checked against them (D35, D36).
     renew the loan of {copy}
       ends: refused, renewed
       changes: a loan
+    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
+      gives: a member
+      ends: enrolled, card in use
+      card in use when: exists(members where card number = {card number})
+      does:
+        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
+      adds: a member
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
@@ -352,21 +359,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 157]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 157]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 176]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 178]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 180]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 185]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 187]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 195]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 199]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 201]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 222]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 226]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 227]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 228]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 236]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 164]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 164]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 183]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 185]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 187]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 192]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 194]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 202]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 206]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 208]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 229]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 233]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 234]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 235]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 243]
   
   Not sound: 15 problems to fix.
   [1]
@@ -521,11 +528,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 168]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 185]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 189]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 197]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 197]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 175]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 192]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 196]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 204]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 204]
   
   Not sound: 5 problems to fix.
   [1]
@@ -700,6 +707,13 @@ answers in an example set may be expected and is then checked.
     renew the loan of {copy}
       ends: refused, renewed
       changes: a loan
+    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
+      gives: a member
+      ends: enrolled, card in use
+      card in use when: exists(members where card number = {card number})
+      does:
+        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
+      adds: a member
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold

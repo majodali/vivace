@@ -11,8 +11,9 @@
 > were made. **§11 defines, as the model now stands, what a system
 > adds when it names a data model**: what a component keeps and
 > offers, steps checked against operations, scenarios, and how an
-> activity uses what its operations give back. **§12 is the open
-> proposal**: a record of the data model that takes part in steps.
+> activity uses what its operations give back. **§12 defines a
+> record of the data model that takes part in steps**; its last two
+> parts are open proposals.
 
 ## 1. Vision
 
@@ -742,8 +743,7 @@ was done when an activity stops part-way (R16.6).
 
 *Contributes:* the third way a thing reaches an activity. With it an
 activity finds or makes what it works on, and `concerns:` holds
-only what exists at the start. *Ruled (D57); parts (a), (b) and (d)
-built; (c) waits for §12.*
+only what exists at the start. *Ruled (D57); built, lists excepted.*
 
 **The rule.**
 
@@ -757,7 +757,7 @@ built; (c) waits for §12.*
 | A record that is always there (`gives: a loan`) | From that step on | Built before |
 | (a) A record given with one ending (`gives: a hold when it is held`) | Only inside the step's `when it is held:` block | Built |
 | (b) A record with fields that point to others | And so may what it points to: `the hold's member` | Built |
-| (c) A record that is someone or something taking part | As that participant | Not built: §12 |
+| (c) A record that is someone or something taking part | As that participant | Built with §12 |
 | (d) A plain value (`gives: a number`) | Where a value stands | Built |
 | (d) A list | Where "for each" stands | Not built: waits for "for each" |
 
@@ -817,10 +817,13 @@ it added to the data model itself is in
 | D56 | Operation definitions moved to the data model; `can:` lists sentences (§11.2) | D56 | | Not yet trialled |
 | D57 | A step names an answer given with one ending, reaches what it points to, and names a plain value (§11.6) | D57 | | Not yet trialled |
 
-## 12. Open proposal: a record that takes part
+## 12. A record that takes part
 
-*Asked. Nothing here is built. It gives shape to a direction the
-maintainer set (D58) and replaces part (c) of §11.6.*
+*Contributes:* a step that is with one particular member, loan or
+phone, and not with "whoever fills that place". A record of the
+data model may be an element of the system; which elements are
+modelled so is the designer's choice. *Direction D58; ruled D59;
+(a) to (d) built; §12.5 and §12.6 are open.*
 
 ### 12.1 The purpose
 
@@ -861,7 +864,7 @@ no rule.
 
 "Thing", "participant", "step" and "answer" are as in §11.1.
 
-### 12.3 The rule proposed
+### 12.3 The rule
 
 > A system may say that a sort of participant is each a record of
 > one type. A thing of that type may then stand in a step wherever
@@ -869,132 +872,163 @@ no rule.
 > becomes able to take part as soon as the activity has it: at the
 > start, from a step's answer, or reached through another thing.
 
-Consequences, each of which the rule gives without more notation:
+### 12.4 What is built
 
-- An entity may be made by the activity. A step's answer that is a
-  member record is a member who can take part from that step on. It
-  need not be "someone already taking part".
-- What §11.6 built carries over: `the hold's member` may stand
-  where a participant stands, inside the block where the hold is
-  there.
-- A step with the bare name (`member`) still means what it means
-  today: the one thing of that name the activity concerns.
+| | Ruled (D59) | As built |
+|---|---|---|
+| (a) Where the link is said | On the participant's line | `member (each a member): wants a title and will wait for it`, for a user, a component or an external system |
+| (b) How a step names the one it is with | The thing's own name where the participant's would stand | `email service tells the hold's member: ...`; `clerk asks the job: close the job` |
+| (c) What can be asked of one | Its operations with a slot of its own type, the sentence written whole | A step to `the job` must have the job in `{job}`; an operation with no such slot is not asked of one job |
+| (d) Who keeps its records | The participant itself | A component that is each a record keeps the repository those records are in, with no `keeps:` line |
+| §11.6 (c) | `gives: the newcomer (a member)` | From that step on the participant `newcomer` is the record given |
 
-### 12.4 What must be chosen
+```
+users:
+  member (each a member): wants a title and will wait for it
+  newcomer: someone who is not on the library's books yet
 
-**(a) Where the link is said.** The data model does not know it is
-used by a system (D55), so the link is the system's to say.
+activity Join the library
+  started by: newcomer
+  ...
+  desk staff sets in membership: enrol the name of the street in the town with card the card number
+    gives: the newcomer (a member)
+  desk staff tells the newcomer: here is your card
+```
 
-- (A) On the participant's own line, for every activity:
+Both activities of §11.6 are now written with nothing in
+`concerns:` but what exists at the start, in
+`examples/systems/library.system`.
+
+**Several of one type** are told apart by the names the activity
+gives them. Three ways exist: at the start, `concerns: a first
+member, a second member` (a word before the kind), then `the first
+member tells the second member: ...`; from a step, `gives: the
+hold`; and reached, `the hold's member`. §12.5 asks whether a
+shorter name is wanted.
+
+**Chosen in building, open to correction.**
+
+1. The bare name of the sort (`member`) means what it did: the one
+   thing of that name the activity concerns. `the member` is that
+   thing taking part.
+2. (d) is applied to components only. A user or an external system
+   that is each a record keeps nothing: its records are kept by
+   whichever component says so.
+3. Naming the one a step is with changes what `check` verifies and
+   what `show` prints. A step in words to one member still runs
+   nothing.
+4. The shorthand for "the participant's name is the record's name"
+   (`member*`) is not built: ruled not a priority.
+
+Specified in reference/system.md, "A record that takes part".
+
+### 12.5 Open: a shorter name for one of several
+
+The maintainer asked for a form in which several entities of one
+type are named, as "member A messages member B" or "A messages B",
+with a way to bind the names; the general form (`the hold's member`)
+is preferred where it is clear and not too long.
+
+What exists: a name is bound where the thing enters the activity
+(§12.4). `a first member` in `concerns:` gives `the first member`.
+What does not: a name that is not `the` and a kind (`A`, `Tom`), or
+one bound in the middle of an activity to a thing reached by a long
+path.
+
+- (A) **Enough as built.** *Cost:* names are always `the WORD
+  KIND`; a long path is written out each time.
+- (B) **A name given to a reached thing**, on a line of its own
+  among the steps: `the waiting member is the hold's member`. From
+  there on the short name stands for it. *Cost:* one new line among
+  steps; the name lives to the end of the block it is in.
+- (C) **Free names**, said to be of a kind where they are bound:
+  `concerns: A (a member), B (a member)`, then `A tells B: ...`.
+  *Cost:* a name with no `the` and no kind in it must be told from
+  a participant's name and from ordinary words wherever a step is
+  read; `(a member)` in `concerns:` today means "this participant
+  is a member", and would gain a second meaning.
+
+*Recommended:* B, and C only if a trial shows `the first member`
+reads badly. B answers the case the general form handles poorly,
+which is length.
+
+### 12.6 Open: abstract types of participant, and the two kinds of interface
+
+Ruled (D59): for most components the interface is the steps it
+takes part in. Abstract component types may be declared as system
+elements and used as participants in activities; concrete
+components are marked as belonging to them. A concrete component
+may belong to several; participants of different sorts may belong
+to one (a user does a check that is usually automated; a component
+does a step an external system sometimes does). There are two kinds
+of interface, one for participants and one for activities, and they
+are not interchangeable. An activity's is what `does:` and `goes
+to:` use.
+
+Nothing of this is built. What it needs decided:
+
+**(a) How an abstract type is declared, and how a participant says
+it belongs.**
+
+- (A) A section of its own, and a line beneath a participant:
   ```
+  roles:
+    checker: decides whether a request may go ahead
+
   users:
-    member (each a member): borrows copies and waits for titles
+    desk staff: lend books and take them back
+      is: checker
   components:
-    loan (each a loan): one lending of a copy
-  external systems:
-    phone (each a phone): a customer's own telephone
+    rules engine: applies the lending rules
+      is: checker, notifier
   ```
-  *Cost:* one new form on a line that exists. A participant with no
-  such words is as today.
-- (B) In each activity, as `concerns: the borrower (a member)` does
-  today for a user. *Cost:* said again in every activity; it cannot
-  be said of a thing the activity does not start with.
-- (C) Inferred: a participant whose name is a record's name is that
-  record. *Cost:* a silent reading of a coincidence of names (D49).
+  A step is then written with the abstract type: `catalogue asks
+  checker: may the member borrow`. *Cost:* one new section and one
+  new line. The word for the section is a choice: `roles:`,
+  `participant types:`, `interfaces:`.
+- (B) In brackets on the participant's line: `rules engine (a
+  checker, a notifier): ...`. *Cost:* the same brackets now say
+  "each a record" and "is a type"; long lines.
 
-*Recommended:* A. `(a member)` in `concerns:` stays, for a
-participant whose name differs from the record's (`the borrower`).
+*Recommended:* A, with `roles:` as the word, open to a better one.
 
-**(b) How a step names the one it is with.**
+**(b) What an abstract type's interface is.**
 
-- (A) The thing's own name stands where the participant's would:
-  `email service tells the hold's member: a copy is waiting`;
-  `desk staff asks the loan: ...`. Which sort of participant it is
-  follows from the thing's type and (a). *Cost:* before the verb and
-  after it, a name is now looked up among things as well as
-  participants; a thing and a participant of one name must mean the
-  same.
-- (B) The participant, then the thing in brackets: `email service
-  tells member (the hold's member): ...`. *Cost:* longer, and two
-  names for one party on every such step.
+- (A) Nothing is written: it is the steps addressed to the type and
+  begun by it across the activities, and `show` lists them. Every
+  participant that belongs is taken to be able to do them.
+- (B) Also its own `can:` list, where a step to it should name an
+  operation of the data model; a component that belongs must then
+  offer each. *Cost:* a check that each member offers what the type
+  lists.
 
-*Recommended:* A.
+*Recommended:* A first, as ruled ("defined by the steps it
+participates in"); B when a scenario needs to run such a step.
 
-**(c) What can be asked of an entity that is a component or an
-external system.** Operations are defined in the data model (D56),
-as sentences with slots.
+**(c) Which concrete participant a scenario runs.** A step to
+`checker` with two that belong has to be run with one.
 
-- (A) An entity's interface is the operations it lists under `can:`
-  that have a slot of its own type. A step to the entity is written
-  with the whole sentence, and the entity must be what fills that
-  slot: `desk staff asks the loan: extend the loan by a week`.
-  *Cost:* the one addressed is named twice in the line.
-- (B) The slot of its own type is left out of the step, since the
-  one addressed fills it: `desk staff asks the loan: extend by a
-  week`. *Cost:* a sentence then has two written forms, and the
-  shorter may fit another sentence (D49).
-- (C) No operations: an entity only takes part in steps written in
-  words or facts, and what it does is said by those steps. *Cost:*
-  such steps run nothing, so scenarios test less.
+- (A) The scenario says: `checker: rules engine`.
+- (B) The activity says, where it is used.
 
-*Recommended:* A now; B can be added if A reads badly in a trial.
+*Recommended:* A. It is what lets one activity be tested with a user
+doing the check and again with the component.
 
-**(d) Who keeps an entity's records.** If a loan is addressed
-itself, there may be no `loans register` component. The data model
-still has the repository.
+**(d) The interface of an activity.** What `does:` and `goes to:`
+rely on: who starts it, what it concerns, needs and achieves, and
+how it ends. Two activities with the same interface could then
+stand for one another (two versions).
 
-- (A) A participant that is each a record of a type keeps the
-  repository those records are in; `check` no longer reports it as
-  kept by no one.
-- (B) A component must still keep it. *Cost:* the component the
-  designer chose not to have.
+- (A) An abstract activity is declared with those lines and no
+  steps; an activity says `is: NAME`; `does: NAME` may name the
+  abstract one, and a scenario says which is run.
+- (B) Wait for an example with two versions of one activity.
 
-*Recommended:* A.
+*Recommended:* B for building, A as the shape to expect. No example
+has two versions yet.
 
-**(e) What "its behaviour is defined by activities" requires.** Two
-readings; they may both be meant, and the answer changes what is
-built.
-
-- (A) What an entity does is whatever the steps it takes part in
-  say, as is true of a user today. Nothing more is needed than (a)
-  to (d).
-- (B) Each thing an entity can be asked may itself be an activity:
-  a sentence of its interface is carried out by steps, among the
-  entity and others, in place of a body in the data model. This is
-  the entry on the list of things not built called "the steps
-  inside a component that carry an operation out". *Cost:* a second
-  way to say what an operation does, and a rule for which is run.
-
-*Recommended:* A now. B is a proposal of its own once A is tried.
-
-**(f) One interface, several kinds behind it.** The direction goes
-further: two versions of a service, or of an activity, are entities
-of one type and are used through what they share. That needs the
-interface to be an element of the model apart from any one
-component or activity, which it is not today: a component's
-interface is its own `can:` list, and an activity is used by name
-(`does: ACTIVITY`, `goes to: ACTIVITY`). No step uses an activity
-through a participant; `calls` is a verb between two participants.
-
-- (A) Record the direction; build (a) to (d) for users, components
-  and external systems first; then propose the interface as an
-  element, with activities used through it.
-- (B) Define the interface element first and build entities on it.
-  *Cost:* the larger change comes before any example has used the
-  smaller.
-
-*Recommended:* A. One question for the maintainer under either: by
-"the interface used by the `calls` step", is it `does: ACTIVITY`
-that is meant (an activity's start, what it concerns, needs,
-achieves and how it ends), or a call addressed to a participant?
-
-### 12.5 What is asked
-
-The rule (§12.3); then (a) A, B or C; (b) A or B; (c) A, B or C;
-(d) A or B; (e) A or B; (f) A or B, with the question on `calls`.
-
-Order recommended, if approved: users first ((a), (b)), which
-finishes "Bring a copy back" and, with the form approved for
-§11.6 (c), "Join the library"; then components and external
-systems ((c), (d)), with the loan and the phone as examples; then a
-trial; then (f).
+**What is asked.** §12.5: A, B or C. §12.6: (a) A or B and the
+word; (b) A or B; (c) A or B; (d) A or B. Order recommended: §12.6
+(a) to (c) first, with a checker in the library that a user or a
+component may be; then §12.5; then a trial of §11.6 and §12
+together.

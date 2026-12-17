@@ -1611,9 +1611,70 @@ the library", which needs (c); a trial.
 
 **Not yet specified or built.** The proposal that gives it a rule
 and a notation is
-[domains/system.md §12](domains/system.md#12-open-proposal-a-record-that-takes-part):
+[domains/system.md §12](domains/system.md#12-a-record-that-takes-part):
 six choices, (a) to (f), each with options, costs and a
 recommendation, and one question on what "the `calls` step" refers
 to, since as built an activity is used by `does:` and `goes to:`
 and `calls` is a verb between two participants.
+
+## D59. A record that takes part: the six choices (2026-12-17)
+
+**Asked** in domains/system.md §12 (as it then stood): the rule, and
+(a) to (f).
+
+**Ruled** by the maintainer:
+
+- (a) "A is best, but we might provide a short hand for option C -
+  e.g. "member*: ....", but this is not a priority."
+- (b) "A works, but w need a form where multiple entities of the
+  same type can be named - e.g. "member A messages member B ..." or
+  just "A messages B" - we'd need a form to bind these names. The
+  general form (e.g. "the hold's member") is preferable when
+  unambiguous and not too verbose."
+- (c) "Agreed - A now, B optionally later."
+- (d) "Agreed - A".
+- (e) "Yes, for most system components the interface is defined by
+  the steps it participates in. We can declare abstract component
+  types as system elements and use them as participants in
+  activities, and mark concrete components as
+  implementing/belonging to that type. Concrete components can
+  belong to multiple abstract types, and different participant
+  types can belong to the same abstract type (e.g. a user can
+  perform a check that is usually automated, an internal component
+  can perform a step sometimes performed by an external system)."
+- (f) "Agreed A. Correction, yes I meant `does:` and `goes to:` not
+  `calls:`. Also note: there should be two interface kinds - one for
+  participants and one for activities - the two are not
+  interchangeable."
+
+**Built:** (a) A, (b) A, (c) A, (d) A, and part (c) of D57 (`gives:
+the newcomer (a member)`).
+[domains/system.md §12.4](domains/system.md#124-what-is-built)
+says what each is. "Join the library" is added to the library
+example, and "Bring a copy back" now tells `the hold's member`.
+Pinned in `test/system.t`.
+
+**Chosen in building, open to correction.**
+
+1. The bare name of a sort (`member`) still means the one thing of
+   that name the activity concerns; `the member` is that thing
+   taking part.
+2. (d) is applied to components only: a user or an external system
+   that is each a record keeps nothing.
+3. A step to one record with an operation must have that record in
+   the slot of its type; an operation with no such slot is refused
+   for such a step.
+4. Naming the one a step is with changes what is checked and shown;
+   a step in words still runs nothing.
+
+**Not built, and proposed.**
+
+- The `member*` shorthand: not a priority, by the ruling.
+- A form to name several of one type. Names are bound today in
+  `concerns:` (`a first member`), by `gives:`, or reached; whether a
+  shorter form is wanted is asked in
+  [§12.5](domains/system.md#125-open-a-shorter-name-for-one-of-several).
+- Abstract types of participant, and the two kinds of interface:
+  ruled in principle by (e) and (f); the notation is asked in
+  [§12.6](domains/system.md#126-open-abstract-types-of-participant-and-the-two-kinds-of-interface).
 

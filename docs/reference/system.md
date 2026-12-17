@@ -452,6 +452,47 @@ record and is never missing; anything else is a problem. `show`
 gives, beneath the step, what the name was given: `the hold:
 Middlemarch / M-9`.
 
+**The answer is who a participant is.** Where the record given is
+someone taking part, the step says so: `gives: the newcomer (a
+member)`. From that step on the participant `newcomer` is that
+record.
+
+## A record that takes part
+
+A participant is named once for the system and stands for whoever
+fills that place. Where each one of a sort is a record of the data
+model, say so on its line:
+
+```
+users:
+  member (each a member): wants a title and will wait for it
+components:
+  job (each a job): one piece of work
+    can:
+      close {job}
+```
+
+A thing of that type may then stand in a step where the participant
+would, and the step is with that one:
+
+```
+  email service tells the hold's member: a copy of your title is waiting
+  clerk asks the job: close the job
+  the first member tells the second member: this one is worth reading
+```
+
+| Rule | |
+|---|---|
+| Which thing | Any thing the activity has at that step: from `concerns:`, from a step's `gives:`, or reached with `'s` |
+| Several of one type | Told apart by their names. In `concerns:` a word before the kind makes two: `a first member, a second member` |
+| The bare name | `member`, with no `the`, is as before: the one thing of that name the activity concerns |
+| An operation asked of one | Has a slot of that record's type, and the one addressed stands in it: `clerk asks the job: close the job`, not `close the old job` |
+| What it keeps | A component that is each a record keeps the repository those records are in; it needs no `keeps:` line |
+| A thing no participant is each of | Cannot take part: `check` says to add `(each a KIND)` to a participant's line |
+
+Whether to model something as a record that takes part or as a
+component with a repository is the designer's choice.
+
 ## What an operation does, and scenarios
 
 What an operation does is written with it in the data model

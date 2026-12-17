@@ -13,11 +13,16 @@ to be decided:
   the renewal rule: can a held title be renewed at all? the rule belongs to the domain
 
 users:
-  member: wants a title and will wait for it
+  member (each a member): wants a title and will wait for it
+  newcomer: someone who is not on the library's books yet
   borrower: a member who has a copy of that title out
   desk staff: lend books and take them back at the desk
 
 components:
+  membership: keeps who the members are
+    keeps: membership
+    can:
+      enrol {name: text} of {street: text} in {town: text} with card {card number: text}
   catalogue: shows which copies are in, and keeps the holds
     keeps: catalogue
     can:
@@ -104,9 +109,25 @@ activity Bring a copy back
     when it is held:
       desk staff updates catalogue: set the copy aside for the hold's member
       catalogue calls email service: tell the hold's member a copy is waiting
-      email service tells member: a copy of your title is waiting at the desk
+      email service tells the hold's member: a copy of your title is waiting at the desk
     when it is not:
       desk staff updates catalogue: put the copy back on the shelf
+
+# The record a step makes is the person who asked: from that step on the
+# newcomer is a member.
+
+activity Join the library
+  started by: newcomer
+  goal: someone who was not on the library's books is, and can borrow and wait for titles
+  needs: count(members where name = {name}) = 0
+  newcomer tells desk staff: I would like to join, and here are my name and address
+  desk staff sets in membership: enrol the name of the street in the town with card the card number
+    gives: the newcomer (a member)
+    ends: enrolled, card in use
+    when card in use:
+      desk staff tells newcomer: that card is taken, we will try another
+      stops
+  desk staff tells the newcomer: here is your card
 
 # A scenario runs the activity against an example set of the data model.
 # Tom (M-9) waits for Middlemarch; Ana (M-7) brings copy B-104 back.
@@ -199,3 +220,17 @@ scenario Ana brings back a copy nobody waits for
     ends: done
     still out: none
     exists(holds where set aside = {copy}): no
+
+scenario Kit joins
+  of: Join the library
+  from: before Tom asks
+  today: 2026-12-10
+  the name: Kit Wu
+  the street: 3 High St
+  the town: March
+  the card number: M-12
+  expect:
+    ends: done
+    count(members): 3
+    members where name = "Kit Wu": M-12
+    {newcomer}.address.town: March

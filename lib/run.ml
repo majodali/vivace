@@ -931,6 +931,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                  | _ -> ""
                in
                join o.words o.slots);
+            from_as = None;
+            towards_as = None;
             formal = false;
             op = Some o.oname;
             fills = List.map (fun sl -> "the " ^ lower sl) o.slots;
@@ -1239,9 +1241,11 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
       and step (stp : System.step) =
         let num = number stp in
         let head =
-          Printf.sprintf "%d. %s %s %s: %s" num stp.from
+          Printf.sprintf "%d. %s %s %s: %s" num
+            (Option.value stp.from_as ~default:stp.from)
             (System.verb_word stp.verb)
-            stp.towards stp.content
+            (Option.value stp.towards_as ~default:stp.towards)
+            stp.content
         in
         let the_op = op_of stp in
         (* What follows an ending: its `when` block, if it has one. *)
