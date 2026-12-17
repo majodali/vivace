@@ -663,7 +663,7 @@ the modeling system that node types can have subtypes that add rules.
 
 ## D35. The data model: words first, named relation to the domain, examples in both places and forms
 
-2026-12-15. On the questions of [domains/data.md §7](domains/data.md#7-questions-for-the-maintainer).
+2026-12-15. On the questions of [domains/data-record.md R7](domains/data-record.md#r7-asked-before-iteration-1-the-notation-the-tie-to-the-domain-references-where-examples-live-ruled-d35-d36).
 
 1. *Surface.* "We need two distinct language forms, one for each. We
    should start with words and model the data specification language
@@ -678,7 +678,7 @@ the modeling system that node types can have subtypes that add rules.
    ever be a single canonical mapping, but there may be one or more
    standard mappings we provide."
 3. *References.* Not ruled: more detail and examples asked for, now
-   in data.md §7.3.
+   in data-record.md R7.3.
 4. *Where examples live.* "Example data can go in either place,
    locally or in separate modules."
 5. *Form of examples.* Both. "I find most activity examples and many
@@ -693,7 +693,7 @@ programming language).
 
 ## D36. References: the rule, `private copy of X`, and `immutable`
 
-2026-12-15. On [domains/data.md §7.3](domains/data.md#73-references-in-detail).
+2026-12-15. On [domains/data-record.md R7.3](domains/data-record.md#73-references-in-detail).
 
 "The ultimate choice must be put in the hands of the designer, and
 they should be able to declare the desired behavior, no matter what.
@@ -735,7 +735,7 @@ matter what" would allow and the rule does not.
 ## D37. Keys: `identified by:`, compound and secondary; `unique`
 
 2026-12-15. On the questions from the first data model trial
-([domains/data.md §8](domains/data.md#questions-from-the-trial)).
+([domains/data-record.md R8](domains/data-record.md#questions-from-the-trial)).
 
 1. "Formally we'll likely need compound keys and secondary keys, so we
    need forms for each. Is `identified by:` better then `told apart
@@ -792,7 +792,7 @@ would name them.
 ## D39. A relationship may be declared two-way
 
 2026-12-16. On the first question of the second data model trial
-([domains/data.md §9](domains/data.md#9-iteration-2-as-built)): "Yes,
+([domains/data-record.md R9](domains/data-record.md#r9-iteration-2-built-repositories-questions-changes-and-expectations-then-asked-the-other-way-along-a-pointer-removal-ruled-d39-d40)): "Yes,
 we should allow relationships to be declared as two-way, which means
 that any software that implements such a model has to guarantee
 referential integrity."
@@ -854,14 +854,14 @@ relationship types that indicate composition, association, etc."
 **Consequence.** `, removed with the RECORD` and `, cleared when the
 RECORD is removed` (D40) put a business rule on a type. They stand in
 the code until what replaces them is ruled; the proposal is in
-[domains/data.md §10](domains/data.md#10-relationships).
+[domains/data-record.md R10](domains/data-record.md#r10-relationships-held-inside-belongs-to-points-to-and-where-business-rules-go-ruled-d42).
 
 **Built.** Nothing.
 
 ## D42. Belongs to; nothing of removal on a plain field
 
 2026-12-16. On the five questions of
-[domains/data.md §10.4](domains/data.md#10-relationships): "All
+[domains/data-record.md R10.4](domains/data-record.md#r10-relationships-held-inside-belongs-to-points-to-and-where-business-rules-go-ruled-d42): "All
 recommendations approved".
 
 1. `, removed with the RECORD` and `, cleared when the RECORD is
@@ -941,7 +941,7 @@ name the same domain.
    kind.
 2. On what increment 4 needs first: "Can you give more details and
    examples for this?" Answered in
-   [domains/data.md §12](domains/data.md#12-increment-4-proposed);
+   [domains/data-record.md R12](domains/data-record.md#r12-increment-4-proposed-what-it-takes-to-run-an-activity-on-data-ruled-d45);
    not ruled.
 3. On the notation of D43: "I accept the notation - it looks
    reasonable, and we can always change it later if we uncover
@@ -961,7 +961,7 @@ true is question 3 of §12).
 ## D45. Increment 4: the answer of a step, plain values, bodies, order
 
 2026-12-16. On the four questions of
-[domains/data.md §12.5](domains/data.md#125-questions): "All
+[domains/data-record.md R12.5](domains/data-record.md#125-questions): "All
 recommendations approved."
 
 1. A step names what it is given with `gives: the NAME` beneath it.
@@ -1024,7 +1024,7 @@ their checks.
 ## D47. One language for the plain form; numbered keys; lists held inside; plain values
 
 2026-12-16. On the five proposals of
-[domains/data.md §14](domains/data.md#14-after-the-trial-of-increment-4-proposed-next):
+[domains/data-record.md R14](domains/data-record.md#r14-asked-after-the-fourth-trial-one-expression-language-new-keys-lists-inside-plain-values-ruled-d47):
 "All recommendations approved, go ahead in the recommended order".
 
 1. One expression language for the plain form: a condition is the
@@ -1096,12 +1096,12 @@ NAME: missing` gives no value; `count(...)` and `exists(...)` take a
 list; a list of records held inside is shown; `includes` of such a
 list is refused; no scenario is run while a condition or a body has a
 problem. What it raised for a ruling is in
-[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).
+[domains/data-record.md R16](domains/data-record.md#r16-asked-after-the-fifth-trial-questions-on-the-same-model-a-facts-meaning-optional-slots-a-scenario-of-one-operation-ruled-d48).
 
 ## D48. The next increment approved; more than one reading is never taken in silence
 
 2026-12-16. On the seven proposals of
-[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next):
+[domains/data-record.md R16](domains/data-record.md#r16-asked-after-the-fifth-trial-questions-on-the-same-model-a-facts-meaning-optional-slots-a-scenario-of-one-operation-ruled-d48):
 "All recommendations approved, in the recommended order." That is:
 questions read onto the same tree, keeping their words as a second
 written form (1); `makes true:` tied to `does:` by a fact defined as
@@ -1223,13 +1223,13 @@ with `means: CONDITION`; what an operation `makes true:` is checked
 against it after its body runs in a scenario. 4: `of operation:
 SENTENCE` in a scenario. 2: a field of each of a list, `where` over
 a list, `sum(...)`. The details chosen in building are listed in
-[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)
+[domains/data-record.md R17](domains/data-record.md#r17-increment-6-built-one-model-for-every-condition-what-a-fact-means-in-the-records)
 and are open to correction. 3 waits on a question of notation
-([§18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked)).
+([R18](domains/data-record.md#r18-asked-how-a-step-leaves-out-an-optional-slot-ruled-d50)).
 
 ## D50. An optional part of a sentence, in square brackets (2026-12-16)
 
-**Asked:** [domains/data.md §18](domains/data.md#18-a-slot-that-may-be-left-unfilled-what-the-step-writes-asked):
+**Asked:** [domains/data-record.md R18](domains/data-record.md#r18-asked-how-a-step-leaves-out-an-optional-slot-ruled-d50):
 what a step writes when a slot may be left unfilled. A: the sentence
 always whole. B: the words around the slot optional with it.
 
@@ -1257,7 +1257,7 @@ open to correction:
 ## D51. After the sixth trial (2026-12-16)
 
 **Asked:** the proposals of
-[domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
+[domains/data-record.md R19](domains/data-record.md#r19-asked-after-the-sixth-trial-a-fact-wherever-a-condition-stands-list-answers-coverage-ruled-d51).
 
 **Ruled.** "Approve as recommended": in the order 1 (a fact wherever
 a condition stands), 2 (a list answer is compared in order, values
@@ -1269,7 +1269,7 @@ user it creates) apart, as its own proposal. 7 is kept as evidence.
 ## D52. After the seventh trial (2026-12-16)
 
 **Asked:** the proposals of
-[domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next).
+[domains/data-record.md R21](domains/data-record.md#r21-asked-after-the-seventh-trial-an-unmet-need-this-a-question-inside-a-question-ruled-d52).
 
 **Ruled.** "Approve proposals": all eight as recommended, in the
 order 1 with 5, then 3, 4, 2, with 6 to 8 alongside.
@@ -1291,7 +1291,7 @@ order 1 with 5, then 3, 4, 2, with 6 to 8 alongside.
    not as expected exits non-zero.
 
 **Built**, all eight
-([domains/data.md §22](domains/data.md#22-increment-8-as-built-d52)).
+([domains/data-record.md R22](domains/data-record.md#r22-increment-8-built-an-activity-refused-achieves-judged-on-the-records)).
 Chosen in building and open to correction:
 
 - The words for expecting a refusal are `ends: refused`, reusing
@@ -1314,7 +1314,7 @@ Chosen in building and open to correction:
 ## D53. After the eighth trial (2026-12-17)
 
 **Asked:** the proposals of
-[domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next).
+[domains/data-record.md R23](domains/data-record.md#r23-asked-after-the-eighth-trial-records-held-inside-how-a-step-ends-conditions-under-needs-ruled-d53).
 
 **Ruled.** "Approve proposals": all as recommended, in the order 4
 with 5 and 6, then 1, then 2.
@@ -1334,7 +1334,7 @@ with 5 and 6, then 1, then 2.
 8. Kept as evidence.
 
 **Built:** 1, 2, 4, 5, 6
-([domains/data.md §24](domains/data.md#24-increment-9-as-built-d53)).
+([domains/data-record.md R24](domains/data-record.md#r24-increment-9-built-conditions-under-needs-and-achieves-a-scenario-decides-how-a-step-ends)).
 Chosen in building and open to correction:
 
 - A part of `needs:` or `achieves:` is a condition when it has `or`,

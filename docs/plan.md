@@ -108,12 +108,12 @@ D47: the five proposals after the trial of increment 4 are approved
 and built: one expression language for the plain form, bodies
 checked with nothing run, numbered keys, adding to a list held
 inside, plain values in slots
-([domains/data.md §15](domains/data.md#15-increment-5-as-built)).
+([domains/data-record.md R15](domains/data-record.md#r15-increment-5-built-the-model-of-an-expression)).
 Tried in the fifth system trial.
 
 D48: the proposals after the fifth trial are approved, in the order
 1, 5, 3 and 4, 2 of
-[domains/data.md §16](domains/data.md#16-after-the-trial-of-increment-5-proposed-next).
+[domains/data-record.md R16](domains/data-record.md#r16-asked-after-the-fifth-trial-questions-on-the-same-model-a-facts-meaning-optional-slots-a-scenario-of-one-operation-ruled-d48).
 Of 1, questions are worked out on the one tree; their checks and
 `today` are next. The audit of texts with more than one reading is
 [ambiguity.md](ambiguity.md).
@@ -128,7 +128,7 @@ so", once the metamodel is formally defined.
 **In hand:** D48. Built: 1 (questions on the one tree, `today` in a
 question) and 5 (a fact's meaning in the records, checked after an
 operation's body runs;
-[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far)).
+[domains/data-record.md R17](domains/data-record.md#r17-increment-6-built-one-model-for-every-condition-what-a-fact-means-in-the-records)).
 Also built: 4 (a scenario of one operation), 2 (a field of each of
 a list, `where` over a list, a sum) and 3 (an optional part of a
 sentence, D50). The sixth trial closed the increment (F56): clean on
@@ -139,23 +139,23 @@ a fact wherever a condition stands (and `needs:`, `achieves:` worked
 out in a scenario); a list answer compared in order, and values in
 the trace; what the scenarios left untested; a question in either
 written form
-([domains/data.md §20](domains/data.md#20-increment-7-as-built-so-far-d51)).
+([domains/data-record.md R20](domains/data-record.md#r20-increment-7-built-facts-in-conditions-needs-and-achieves-worked-out-what-no-scenario-tested)).
 The seventh trial closed the increment (F58): sound after ten check
 runs, every planted mistake reported, plain faults fixed.
 
 D52: the eight proposals after the seventh trial, approved and built
-([domains/data.md §22](domains/data.md#22-increment-8-as-built-d52)):
+([domains/data-record.md R22](domains/data-record.md#r22-increment-8-built-an-activity-refused-achieves-judged-on-the-records)):
 an unmet need refuses the activity and can be expected; `achieves:`
 judged on the records; a fact about the record at hand (`this`); a
 named question inside another; a plain condition under `needs:`;
 coverage of `when` blocks. Found on the way and fixed: F59. The
 eighth trial closed the increment (F60): the new parts were used
 correctly from the reference, plain faults fixed, and proposals put
-([domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next)),
+([domains/data-record.md R23](domains/data-record.md#r23-asked-after-the-eighth-trial-records-held-inside-how-a-step-ends-conditions-under-needs-ruled-d53)),
 ruled (D53).
 
 D53: the proposals after the eighth trial, approved and built
-([domains/data.md §24](domains/data.md#24-increment-9-as-built-d53)):
+([domains/data-record.md R24](domains/data-record.md#r24-increment-9-built-conditions-under-needs-and-achieves-a-scenario-decides-how-a-step-ends)):
 conditions under `needs:` and `achieves:`, which need refused, names
 checked with nothing run, a record held inside made in a body, how
 a step with nothing to run ends. Not yet trialled.
@@ -169,7 +169,7 @@ D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
 start (D54 point 2); the maintainer's answer on what a step gives
-([domains/data.md §25](domains/data.md)), proposed and not built;
+([domains/data.md §5](domains/data.md#5-open-proposal-an-activity-uses-what-its-operations-give-back)), proposed and not built;
 a trial of increment 9. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the
 grammar-to-model mapping (D46) would remove.

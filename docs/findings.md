@@ -600,7 +600,7 @@ apart from any solution, from a system's data model, which is a
 component of the system. Vivace's `docs/domains/metamodel.md` uses "data
 model" for the first and plans features of the second (data checked
 against it, a schema derived from it).
-*Evidence.* D25; data.md §1 and §5.
+*Evidence.* D25; data-record.md R1 and §5.
 *Consequence for Vivace.* The two need two names, and the later
 increments of data.md belong where a system's data model is derived
 from its domain model.
@@ -702,7 +702,7 @@ the only way to say that a value is unique; and it decides what is
 written wherever the record is pointed to.
 *Evidence.* `usability/data-3/results.md`, "wanted and not sayable" 1.
 *Consequence for Vivace.* A question for the maintainer
-(domains/data.md §8).
+(domains/data-record.md R8).
 *Consequence for Allegro.* None new.
 *Status.* Ruled and built (D37): `identified by:`, several lines, and
 `unique`.
@@ -743,7 +743,7 @@ the customer.
 *Evidence.* `usability/data-4/results.md`, "wanted and not sayable" 1.
 *Consequence for Vivace.* The fact notation has no direction (a fact
 form has roles); the data model introduced one by putting a relation
-in a field. A question for the maintainer (domains/data.md §9).
+in a field. A question for the maintainer (domains/data-record.md R9).
 *Consequence for Allegro.* A typed graph's edges are read both ways;
 a record notation must give the other way back.
 *Status.* Ruled and built (D39).
@@ -932,7 +932,7 @@ each of its records still cannot be reached.
 *Evidence.* `usability/system-5/results.md`, part 5.
 *Consequence for Vivace.* Questions should be read onto the same
 tree, their words as a second written form of it; `today` then
-exists for both. Proposed in domains/data.md §16.
+exists for both. Proposed in domains/data-record.md R16.
 *Consequence for Allegro.* The same.
 *Status.* Open; put to the maintainer.
 
@@ -951,7 +951,7 @@ oddly beside steps that say "the appointment".
 *Evidence.* `usability/system-5/results.md`, parts 2 and 5.
 *Consequence for Vivace.* A step is a sentence with values in it,
 and values in free text are where words cost most (the question of
-D46). Proposed in domains/data.md §16: an optional slot; the names a
+D46). Proposed in domains/data-record.md R16: an optional slot; the names a
 scenario may use.
 *Consequence for Allegro.* A sentence pattern needs a stated rule for
 which pattern wins and where a value ends.
@@ -1037,7 +1037,7 @@ loan open) is caught at the step, before the expectations at the end
 of the scenario fail for the same cause.
 *Evidence.* `examples/systems/library.data`, `repairs.data`;
 `test/system.t`, "What a fact means in the records";
-[domains/data.md §17](domains/data.md#17-increment-6-as-built-so-far).
+[domains/data-record.md R17](domains/data-record.md#r17-increment-6-built-one-model-for-every-condition-what-a-fact-means-in-the-records).
 *Consequence for Vivace.* This is the first mapping between two
 metamodels that is checked by running: domain fact, to condition on
 data, to the effect of a system's operation. It is small (a
@@ -1098,7 +1098,7 @@ the test model from the start. Evidence for the later comparison of
 *Status.* Fixed: (1) for bodies, as a line after the scenarios; the
 fact with words added, and the closest fact is the one named; the
 reference; a quoted value in `expect:`; three messages. Put to the
-maintainer: [domains/data.md §19](domains/data.md#19-after-the-sixth-trial-proposed-next).
+maintainer: [domains/data-record.md R19](domains/data-record.md#r19-asked-after-the-sixth-trial-a-fact-wherever-a-condition-stands-list-answers-coverage-ruled-d51).
 
 ### F57. With meanings, the two examples showed what they had never tested
 
@@ -1163,7 +1163,7 @@ first:
 *Consequence for Vivace.* Fixed at once, no notation in them: the
 messages of 4 (each mistake now has its own), the quoting of 7, the
 two references of 5 and 10. The rest are decisions and are put in
-[domains/data.md §21](domains/data.md#21-after-the-seventh-trial-proposed-next).
+[domains/data-record.md R21](domains/data-record.md#r21-asked-after-the-seventh-trial-an-unmet-need-this-a-question-inside-a-question-ruled-d52).
 The pattern across 1, 2 and 9: `needs:` and `achieves:` are judged
 twice, once on carried facts (paused by D31) and once on records
 (D51), and the two do not yet agree on what they are.
@@ -1239,7 +1239,7 @@ operations without a body too; the messages of 4 and 9; the message
 of 1 now says it cannot be done; a plain need's message says what a
 `{NAME}` there is; the untested lines wait until nothing is a
 problem. The rest are decisions, put in
-[domains/data.md §23](domains/data.md#23-after-the-eighth-trial-proposed-next).
+[domains/data-record.md R23](domains/data-record.md#r23-asked-after-the-eighth-trial-records-held-inside-how-a-step-ends-conditions-under-needs-ruled-d53).
 Extending a given model turned its loose ends into the extender's
 problems as soon as facts had meanings: the tool now shows what a
 model does not test, and a model with dead branches cannot be made

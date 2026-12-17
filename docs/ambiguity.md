@@ -170,7 +170,7 @@ a generated grammar will need anyway (a grammar-to-model mapping
 whose two rules match one text is a fault of the mapping). Cost: the
 paired sentences of the fifth trial (`register ... born ...` and
 `... with phone ...`) are refused until one is reworded, or until a
-slot may be left unfilled (data.md §16.3, approved), which removes
+slot may be left unfilled (data-record.md R16.3, approved), which removes
 the need for the pair.
 
 **(b) Between something declared and free text**: a word that is a
