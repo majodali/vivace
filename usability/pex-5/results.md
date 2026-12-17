@@ -24,7 +24,7 @@ planted mistakes, 8 were reported with a message that was enough
 | 7 | `1.5 days after`: the message did not say N is whole | Fixed |
 | 8 | `observed: the plumber quotes 1,150` gave "no fact like "150"" | Fixed: the message of a plan |
 
-## Not fixed: for the maintainer
+## Not fixed: for the maintainer (ruled in D54; 1, 2, 3, 4, 6, 7 built)
 
 1. **A person named as a bed is accepted** when no sentence of the
    domain could then be read two ways. D49 rule 1 says "refused

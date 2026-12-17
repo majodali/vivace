@@ -204,6 +204,7 @@ module Make (D : Domain.S) = struct
       try Source.parse text
       with Source.Error (line, msg) ->
         err line msg;
+        List.iter (fun (l, m) -> err l m) (Source.comment_problems text);
         []
     in
     (* Things first, so that facts anywhere can name them. *)
@@ -278,7 +279,13 @@ module Make (D : Domain.S) = struct
                              could mean either. Give the two different names."
                             (quoted a.name) a.kind b.kind (Phrase.to_string t)
                             (Phrase.to_string u) (quoted a.name))
-                   | None -> ())
+                   | None ->
+                       err line
+                         (Printf.sprintf
+                            "%s is declared as a %s and as a %s. One name \
+                             stands for one thing: give the two different \
+                             names."
+                            (quoted a.name) a.kind b.kind))
              rest;
            pairs rest
      in
@@ -1584,6 +1591,7 @@ module Make (D : Domain.S) = struct
       try Source.parse text
       with Source.Error (line, msg) ->
         err line msg;
+        List.iter (fun (l, m) -> err l m) (Source.comment_problems text);
         []
     in
     let unread = !errors <> [] in
@@ -2044,6 +2052,104 @@ module Make (D : Domain.S) = struct
 
   let makes (o : outcome) f =
     List.exists (fun (g, _) -> g = f) (Option.value o.done_when ~default:[])
+
+  (** Limits that keep their own outcome from starting (the ninth trial):
+      nothing under an outcome starts until each `must:` on it holds, so a limit
+      over a value that only work under that outcome finds out, or that nothing
+      in the plan finds out, stops it for good. *)
+  let limits_that_wait (p : plan) : string list =
+    let truths =
+      List.filter_map (fun (g, v) -> if v then Some g else None) p.known
+    in
+    let told f =
+      if D.derived f then D.derive truths f <> None
+      else List.exists (fun (g, _) -> g = f || D.rivals g f) p.known
+    in
+    let all = List.map fst (in_force p) in
+    let rec under (o : outcome) : outcome list =
+      o
+      ::
+      (match o.how with
+      | Unplanned -> []
+      | Parts ps -> List.concat_map under ps
+      | Ways (ws, _) ->
+          List.concat_map
+            (fun w ->
+              match w.detail with
+              | Outline -> []
+              | Detailed d -> List.concat_map under d.steps)
+            ws)
+    in
+    let gives (o : outcome) f =
+      match o.how with
+      | Ways (ws, _) ->
+          List.exists
+            (fun w ->
+              match w.detail with
+              | Detailed d -> List.exists (fun (g, _) -> g = f) d.gives
+              | Outline -> false)
+            ws
+      | _ -> false
+    in
+    List.concat_map
+      (fun (o : outcome) ->
+        let mine = under o in
+        List.filter_map
+          (fun ((f, _) as l) ->
+            if told f then None
+            else
+              let wanted =
+                List.filter
+                  (fun k -> not (told k))
+                  (if D.derived f then D.settled_by f else [ f ])
+              in
+              let makers k =
+                List.filter (fun (x : outcome) -> makes x k || gives x k) all
+              in
+              let inside k =
+                let ms = makers k in
+                ms <> []
+                && List.for_all
+                     (fun (m : outcome) ->
+                       List.exists (fun (x : outcome) -> x.name = m.name) mine)
+                     ms
+              in
+              match List.filter inside wanted with
+              | [] -> (
+                  match List.filter (fun k -> makers k = []) wanted with
+                  | [] -> None
+                  | k :: _ ->
+                      Some
+                        (Printf.sprintf
+                           "Nothing under %s can start until it has %s, as its \
+                            `must:` says, and nothing in the plan finds out \
+                            whether %s. Add an outcome, not under this one, \
+                            that is done when it is known; or put the limit in \
+                            the `done when:` of the outcome it is about. [line \
+                            %d]"
+                           (quoted o.name)
+                           (quoted (T.show l))
+                           (quoted (T.show (k, true)))
+                           o.line))
+              | k :: _ ->
+                  Some
+                    (Printf.sprintf
+                       "Nothing under %s can start until it has %s, as its \
+                        `must:` says, and %s is found out only by work under \
+                        it (%s): it would wait on itself. Put the limit in the \
+                        `done when:` of the outcome it is about, or have the \
+                        value found out by an outcome that is not under this \
+                        one. [line %d]"
+                       (quoted o.name)
+                       (quoted (T.show l))
+                       (quoted (T.show (k, true)))
+                       (String.concat ", "
+                          (List.map
+                             (fun (m : outcome) -> quoted m.name)
+                             (makers k)))
+                       o.line))
+          o.must)
+      all
 
   (** A fact that is only claimed, made by a strict outcome that has a check:
       what needs it waits for the verdict. *)
@@ -2641,6 +2747,33 @@ module Make (D : Domain.S) = struct
                           :: st.broken;
                       }
                   in
+                  let beside =
+                    List.filter_map
+                      (fun ((on, wn), attempts) ->
+                        match attempts with
+                        | { ended = None; starter; began } :: _
+                          when on = o.name && wn <> w.wname ->
+                            Some
+                              (Printf.sprintf "%s (started %s by %s)"
+                                 (quoted wn) began starter)
+                        | _ -> None)
+                      st.attempts
+                  in
+                  let st =
+                    if beside = [] then st
+                    else
+                      {
+                        st with
+                        remarks =
+                          Printf.sprintf
+                            "%s: %s started %s for %s while another way to it \
+                             is under way: %s. One outcome needs one way; the \
+                             other is ended with `cancelled`."
+                            e.date e.who (quoted w.wname) (quoted o.name)
+                            (String.concat ", " beside)
+                          :: st.remarks;
+                      }
+                  in
                   set key
                     ({ began = e.date; starter = e.who; ended = None }
                     :: earlier)
@@ -3161,10 +3294,47 @@ module Make (D : Domain.S) = struct
         | _ ->
             Some
               (Printf.sprintf
-                 "%s, which is %s. End it with `finished`, `failed` or \
-                  `cancelled`."
+                 "%s, which is %s. End it with `cancelled`, or with `finished` \
+                  or `failed` if the work went on to its end."
                  started (word s)))
       going
+
+  (** A text a plan asks for that differs from one recorded only in capitals:
+      text is compared as written, so the two are not the same, and it is said.
+  *)
+  let near_texts (st : state) : string list =
+    let texts s =
+      match String.split_on_char '"' s with
+      | [] -> []
+      | parts -> List.filteri (fun i _ -> i mod 2 = 1) parts
+    in
+    let recorded =
+      List.concat_map
+        (fun (f, (v, _)) ->
+          if v && not (D.derived f) then texts (T.show (f, true)) else [])
+        st.facts
+    in
+    List.sort_uniq compare
+      (List.concat_map
+         (fun f ->
+           if holds_in st (f, true) then []
+           else
+             List.filter_map
+               (fun t ->
+                 Option.map
+                   (fun r ->
+                     Printf.sprintf
+                       "The plan asks for the text %s, and what is recorded is \
+                        %s: they differ only in capitals. Text in quotes is \
+                        compared as written."
+                       (quoted t) (quoted r))
+                   (List.find_opt
+                      (fun r ->
+                        r <> t
+                        && String.lowercase_ascii r = String.lowercase_ascii t)
+                      recorded))
+               (texts (T.show (f, true))))
+         (spoken st.plan))
 
   (** The outcomes that are done, by name. *)
   let finished (st : state) : string list =
@@ -3665,6 +3835,13 @@ module Make (D : Domain.S) = struct
       in
       if said <> "" then
         Printf.bprintf b "  %-12s%s  %s\n" "" (String.make (2 * depth) ' ') said;
+      (match (o.check, s) with
+      | Some c, (To_check _ | Done) -> ignore c
+      | Some c, _ ->
+          Printf.bprintf b "  %-12s%s  check: %s\n" ""
+            (String.make (2 * depth) ' ')
+            c
+      | None, _ -> ());
       if not (settled s) then
         match o.how with
         | Parts ps -> List.iter (show (depth + 1) outer) ps
@@ -3739,9 +3916,10 @@ module Make (D : Domain.S) = struct
             Printf.bprintf b "    - nothing that matters differs\n";
           List.iter (fun l -> Printf.bprintf b "    - %s\n" l) lines)
         (List.rev st.changes));
-    if st.remarks <> [] then (
-      Printf.bprintf b "\nRemarks (%d)\n" (List.length st.remarks);
-      List.iter (fun m -> Printf.bprintf b "  - %s\n" m) st.remarks);
+    (let remarks = st.remarks @ near_texts st in
+     if remarks <> [] then (
+       Printf.bprintf b "\nRemarks (%d)\n" (List.length remarks);
+       List.iter (fun m -> Printf.bprintf b "  - %s\n" m) remarks));
     Buffer.contents b
 
   let next (st : state) : string =

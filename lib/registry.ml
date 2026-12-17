@@ -111,6 +111,18 @@ let runner (module D : Domain.S) : (module RUNNER) =
               | Check ->
                   let r = if plain then P.check p else P.check_now st in
                   let r =
+                    if plain then
+                      {
+                        r with
+                        items =
+                          List.map
+                            (fun m -> (Pex.Problem, m))
+                            (P.limits_that_wait p)
+                          @ r.items;
+                      }
+                    else r
+                  in
+                  let r =
                     if plain then r
                     else { r with title = r.title ^ ", " ^ P.as_of st }
                   in
@@ -133,7 +145,12 @@ let runner (module D : Domain.S) : (module RUNNER) =
                         @ List.map
                             (fun m -> (Pex.Suggestion, m))
                             (P.limits st).wishes
-                        @ List.map (fun m -> (Pex.Suggestion, m)) st.remarks;
+                        @ List.map
+                            (fun m -> (Pex.Suggestion, m))
+                            (P.unseen_work st)
+                        @ List.map
+                            (fun m -> (Pex.Suggestion, m))
+                            (st.remarks @ P.near_texts st);
                     }
                   in
                   ((if Pex.has_problems r then 1 else 0), Pex.render r)

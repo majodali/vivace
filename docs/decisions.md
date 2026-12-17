@@ -1385,3 +1385,42 @@ standing of its outcome does not show is listed apart from it, in
 a second way under way beside the one reported. It is not a
 problem of `check` and does not change the exit code. Open to
 correction: whether it should be a problem.
+
+## D54. After the ninth trial (2026-12-17)
+
+The eight points of [usability/pex-5/results.md](../usability/pex-5/results.md),
+each as recommended. The maintainer: "Approve recommendations".
+
+1. One name in two kinds is refused where declared, whatever the
+   domain's sentences.
+2. `check` of a plan reports a `must:` that would keep its own
+   outcome from starting: over a value found out only by work under
+   that outcome, or by nothing in the plan. Whether a limit that is
+   unknown should block a start at all is a question for the next
+   P/Ex iteration.
+3. Every `#` line that is refused is reported in one run.
+4. `status` shows an outcome's `check:` beneath it until it is done
+   or waits to be checked. Where a comment may begin is not changed;
+   it is weighed with the tokenizer.
+5. That a name's need for quotes depends on the domain's facts is
+   kept as evidence for the comparison of 2B and 2C (D49).
+6. Text is compared as written. A remark says when a text the plan
+   asks for and one recorded differ only in capitals.
+7. A second way started on an outcome that has one under way draws
+   a remark at the event; work under way that the standing does not
+   show is a suggestion of `check` on a history.
+8. "Every bed" and definitions are evidence for the logic side of
+   the fact notation (D31); nothing built.
+
+**Built:** 1, 2, 3, 4, 6, 7 (`test/ambiguity.t`). Chosen in
+building and open to correction:
+
+- Point 2 is a problem, not a suggestion, so a plan with such a
+  limit is "not sound". It found one in a pinned example
+  (`test/limits.t`: a plan-wide `must: the return is after the
+  departure`, with the dates fixed by an outcome under the goal).
+  The example is left as written and now reports the problem: it is
+  the case for the question point 2 leaves open.
+- Point 3 holds for plans and histories; the other readers still
+  report the first.
+- Point 6 looks only at texts in quotes that fail to hold.

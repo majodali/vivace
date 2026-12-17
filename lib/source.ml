@@ -45,6 +45,16 @@ let check_comment line_no s =
                (String.sub s i (j - i)) ))
   | _ -> ()
 
+(** Every line of a text that [check_comment] refuses. *)
+let comment_problems text : (int * string) list =
+  String.split_on_char '\n' text
+  |> List.mapi (fun i raw ->
+      try
+        check_comment (i + 1) raw;
+        None
+      with Error (l, m) -> Some (l, m))
+  |> List.filter_map Fun.id
+
 let indent_of line_no s =
   let n = String.length s in
   let rec go i =

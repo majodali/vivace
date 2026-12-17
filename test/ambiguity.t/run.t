@@ -70,6 +70,9 @@ Text in quotes is compared as written (P10).
   Problems (1)
     - "W" (the way to "G") needs "X has motto "menu"", but that is known to be false and nothing in the plan changes it. Add an outcome, with a way, that is done when it holds.
   
+  Suggestions (1)
+    - The plan asks for the text "menu", and what is recorded is "Menu": they differ only in capitals. Text in quotes is compared as written.
+  
   Not sound: 1 problem to fix.
   [1]
 
@@ -173,15 +176,18 @@ A comma inside a number (P14).
 A `#` with a word straight after it (P15).
 
   $ vivace check p9.plan
-  The plan could not be read (1 error).
+  The plan could not be read (2 errors).
   
     line 9: "#12" could begin a comment or belong to the words before it. For a comment, put a space after the `#`. To keep it in the words, put them in double quotes.
+    line 10: "#7" could begin a comment or belong to the words before it. For a comment, put a space after the `#`. To keep it in the words, put them in double quotes.
   [2]
 
   $ vivace check p9b.plan
-  The plan could not be read (1 error).
+  The plan could not be read (3 errors).
   
     line 6: "#12" could begin a comment or belong to the words before it. For a comment, put a space after the `#`. To keep it in the words, put them in double quotes.
+    line 7: "#3" could begin a comment or belong to the words before it. For a comment, put a space after the `#`. To keep it in the words, put them in double quotes.
+    line 8: "#2" could begin a comment or belong to the words before it. For a comment, put a space after the `#`. To keep it in the words, put them in double quotes.
   [2]
 
 Words in quotes are kept whole: a check, a note, a way's name.
@@ -360,8 +366,11 @@ stopped, is shown.
       - "H" must have "Y is small", and now "it is not so that Y is small" (observed by Ana, 2027-01-06). Change what broke it, or change the plan. [line 10]
   
   Work under way that the standing does not show (2)
-    - "Sow by drill" is under way (started 2027-01-03 by Ben) for "G", which is done. End it with `finished`, `failed` or `cancelled`.
-    - "Plant out" is under way (started 2027-01-04 by Ben) for "H", which is stopped. End it with `finished`, `failed` or `cancelled`.
+    - "Sow by drill" is under way (started 2027-01-03 by Ben) for "G", which is done. End it with `cancelled`, or with `finished` or `failed` if the work went on to its end.
+    - "Plant out" is under way (started 2027-01-04 by Ben) for "H", which is stopped. End it with `cancelled`, or with `finished` or `failed` if the work went on to its end.
+  
+  Remarks (1)
+    - 2027-01-04: Ben started "Plant out" for "H" while another way to it is under way: "Scatter" (started 2027-01-03 by Ana). One outcome needs one way; the other is ended with `cancelled`.
   [1]
 
   $ vivace next w.history
@@ -371,8 +380,8 @@ stopped, is shown.
     nothing
   
   Under way, where the outcome stands otherwise
-    - "Sow by drill" is under way (started 2027-01-03 by Ben) for "G", which is done. End it with `finished`, `failed` or `cancelled`.
-    - "Plant out" is under way (started 2027-01-04 by Ben) for "H", which is stopped. End it with `finished`, `failed` or `cancelled`.
+    - "Sow by drill" is under way (started 2027-01-03 by Ben) for "G", which is done. End it with `cancelled`, or with `finished` or `failed` if the work went on to its end.
+    - "Plant out" is under way (started 2027-01-04 by Ben) for "H", which is stopped. End it with `cancelled`, or with `finished` or `failed` if the work went on to its end.
   
   Needs a decision
     - "H": It was done, and a limit on it is now broken: it must have "Y is small", and now "it is not so that Y is small" (observed by Ana, 2027-01-06). Change what broke it, or change the plan.
@@ -394,6 +403,23 @@ is no value of the domain is a name.
     the sowing day of North Bed is on or before 14 days before the opening day: observed by ana, 2027-03-20
   --
   Work under way that the standing does not show (1)
-    - "Hire a rotavator" is under way (started 2027-03-02 by Ben) for "North Bed is dug over", which is done. End it with `finished`, `failed` or `cancelled`.
+    - "Hire a rotavator" is under way (started 2027-03-02 by Ben) for "North Bed is dug over", which is done. End it with `cancelled`, or with `finished` or `failed` if the work went on to its end.
   
-  Remarks (1)
+  Remarks (2)
+
+After the ninth trial (D54). One name in two kinds is refused whatever the
+domain's sentences.
+
+  $ vivace check k.plan
+  The plan could not be read (1 error).
+  
+    line 4: "X" is declared as a bed and as a person. One name stands for one thing: give the two different names.
+  [2]
+
+A limit that would keep its own outcome from starting is a problem of the
+plan.
+
+  $ vivace check garden/deadlock.plan | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - Nothing under "The garden is open" can start until it has "the sowing day of North Bed is on or before 14 days before the opening day", as its `must:` says, and nothing in the plan finds out whether "the sowing day of North Bed is known". Add an outcome, not under this one, that is done when it is known; or put the limit in the `done when:` of the outcome it is about. [line 13]
+  

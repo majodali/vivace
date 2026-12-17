@@ -34,6 +34,9 @@ date, a date the domain names, or days before or after either.
   $ vivace check kyoto.plan
   Kyoto in spring (trip): 1 goal, 5 outcomes, 5 ways
   
+  Problems (1)
+    - Nothing under "Everything is set" can start until it has "the return is after the departure", as its `must:` says, and "the return is known" is found out only by work under it ("Dates fixed"): it would wait on itself. Put the limit in the `done when:` of the outcome it is about, or have the value found out by an outcome that is not under this one. [line 8]
+  
   Alternatives not detailed (1)
     - "Ask an agent" (another way to "Ryokan is reserved") is only outlined.
   
@@ -41,7 +44,8 @@ date, a date the domain names, or days before or after either.
     - The goal "Everything is set" does not say how anyone will check that it is reached. Add `check:` with what to look at. [line 8]
     - "Ryokan is reserved" should have "Ryokan is paid for", and that is not known to be so yet.
   
-  Sound and complete: every goal has a way, and every need is met.
+  Not sound: 1 problem to fix.
+  [1]
 
 A limit gates every way: the reservation waits for the rate to be
 found, though no way says it needs it.

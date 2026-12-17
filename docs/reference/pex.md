@@ -49,6 +49,8 @@ after a name is allowed.
 is refused, and the message says what the readings are; nothing is
 chosen between them.
 
+- One name stands for one thing: a name declared in two kinds is
+  refused.
 - Names of things, outcomes, ways and people are matched without
   regard to capitals or to how many spaces stand between words:
   `north` and `North` are one bed, `ana` and `Ana` one person. A
@@ -221,7 +223,11 @@ outcome Ryokan is reserved
 they hold for every goal. A `must:` that cannot yet be told blocks
 like one that fails, so put it on the smallest outcome it concerns. It
 never blocks the work that settles it: the outcome that makes it true
-or finds out a value it reads.
+or finds out a value it reads. So a `must:` over a value that only work under its own
+outcome finds out, or that nothing in the plan finds out, would keep
+that outcome from ever starting: `vivace check` reports it as a
+problem. Such a limit belongs in the `done when:` of the outcome it
+is about.
 
 These lines may stand in any order among an outcome's lines.
 

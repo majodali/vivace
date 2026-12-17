@@ -165,7 +165,10 @@ the report of F23 as D23 ruled (`test/ambiguity.t`, finding F61).
 Trialled (`usability/pex-5`, finding F62): eight faults fixed,
 eight points put to the maintainer in its `results.md`.
 
-**Owed:** the maintainer's answers on the ninth trial; one proposal on what a step gives (its
+D54 rules on them; its built points are pinned in the same test.
+
+**Owed:** whether a limit that cannot yet be told should block a
+start (D54 point 2; a pinned example now reports it); one proposal on what a step gives (its
 answer as the user it creates, §19; an answer that is "if any",
 §23); a trial of increment 9. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the
@@ -212,3 +215,4 @@ notation (rules, "every");
 | 2026-12-16 | The fifth system trial (`usability/system-5`): a clinic's operations, activity and two scenarios, clean at the fifth check; five of six planted mistakes found with nothing run. After it: the longer of two fitting sentences is taken, a plain value may be `missing`, a list held inside is counted and shown, nothing is run while a body has a problem (F49 to F52) | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-17 | D49 for the plan and fact readers (P1 to P44): two readings refused in facts, names, values, lines said twice, comments, domain lookup and histories; work under way reported apart from standing (D23 item 3, F23). One example line changed. Not trialled. Finding F61 | the branch `claude/dreamy-cerf-apf9g4` |
 | 2026-12-17 | The ninth trial (`usability/pex-5`): a garden's domain, plan and history, sound in 13 checks; eight of thirteen planted mistakes reported well. Fixed after it: limits worked out from recorded values, names with no value of the domain, a fact-named outcome with more conditions, four messages. Finding F62 | the branch `claude/dreamy-cerf-apf9g4` |
+| 2026-12-17 | D54 built: one name in two kinds refused; a limit that keeps its own outcome from starting is a problem; every refused `#` line in one run; `check:` shown in `status`; remarks for texts that differ in capitals and for a second way started | the branch `claude/dreamy-cerf-apf9g4` |

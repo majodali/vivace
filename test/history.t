@@ -8,6 +8,7 @@ stands after the events.
   Goals
     waiting     Both arrive in Tokyo
                   "Fly and take the train" needs "Flight out is paid for", "Ana has packed", "Ben has packed", "Ben has a valid passport", "Hotel in Shinjuku is reserved"
+                  check: both have sent a photo from the hotel lobby
   
   Outcomes
     under way   Everything is ready to leave
@@ -32,6 +33,7 @@ stands after the events.
                       "Pay by card" needs "Ben has a valid passport", "Flight out is booked", "Flight home is booked"
     under way     Somewhere to stay
                     "Reserve with free cancellation", started 2027-01-11 by Ana
+                    check: the confirmation names both travellers and the agreed dates
     waiting       Both are insured
                     "Buy a joint policy" needs "Flight out is booked", "Flight home is booked"
     waiting       Bags are packed
@@ -610,7 +612,7 @@ Or he rejects it: the claim fails its check, and the outcome is not done.
   $ vivace status hotel.history | grep -A1 "Somewhere to stay"
     stopped       Somewhere to stay
                     "Reserve with free cancellation" was finished on 2027-01-12, but since then: "Hotel in Shinjuku is not reserved" (checked: Ben rejected "Somewhere to stay", 2027-01-13). It can be started again.
-    waiting       Both are insured
+                    check: the confirmation names both travellers and the agreed dates
   --
     Hotel in Shinjuku is not reserved: checked: Ben rejected "Somewhere to stay", 2027-01-13
   $ vivace story hotel.history "Somewhere to stay"
@@ -818,6 +820,7 @@ were agreed around it and the hotel reserved for them.
                       "Pay by card" needs "Ben has a valid passport", "Flight out is booked", "Flight home is booked"
     in doubt      Somewhere to stay
                     It was done, on ground that has since gone: "Reserve with free cancellation" rested on "the dates are agreed", which "Agree dates around work" rested on "Ben has leave from work", and now "Ben has no leave from work" (observed by Ben, 2027-01-25). Look again and record `confirmed` or `rejected`, or redo it. To check: the confirmation names both travellers and the agreed dates
+                    check: the confirmation names both travellers and the agreed dates
     waiting       Both are insured
                     "Buy a joint policy" needs "Flight out is booked", "Flight home is booked"
     waiting       Bags are packed

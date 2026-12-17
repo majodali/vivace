@@ -125,7 +125,7 @@ dates.
   $ vivace status kyoto.history | grep -A1 "Ryokan is reserved\|leaves on"
     in doubt      Ryokan is reserved
                     It was done, on ground that has since gone: "Reserve online" rested on "the trip leaves on 2027-04-03", and now "the trip leaves on 2027-04-10" (observed by Ana, 2027-01-20). Look again and record `confirmed` or `rejected`, or redo it. To check: the confirmation shows the agreed first night
-  
+                    check: the confirmation shows the agreed first night
   --
     the trip leaves on 2027-04-10: observed by Ana, 2027-01-20
   
