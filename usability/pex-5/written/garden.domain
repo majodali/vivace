@@ -1,0 +1,54 @@
+domain: garden
+about: opening a community garden: beds, water and an opening day
+
+kinds: bed, person (people)
+
+values:
+  size: small, medium, large
+
+facts:
+  {bed} is dug over
+    about: The soil of the bed is turned and free of weeds.
+    not so: {bed} is not dug over
+
+  {bed} is sown
+    about: Seed is in the ground in the bed.
+    not so: {bed} is not sown
+
+  {bed} is sown on {date}
+    about: The day seed went into the bed.
+    at most one {date}
+    called: the sowing day of {bed}
+
+  {bed} is {size}
+    about: How big the bed is.
+    at most one {size}
+    called: the size of {bed}
+
+  {bed} is {number} metres long
+    about: The length of the bed in metres.
+    at most one {number}
+    called: the length of {bed}
+
+  {bed} is labelled {text}
+    about: The words painted on the bed's sign.
+    at most one {text}
+    called: the label of {bed}
+
+  the water is connected
+    about: The garden's tap is plumbed in and runs.
+    not so: the water is not connected
+
+  the plumber quotes {number}
+    about: The plumber's price for connecting the water.
+    at most one {number}
+    called: the plumber's quote
+
+  the garden opens on {date}
+    about: The day the garden opens to the neighbourhood.
+    at most one {date}
+    called: the opening day
+
+  the garden is open
+    about: Every bed is dug and sown and the water runs.
+    not so: the garden is not open

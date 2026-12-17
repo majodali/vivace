@@ -265,9 +265,18 @@ module Tools (D : S) = struct
             (fun t ->
               if Phrase.slots t = [] then None
               else
-                Option.map
-                  (fun _ -> Phrase.to_string t)
-                  (Phrase.match_loose t text))
+                match Phrase.match_loose t text with
+                | Some slots
+                  when List.for_all
+                         (fun (k, written) ->
+                           match D.scan k with
+                           | Some scanner ->
+                               scanner written 0 = Some (String.length written)
+                           | None -> true)
+                         slots
+                       && List.exists (fun (k, _) -> D.scan k = None) slots ->
+                    Some (Phrase.to_string t)
+                | _ -> None)
             [ yes; no ])
       compiled
 

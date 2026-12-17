@@ -165,7 +165,7 @@ What cannot be read after `due:`.
   The plan could not be read (2 errors).
   
     line 16: "the nightly rate of Ryokan" is a number, and `due:` takes a date.
-    line 21: I can't read "next Tuesday" as when this is due. After `due:` comes a date (2027-05-01), a date the domain names (run `vivace domain trip`), or `N days before` or `N days after` either.
+    line 21: I can't read "next Tuesday" as when this is due. After `due:` comes a date (2027-05-01), a date the domain names (run `vivace domain trip`), or `N days before` or `N days after` either, with N a whole number of days written in figures.
   [2]
 
 From the fourth trial. Work finished while a limit could not be told

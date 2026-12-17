@@ -85,7 +85,7 @@ Whole days only, counted forward (P11, P12).
   $ vivace check q3.plan
   The plan could not be read (2 errors).
   
-    line 7: I can't read "0x10 days after 2027-01-01" as when this is due. After `due:` comes a date (2027-05-01), a date the domain names (run `vivace domain g`), or `N days before` or `N days after` either.
+    line 7: I can't read "0x10 days after 2027-01-01" as when this is due. After `due:` comes a date (2027-05-01), a date the domain names (run `vivace domain g`), or `N days before` or `N days after` either, with N a whole number of days written in figures.
     line 10: `tries:` takes a whole number, 1 or more, as in `tries: 2`: how many times the way may fail before it is ruled out.
   [2]
 
@@ -237,7 +237,7 @@ Two `plan:` lines, and a date that does not exist (P39, P43).
   The history could not be read (2 errors).
   
     line 3: `plan:` stands twice here. A history is of one plan: neither line is taken over the other.
-    line 4: An event starts with the date it happened, as YYYY-MM-DD; "2027-02-31" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
+    line 4: An event starts with the date it happened, as YYYY-MM-DD, a day that exists; "2027-02-31" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
   
   The names of ways and the order of events are checked once every line can be read, so more may follow.
   [2]
@@ -379,3 +379,21 @@ stopped, is shown.
   
   Limits broken
     - "H" must have "Y is small", and now "it is not so that Y is small" (observed by Ana, 2027-01-06). Change what broke it, or change the plan. [line 10]
+
+The ninth trial's garden (`usability/pex-5`): what stands under `should:` or
+`must:` is worked out from the values recorded, and a name whose second word
+is no value of the domain is a name.
+
+  $ vivace check garden/garden.plan | tail -1
+  Sound and complete: every goal has a way, and every need is met.
+
+  $ vivace status garden/garden.history | grep -A3 "^Limits\|^Work under way\|opening day is on"
+    the opening day is on or before 2027-05-01: observed by Ana, 2027-03-08
+    North Bed is sown on 2027-03-20: observed by ana, 2027-03-20
+    North Bed is labelled "Tomatoes & beans": observed by ana, 2027-03-20
+    the sowing day of North Bed is on or before 14 days before the opening day: observed by ana, 2027-03-20
+  --
+  Work under way that the standing does not show (1)
+    - "Hire a rotavator" is under way (started 2027-03-02 by Ben) for "North Bed is dug over", which is done. End it with `finished`, `failed` or `cancelled`.
+  
+  Remarks (1)

@@ -383,7 +383,8 @@ module Make (D : Domain.S) = struct
               (Printf.sprintf
                  "I can't read %s as when this is due. After `due:` comes a \
                   date (2027-05-01), a date the domain names (run `vivace \
-                  domain %s`), or `N days before` or `N days after` either."
+                  domain %s`), or `N days before` or `N days after` either, \
+                  with N a whole number of days written in figures."
                  (quoted text) D.name);
             None
     in
@@ -522,6 +523,8 @@ module Make (D : Domain.S) = struct
         match (!done_when, named) with
         | None, Some l -> (Some [ l ], false)
         | Some [ l' ], Some l when l' = l -> (Some [ l ], true)
+        (* The name's fact with more beside it: said once, and more said. *)
+        | (Some ls as d), Some l when List.mem l ls -> (d, false)
         | (Some _ as d), Some l ->
             err n.line
               (Printf.sprintf
@@ -1583,6 +1586,7 @@ module Make (D : Domain.S) = struct
         err line msg;
         []
     in
+    let unread = !errors <> [] in
     let title = ref None and plan_file = ref None and events = ref [] in
     let wayref line rest =
       match quoted_name rest with
@@ -1638,9 +1642,9 @@ module Make (D : Domain.S) = struct
             if not (is_date date) then
               err n.line
                 (Printf.sprintf
-                   "An event starts with the date it happened, as YYYY-MM-DD; \
-                    %s is not one. An event reads `2027-01-04 Ana: started \
-                    \"Ask her manager\"`."
+                   "An event starts with the date it happened, as YYYY-MM-DD, \
+                    a day that exists; %s is not one. An event reads \
+                    `2027-01-04 Ana: started \"Ask her manager\"`."
                    (quoted date))
             else
               match String.index_opt rest ':' with
@@ -1659,7 +1663,7 @@ module Make (D : Domain.S) = struct
                   List.iter
                     (fun (c : Source.node) ->
                       match key c.text with
-                      | Some ("note", r) -> note := Some r
+                      | Some ("note", r) -> note := Some (unquote r)
                       | _ ->
                           err c.line
                             "Only `note: ...` can be indented under an event.")
@@ -1735,6 +1739,14 @@ module Make (D : Domain.S) = struct
                         List.filter_map
                           (fun s ->
                             match T.parse things s with
+                            | _ when figures s ->
+                                err n.line
+                                  (Printf.sprintf
+                                     "%s stands alone between commas. A number \
+                                      is written without a comma in it: 1000, \
+                                      not 1,000."
+                                     (quoted s));
+                                None
                             | Ok l -> Some l
                             | Error m ->
                                 err n.line m;
@@ -1753,10 +1765,10 @@ module Make (D : Domain.S) = struct
                             of: %s."
                            (quoted what) event_forms))))
       nodes;
-    if !title = None then
+    if !title = None && not unread then
       err 1
         "The history does not say whose it is. Start with `history of NAME`.";
-    if !plan_file = None then
+    if !plan_file = None && not unread then
       err 1 "The history does not name its plan. Add a line `plan: FILE`.";
     if !errors <> [] then Error (List.sort_uniq compare !errors)
     else
@@ -1829,6 +1841,7 @@ module Make (D : Domain.S) = struct
   let spoken (p : plan) : D.fact list =
     let rec go (o : outcome) =
       Option.value o.done_when ~default:[]
+      @ o.must @ o.should
       @
       match o.how with
       | Unplanned -> []

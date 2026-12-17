@@ -1275,3 +1275,32 @@ that can collide once values are put in slots is cheap and found
 real collisions in a domain written to be ordinary.
 *Status.* Built. Not trialled on a reader. P13 (which form to blame
 for a sentence that is no fact) is still a guess; P35 is unchanged.
+
+### F62. Ninth trial: the refusals held, and the reader walked into the paused logic
+
+*Found.* A fresh reader wrote a domain, a plan and a history from a
+brief written to tempt (`ticket #12`, `1,200`, names like facts,
+`ana`). Sound in 13 checks. Eight of thirteen planted mistakes were
+reported well enough to fix without the references. Three faults
+were in the new work (a name with no value of the domain in it
+taken for a fact; a fact-named outcome refused one more condition;
+false errors after a `#` in a history). The worst fault was old: a
+comparison under `should:` or `must:` alone was never worked out,
+because the facts a plan "speaks of" left limits out.
+*Evidence.* `usability/pex-5/results.md`, `report.md`;
+`test/ambiguity.t` (the garden).
+*Consequence for Vivace.* (1) A list of "the facts a plan speaks
+of" kept by hand beside the plan's type went stale when the type
+grew: the same shape as H13, a model walked by code that does not
+know its own fields. A metamodel that can enumerate "every literal
+in a plan" removes the class. (2) The brief's plain sentences ("open
+when every bed is dug and sown", "every bed") are definitions and
+quantifiers: the paused logic side (D31) is what a first-time
+writer reaches for first, and its absence cost three copies of each
+outcome and a fake way. (3) Rule 2C has a cost the audit did not
+show: a plan's readability depends on its domain's later growth.
+*Consequence for Allegro.* A deadline or limit over a derived value
+needs the derivation to be driven by the limit as well as by the
+goal; "sound" must include "can start".
+*Status.* Eight faults fixed. Eight points put to the maintainer
+(`results.md`).

@@ -342,7 +342,7 @@ A history that cannot be read says where.
     line 4: I don't understand "begun "Ask her manager"" as an event. An event is one of: `started "WAY"`, `finished "WAY"`, `failed "WAY"`, `cancelled "WAY"`, `ruled out "WAY"`, `observed: FACT, FACT`, `chose "WAY" for "OUTCOME"`, `confirmed "OUTCOME"`, `rejected "OUTCOME"`, `changed the plan to FILE`.
     line 5: The trip domain has no fact like "Ben has a passport". Closest: {traveller} has a valid passport; {traveller} has no valid passport; {traveller}'s passport expires on {date}. Run `vivace domain trip` to see every fact it has.
     line 6: Say which outcome the way is chosen for: `chose "WAY" for "OUTCOME"`.
-    line 7: An event starts with the date it happened, as YYYY-MM-DD; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
+    line 7: An event starts with the date it happened, as YYYY-MM-DD, a day that exists; "Ana" is not one. An event reads `2027-01-04 Ana: started "Ask her manager"`.
     line 8: Name the way in double quotes, as it is named in the plan: `started "Pay by card"`.
     line 9: Only `note: ...` can be indented under an event.
   

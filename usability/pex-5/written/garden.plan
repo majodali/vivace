@@ -1,0 +1,65 @@
+plan The community garden opens this spring
+domain: garden
+
+beds: North Bed, South Bed, the Herb Spiral
+people: Ana, Ben
+
+known:
+  South Bed is large
+  the Herb Spiral is small
+  the Herb Spiral is 2.5 metres long
+  the water is not connected
+
+goal The garden is open
+  check: "see ticket #12 on the group's board"
+  rules: independent
+  should be done by: 2027-05-01
+  should: the opening day is on or before 2027-05-01
+
+  by Dig, sow and connect the water
+    needs: nothing
+    also gives: the garden is open
+
+    outcome Beds are ready
+      outcome North Bed is dug over
+        by Dig by hand
+          needs: nothing
+        or by Hire a rotavator
+          tries: 2
+      outcome South Bed is dug over
+        by Dig by hand
+          needs: nothing
+        or by Hire a rotavator
+          tries: 2
+      outcome the Herb Spiral is dug over
+        by Dig by hand
+          needs: nothing
+        or by Hire a rotavator
+          tries: 2
+
+    outcome Beds are sown
+      outcome "North Bed is sown"
+        done when: North Bed is sown, the sowing day of North Bed is on or before 14 days before the opening day
+        by Sow North Bed
+          needs: North Bed is dug over
+      outcome South Bed is sown
+        by Sow South Bed
+          needs: South Bed is dug over
+      outcome the Herb Spiral is sown
+        by Sow the Herb Spiral
+          needs: the Herb Spiral is dug over
+
+    outcome "Water is sorted"
+      done when: the water is connected
+      must: the plumber's quote is at most 1200
+      by Have the plumber connect it
+        needs: the plumber's quote is known
+
+outcome "The opening day is set"
+  done when: the opening day is known
+  by Agree a day at the group meeting
+    needs: nothing
+
+outcome the plumber's quote is known
+  by Ask the plumber for a quote
+    needs: nothing
