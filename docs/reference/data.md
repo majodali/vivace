@@ -299,6 +299,7 @@ morning has come`. Beneath it, all optional:
 | `about: ...` | Anything worth saying about it |
 | `gives: TYPE` | What it answers with: text, a number, a date, yes or no, a record of the data model, or a list or a set of one of these; `, if any` may follow. `a loan`, `a list of copies`, `a member, if any` |
 | `ends: WAY, WAY` | The ways it can end. The first is the ordinary one |
+| `gives: TYPE when WAY` | It gives its answer only when it ends that way, and nothing otherwise: `gives: a hold when it is held`. `WAY` is the ordinary ending, the first of `ends:`, since only then is what it does done. What it does must then give one: a `give` line, or an `add` of that record |
 | `WAY when: ...`, `does:` | When it ends each way and what it does to the records: see below |
 | `makes true: FACT, FACT` | Facts of the domain the data model names that hold once it has ended in the ordinary way, written with the operation's own slots: `{copy} is lent to {member}`. The record it `gives:` may be spoken of in braces too: `{loan} is open`. Where the data model says what the fact means in the records (`facts:`), the fact is worked out on the records after the body has run, and a body that leaves it not so is a problem |
 | `adds: a RECORD` | It adds records of this type |
@@ -339,7 +340,7 @@ operations:
 | `change every RECORDS where CONDITION: FIELD = VALUE` | Change each record found |
 | `remove {SLOT}`, `remove RECORD KEY` | Remove it, and what belongs to it. Refused while anything else points to it |
 | `remove every RECORDS where CONDITION` | Remove each record found |
-| `give VALUE` | What the operation answers with. Without it, an operation that adds an identified record gives that record |
+| `give VALUE` | What the operation answers with: a value, or one record (`give first(...)`). Without it, an operation that adds an identified record gives that record |
 
 **Values.**
 
@@ -354,6 +355,7 @@ operations:
 | `{job}.work done.minutes` | A field of each record of a list: the list of them |
 | `{job}.work done where minutes > 30` | Those records of a list for which the condition holds; the fields in the condition are theirs |
 | `sum({job}.work done.minutes)` | The total of a list of numbers |
+| `first(RECORDS where CONDITION, by FIELD)` | Of the records found, the one with the least of that field: with a date, the earliest. `first(holds where title = {title}, by placed on)`. With none found, the operation is refused |
 | `2026-12-20`, `worn`, `in progress`, `12` | A value written out |
 | `"Pride and Prejudice"` | A value in quotes: needed when it has `and`, `or`, `not`, `is`, `where`, `includes`, a comma, a sign or a dot between letters in it |
 | `A / B` | What identifies a record by several fields: `remove hold {title} / {member}` |

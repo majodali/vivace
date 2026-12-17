@@ -25,6 +25,9 @@ type operation = {
   plains : (string * string) list;
       (** the slots that take a plain value, and its type in words *)
   gives : string;  (** the type of what it gives back; empty when nothing *)
+  gives_when : string option;
+      (** the ending with which it gives it, where the operation says so: only
+          then is there an answer *)
   oends : string list;  (** the ways it can end; the first is the ordinary *)
   effects : (string * string) list;
       (** what it does to the records kept: adds, changes, removes, reads *)
@@ -60,6 +63,9 @@ type store = {
   typed : string -> (string, string) result;  (** a type's words, read *)
   meanings : (string * string * int) list;
       (** a fact of the domain, and the condition on the records it means *)
+  points : (string * (string * string * bool) list) list;
+      (** of each record, its fields that are one other record: the field, the
+          record, and whether it may be missing *)
   operations : Source.node list;
       (** the operations the data model defines, as written there, with their
           lines moved beyond [data_lines] so that a message can say where *)
@@ -550,9 +556,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         | first :: second :: _ ->
             problem second.line
               (Printf.sprintf
-                 "`%s` is written twice here (also on line %d). It is said \
-                  once: neither line is taken over the other."
-                 key first.line)
+                 "`%s` is written twice here (also on %s). It is said once: \
+                  neither line is taken over the other."
+                 key (where first.line))
         | _ -> ())
       keys
   in
@@ -918,6 +924,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                        notation yet.")))
           slots;
         let about = ref "" and gives = ref "" and oends = ref [] in
+        let gives_when = ref None in
         let effects = ref [] and makes = ref [] in
         let guards = ref [] and body = ref [] in
         once k.children [ "about:"; "does:"; "ends:"; "gives:" ];
@@ -962,6 +969,18 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             else if starts "gives:" g.text then (
               no_data g.line "`gives:`";
               let w = after "gives:" g.text in
+              (* `a hold when it is held`: with which ending it is given. *)
+              let w =
+                match places "when" w with
+                | i :: _ ->
+                    gives_when :=
+                      Some
+                        ( String.trim
+                            (String.sub w (i + 6) (String.length w - i - 6)),
+                          g.line );
+                    String.trim (String.sub w 0 i)
+                | [] -> w
+              in
               match !store with
               | None -> gives := w
               | Some st -> (
@@ -1125,6 +1144,49 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             optional;
             plains;
             gives = !gives;
+            gives_when =
+              (match !gives_when with
+              | None -> None
+              | Some (way, line) -> (
+                  match !oends with
+                  | first :: _ when lower first = lower way ->
+                      let gives_one =
+                        List.exists
+                          (fun (b : Source.node) ->
+                            let t = lower (String.trim b.text) in
+                            starts "give " t
+                            || starts ("add " ^ lower (bare !gives) ^ ":") t)
+                          !body
+                      in
+                      if !body <> [] && not gives_one then
+                        problem line
+                          (Printf.sprintf
+                             "`%s` gives %s when it ends %s, and what it does \
+                              gives none: under `does:` there is no `give` and \
+                              no `add %s`."
+                             sentence_shown !gives (quoted first) (bare !gives));
+                      Some first
+                  | ends when List.exists (fun e -> lower e = lower way) ends ->
+                      problem line
+                        (Printf.sprintf
+                           "`%s` gives its answer when it ends %s, and what an \
+                            operation does is done only when it ends in the \
+                            ordinary way, the first of `ends:` (%s). Put %s \
+                            first, or give the answer with that ending."
+                           sentence_shown (quoted way)
+                           (quoted (List.hd ends))
+                           (quoted way));
+                      None
+                  | ends ->
+                      problem line
+                        (Printf.sprintf
+                           "`gives: ... when %s` names an ending that `%s` \
+                            does not have (%s). Say the ways it ends under \
+                            `ends:`."
+                           way sentence_shown
+                           (if ends = [] then "it says none"
+                            else String.concat ", " ends));
+                      None));
             oends = !oends;
             effects = !effects;
             makes = !makes;
@@ -1634,6 +1696,120 @@ let read ?domain ?data text : (checked, (int * string) list) result =
              (closest n (names ())));
         None
   in
+  (* A thing reached through a field that points: `the hold's member` (D57,
+     b). What stands before `'s` is a thing of the activity, or reached so;
+     what follows is a field of its record that is one other record. *)
+  let rec reached (fill : string) : (Domain.thing, string) result option =
+    let cut =
+      let n = String.length fill in
+      let rec go i =
+        if i < 0 then None
+        else if i + 3 <= n && String.sub fill i 3 = "'s " then Some i
+        else go (i - 1)
+      in
+      go (n - 3)
+    in
+    match (cut, !store) with
+    | None, _ | _, None -> None
+    | Some i, Some st -> (
+        let base = String.trim (String.sub fill 0 i) in
+        let field =
+          String.trim (String.sub fill (i + 3) (String.length fill - i - 3))
+        in
+        let base_thing =
+          match
+            List.find_opt
+              (fun (x : Domain.thing) -> lower x.name = lower base)
+              !things_now
+          with
+          | Some x -> Some (Ok x)
+          | None -> reached base
+        in
+        match base_thing with
+        | None ->
+            Some
+              (Error
+                 (Printf.sprintf
+                    "%s is not a thing of this activity here, so %s cannot be \
+                     reached from it."
+                    (quoted base) (quoted fill)))
+        | Some (Error m) -> Some (Error m)
+        | Some (Ok x) -> (
+            let record =
+              match
+                List.find_opt
+                  (fun (one, _, _) -> lower one = lower x.kind)
+                  st.records
+              with
+              | Some r -> Some r
+              | None ->
+                  List.find_opt
+                    (fun (_, _, k) -> Option.map lower k = Some (lower x.kind))
+                    st.records
+            in
+            match record with
+            | None ->
+                Some
+                  (Error
+                     (Printf.sprintf
+                        "%s is not a record of %s, so it has no fields to \
+                         reach through."
+                        (quoted base) st.dname))
+            | Some (one, _, _) -> (
+                let fields =
+                  Option.value (List.assoc_opt one st.points) ~default:[]
+                in
+                match
+                  List.find_opt (fun (f, _, _) -> lower f = lower field) fields
+                with
+                | Some (_, _, true) ->
+                    Some
+                      (Error
+                         (Printf.sprintf
+                            "%s of %s may be missing, so %s cannot be relied \
+                             on to be there."
+                            (quoted field) (article one) (quoted fill)))
+                | Some (_, target, false) ->
+                    let kind =
+                      match
+                        List.find_opt
+                          (fun (o, _, _) -> lower o = lower target)
+                          st.records
+                      with
+                      | Some (o, _, k) -> Option.value k ~default:o
+                      | None -> target
+                    in
+                    Some (Ok Domain.{ kind; name = lower fill })
+                | None ->
+                    Some
+                      (Error
+                         (Printf.sprintf
+                            "%s has no field %s that is another record.%s"
+                            (String.capitalize_ascii (article one))
+                            (quoted field)
+                            (if fields = [] then ""
+                             else
+                               " Its fields that are: "
+                               ^ String.concat ", "
+                                   (List.map (fun (f, _, _) -> f) fields)
+                               ^ "."))))))
+  in
+  (* A thing by the name a step gives it: one the activity has, or one
+     reached from it. *)
+  let thing_named fill : Domain.thing option =
+    match
+      List.find_opt
+        (fun (x : Domain.thing) -> lower x.name = lower fill)
+        !things_now
+    with
+    | Some x -> Some x
+    | None -> ( match reached fill with Some (Ok x) -> Some x | _ -> None)
+  in
+  (* What a step names of an answer that is given with one ending only: a
+     thing inside that `when` block and nowhere else (D57, a). *)
+  let scoped_of : (int, string * Domain.thing) Hashtbl.t = Hashtbl.create 8 in
+  (* A plain value a step names of an answer: its name and type (D57, d). *)
+  let values_now : (string * string) list ref = ref [] in
   let forwards = ref [] in
   let uses = ref [] in
   let rec step (c : Source.node) : step option =
@@ -1709,6 +1885,27 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             whens = [];
           }
         in
+        (* An answer given with one ending only is named before the `when`
+           blocks are read: it is a thing inside that block. *)
+        (match
+           ( List.find_opt
+               (fun (k : Source.node) -> starts "gives:" k.text)
+               c.children,
+             Option.bind towards find )
+         with
+        | Some k, Some p when content <> "" -> (
+            let name = lower (after "gives:" k.text) in
+            match List.find_opt (fun o -> cuts_of o content <> []) p.can with
+            | Some ({ gives_when = Some way; _ } as o) when starts "the " name
+              -> (
+                match record_named (bare o.gives) with
+                | Some (one, _, kd) ->
+                    Hashtbl.replace scoped_of c.line
+                      ( lower way,
+                        Domain.{ kind = Option.value kd ~default:one; name } )
+                | None -> ())
+            | _ -> ())
+        | _ -> ());
         let ends, whens = endings c st in
         let op =
           match Option.bind towards find with
@@ -1759,9 +1956,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   (fun slot fill ->
                     fill = ""
                     || List.mem_assoc slot o.plains
-                    || List.exists
-                         (fun (x : Domain.thing) -> lower x.name = fill)
-                         !things_now)
+                    || thing_named fill <> None)
                   o.slots fills
               in
               let reading ((o : operation), fills) =
@@ -1850,7 +2045,17 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                  o.oname (List.assoc slot o.plains) slot
                                  (quoted fill) (article x.kind)
                               ^ read_as o)
-                        | None -> ()
+                        | None -> (
+                            match List.assoc_opt fill !values_now with
+                            | Some ty
+                              when lower (bare ty)
+                                   <> lower (bare (List.assoc slot o.plains)) ->
+                                problem c.line
+                                  (Printf.sprintf
+                                     "`%s` takes %s for {%s}, and %s is %s."
+                                     o.oname (List.assoc slot o.plains) slot
+                                     (quoted fill) ty)
+                            | _ -> ())
                       else
                         let kind =
                           match record_named slot with
@@ -1863,11 +2068,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               lower k.singular = lower kind)
                             !kinds
                         in
-                        match
-                          List.find_opt
-                            (fun (x : Domain.thing) -> lower x.name = fill)
-                            !things_now
-                        with
+                        match thing_named fill with
                         | Some x when lower x.kind <> lower kind ->
                             problem c.line
                               (Printf.sprintf
@@ -1877,6 +2078,21 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                  (article x.kind)
                               ^ read_as o)
                         | Some _ -> ()
+                        | None
+                          when match reached fill with
+                               | Some (Error _) -> true
+                               | _ -> false -> (
+                            match reached fill with
+                            | Some (Error m) -> problem c.line m
+                            | _ -> ())
+                        | None when List.mem_assoc fill !values_now ->
+                            problem c.line
+                              (Printf.sprintf
+                                 "`%s` takes %s where this step gives it %s, \
+                                  which is %s: a plain value an earlier step \
+                                  was given."
+                                 o.oname (article slot) (quoted fill)
+                                 (List.assoc fill !values_now))
                         | None when is_kind ->
                             problem c.line
                               (not_concerned fill kind
@@ -1972,14 +2188,95 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                        o.oname);
                   None
               | Some o -> (
+                  let taken () =
+                    List.exists
+                      (fun (x : Domain.thing) -> lower x.name = name)
+                      !things_now
+                    || List.mem_assoc name !values_now
+                  in
+                  let plain =
+                    List.mem
+                      (lower (bare o.gives))
+                      [ "text"; "number"; "date"; "yes or no" ]
+                  in
                   match record_named (bare o.gives) with
+                  | None when plain ->
+                      (* A plain value: used where a value stands. *)
+                      if not (starts "the " name) then (
+                        problem line
+                          "Name the answer as later steps will write it: \
+                           `gives: the NAME`.";
+                        None)
+                      else if taken () then (
+                        problem line
+                          (Printf.sprintf
+                             "%s is already named in this activity. What a \
+                              step gives is new from that step on: give it \
+                              another name."
+                             (quoted name));
+                        None)
+                      else (
+                        values_now := !values_now @ [ (name, o.gives) ];
+                        Some name)
                   | None ->
+                      let one_if_any =
+                        let w = lower (bare o.gives) in
+                        let tail = ", if any" in
+                        let n = String.length w and k = String.length tail in
+                        if n > k && String.sub w (n - k) k = tail then
+                          record_named (String.trim (String.sub w 0 (n - k)))
+                        else None
+                      in
                       problem line
-                        (Printf.sprintf
-                           "`%s` gives %s; only a single record can be named \
-                            and used in later steps so far."
-                           o.oname o.gives);
+                        (match one_if_any with
+                        | Some (one, _, _) ->
+                            Printf.sprintf
+                              "`%s` gives %s: there may be none, so a step \
+                               cannot rely on one. Say under the operation \
+                               with which ending it gives one (`gives: %s when \
+                               WAY`); the step may then name it, and use it \
+                               inside its `when WAY:` block."
+                              o.oname o.gives (article one)
+                        | None ->
+                            Printf.sprintf
+                              "`%s` gives %s; a single record or a plain value \
+                               can be named and used in later steps so far, \
+                               not a list."
+                              o.oname o.gives);
                       None
+                  | Some (one, _, _) when o.gives_when <> None ->
+                      (* Given with one ending: a thing inside that block,
+                         where it was put before the block was read. *)
+                      let way = Option.get o.gives_when in
+                      if not (starts "the " name) then (
+                        problem line
+                          (Printf.sprintf
+                             "Name the answer as later steps will write it: \
+                              `gives: the %s`."
+                             one);
+                        None)
+                      else if taken () then (
+                        problem line
+                          (Printf.sprintf
+                             "%s is already a thing of this activity. What a \
+                              step gives is new from that step on: take it out \
+                              of `concerns:`, or give it another name."
+                             (quoted name));
+                        None)
+                      else (
+                        if
+                          not
+                            (List.exists
+                               (fun (b : branch) -> lower b.bname = lower way)
+                               whens)
+                        then
+                          suggest line
+                            (Printf.sprintf
+                               "`%s` gives %s only when it ends %s, so %s can \
+                                be used only inside a `when %s:` block beneath \
+                                this step, and there is none."
+                               o.oname o.gives (quoted way) (quoted name) way);
+                        Some name)
                   | Some (one, _, k) ->
                       if not (starts "the " name) then (
                         problem line
@@ -2033,7 +2330,17 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                               text
                           with
                           | Ok t ->
-                              Option.value (as_facts !things_now t) ~default:[]
+                              Option.value
+                                (as_facts
+                                   (!things_now
+                                   @ List.filter_map
+                                       (fun f ->
+                                         match reached f with
+                                         | Some (Ok x) -> Some x
+                                         | _ -> None)
+                                       fills)
+                                   t)
+                                ~default:[]
                           | Error _ -> [])
                         o.makes))
           | _ -> []
@@ -2160,9 +2467,22 @@ let read ?domain ?data text : (checked, (int * string) list) result =
           if List.exists (fun b -> lower b.bname = lower bname) !whens then
             problem k.line
               (Printf.sprintf "There are two `when %s:` under one step." bname);
+          let scoped =
+            match Hashtbl.find_opt scoped_of c.line with
+            | Some (way, x) when way = lower bname -> Some x
+            | _ -> None
+          in
+          Option.iter (fun x -> things_now := !things_now @ [ x ]) scoped;
           let body, finish =
             block k (Printf.sprintf "The block `when %s:` under %s" bname about)
           in
+          Option.iter
+            (fun (x : Domain.thing) ->
+              things_now :=
+                List.filter
+                  (fun (y : Domain.thing) -> y.name <> x.name)
+                  !things_now)
+            scoped;
           whens := !whens @ [ { bname; bline = k.line; body; finish } ])
         else
           err k.line
@@ -2310,6 +2630,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     let body = ref [] in
     (* What the activity concerns is read first: the other lines name it. *)
     things_now := [];
+    values_now := [];
     given_now := [];
     bound_now := [];
     List.iter

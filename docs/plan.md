@@ -168,8 +168,8 @@ eight points put to the maintainer in its `results.md`.
 D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
-start (D54 point 2); the maintainer's answer on what a step gives
-([domains/system.md §11.6](domains/system.md#116-open-proposal-an-activity-uses-what-its-operations-give-back)), proposed and not built;
+start (D54 point 2); the maintainer's rulings on a record that takes part
+([domains/system.md §12](domains/system.md#12-open-proposal-a-record-that-takes-part)), proposed and not built, and with it part (c) of D57;
 an example set that applies an operation (D56, not built);
 a trial of increment 9 and of operations written in the data model. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the

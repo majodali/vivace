@@ -1333,9 +1333,47 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                         | Some r -> (Data.Record r.rname, None)
                         | None -> (Data.Bad, None))
                   in
-                  match
-                    (List.assoc_opt fill !things, List.assoc_opt slot o.plains)
-                  with
+                  (* `the hold's member`: a field of a thing, followed. *)
+                  let rec path fill : Expr.bound option =
+                    match List.assoc_opt fill !things with
+                    | Some b -> Some b
+                    | None -> (
+                        let n = String.length fill in
+                        let rec cut i =
+                          if i < 0 then None
+                          else if i + 3 <= n && String.sub fill i 3 = "'s " then
+                            Some i
+                          else cut (i - 1)
+                        in
+                        match cut (n - 3) with
+                        | None -> None
+                        | Some i -> (
+                            match path (String.trim (String.sub fill 0 i)) with
+                            | None -> None
+                            | Some base -> (
+                                let field =
+                                  String.trim
+                                    (String.sub fill (i + 3) (n - i - 3))
+                                in
+                                match
+                                  Expr.eval
+                                    {
+                                      d;
+                                      st = !st;
+                                      slots = [ ("it", base) ];
+                                      today;
+                                      row = None;
+                                    }
+                                    (Expr.Dot (Expr.Slot "it", field))
+                                with
+                                | Ok (Expr.V (t, (Some _ as v))) -> Some (t, v)
+                                | Ok _ ->
+                                    fail
+                                      (Printf.sprintf "%s is missing."
+                                         (quoted fill))
+                                | Error m -> fail m)))
+                  in
+                  match (path fill, List.assoc_opt slot o.plains) with
                   | _ when fill = "" -> left_out ()
                   | None, _
                     when single <> None && List.mem slot o.optional
@@ -1510,6 +1548,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               | Some name -> (
                   match !gave with
                   | Some b ->
+                      (match b with
+                      | _, Some (Data.One k) ->
+                          done_ := !done_ @ [ name ^ ": " ^ k ]
+                      | _ -> ());
                       things := (name, b) :: List.remove_assoc name !things
                   | None ->
                       fail

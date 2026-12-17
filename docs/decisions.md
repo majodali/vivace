@@ -1534,3 +1534,86 @@ activities. Go ahead and make the move."
   run on a stand-in system of one component that keeps every
   repository (H14, part paid): operations are still read by
   `lib/system.ml` and run by `lib/run.ml`.
+
+## D57. An activity uses what its operations give back (2026-12-17)
+
+**Asked** in domains/system.md §11.6 (as it then stood): one rule in
+place of "only a single record that is always there", and four
+choices of notation.
+
+**Ruled** by the maintainer: "11.6 approved as recommended." That is:
+the rule; (a) A, an answer given with one of the operation's endings
+and usable inside that `when` block; (b) A, `the hold's member`; (c)
+A, `gives: the newcomer (a member)`; (d) plain values now, lists
+with "for each".
+
+**Built:** (a), (b) and (d).
+[domains/system.md §11.6](domains/system.md#116-an-activity-uses-what-its-operations-give-back)
+says what each is; "Bring a copy back" and two scenarios of it are
+in `examples/systems/library.system`; pinned in `test/system.t`.
+
+**Not built:** (c). With the ruling the maintainer added that the
+answer need not be "someone already taking part", and set a wider
+direction (D58) that (c) is one case of. It is taken up in the
+proposal that D58 asks for. Also not built: the rewriting of "Join
+the library", which needs (c); a trial.
+
+**Chosen in building, open to correction.**
+
+1. An operation gives its answer with its ordinary ending only (the
+   first of `ends:`), since only then is its body run. `gives: T
+   when WAY` naming another ending is refused.
+2. A new primitive of the plain form, `first(RECORDS where
+   CONDITION, by FIELD)`: of the records found, the one with the
+   least of the field. Nothing could pick one record of several
+   before, and "is the title held" has to. With none found the
+   operation is refused.
+3. `the hold's member` is refused where the field may be missing.
+4. A fact carried by a step is said in the step's words (`the copy
+   is set aside for the hold's member`); the model does not yet know
+   it is the member another step names otherwise.
+5. `show` prints, beneath a step, what its name was given.
+6. `a hold, if any` cannot be named by a step; the message says to
+   give it with an ending.
+
+## D58. A record of the data model may be an element of the system (2026-12-17)
+
+**Direction set** by the maintainer, with the ruling of D57:
+
+> "elements of a data model may represent elements of the system
+> model, i.e. they are model entities. This is common with system
+> elements that are instances of a type (e.g. users with a certain
+> role). Note that the result of an activity step can be a model
+> element that can then be used as a participant in the activity. I
+> don't believe we've specified that behavior yet. Similarly, it is
+> possible to define other system components as entities of entity
+> types, e.g. a loan record, a phone (an external system). This way
+> these entities may have their behavior defined by activities,
+> rather than assumed and implemented via repositories and services
+> (e.g. a staff member interrogates and updates the loan directly
+> rather than updating the loan repository, a message is sent to a
+> phone directly, rather than to a texting service)."
+>
+> "an entity might not be 'someone [or something] already taking
+> part' - the entity might be created by the activity/step."
+>
+> "any system element could conceivably be represented by an entity,
+> e.g. two versions of a service component, even two versions of an
+> activity. The only requirement is that such entities share a
+> common interface, which is used to interact with the specific
+> instance. For activities that is the interface used by the `calls`
+> step. This may require a little adjustment to some metamodel
+> definitions."
+>
+> "There is no rule to decide when to use an entity and when to use
+> a repository or service component - it's up to the system designer
+> and whatever is more natural."
+
+**Not yet specified or built.** The proposal that gives it a rule
+and a notation is
+[domains/system.md §12](domains/system.md#12-open-proposal-a-record-that-takes-part):
+six choices, (a) to (f), each with options, costs and a
+recommendation, and one question on what "the `calls` step" refers
+to, since as built an activity is used by `does:` and `goes to:`
+and `calls` is a verb between two participants.
+

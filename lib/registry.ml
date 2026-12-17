@@ -317,6 +317,18 @@ let store_of (d : Data.t) : System.store =
         List.map
           (fun (m : Data.meaning) -> (m.mfact, m.mcond, m.mline))
           d.meanings;
+      points =
+        List.map
+          (fun (r : Data.record) ->
+            ( r.rname,
+              List.filter_map
+                (fun (f : Data.field) ->
+                  match Data.bare f.ty with
+                  | Data.Record n | Data.Private n ->
+                      Some (f.fname, n, f.optional)
+                  | _ -> None)
+                r.fields ))
+          d.records;
       operations = List.map System.in_data d.operations;
     }
 

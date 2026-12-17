@@ -1305,3 +1305,27 @@ needs the derivation to be driven by the limit as well as by the
 goal; "sound" must include "can start".
 *Status.* Eight faults fixed. Eight points put to the maintainer
 (`results.md`).
+
+### F63. Building D56 and D57: three things the moves uncovered
+
+Not from a trial: seen while moving operations into the data model
+and letting a step name more of what an operation gives.
+
+- **An operation could not pick one record of several.** "Is the
+  title held" has to give *a* hold, and several members may hold one
+  title. The plain form had `count`, `exists` and `sum`, and nothing
+  that chooses. `first(RECORDS where CONDITION, by FIELD)` was added
+  (D57). Others of its kind will be wanted (the last; the one with
+  the most), and "primitive operations on collections are assumed"
+  (D55) does not yet say which.
+- **An answer was already given only with the ordinary ending.** A
+  body runs only then, so `gives: a loan` beside `ends: lent,
+  already out` never gave a loan when the copy was out, and a later
+  step could still name it. `gives: T when WAY` now says so for an
+  answer that may be absent; the older form still lets a later step
+  name what an earlier ending may not have given.
+- **A fact a system declared could not follow its operation.** With
+  operations in the data model, `makes true:` can name only the
+  domain's facts. The library's "has been reminded" fact moved to
+  its domain (D56). Whether a system's own `facts:` still has a use
+  for anything an operation makes true is open.

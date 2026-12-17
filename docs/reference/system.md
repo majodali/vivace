@@ -421,10 +421,36 @@ not listed in `concerns:`, which holds what exists at the start.
   member asks register: extend the loan by a week
 ```
 
-The operation must say what it gives (`gives: a loan`), and only a
-single record can be named so far, not a list or a plain value.
-`achieves:` may speak of it; `needs:` and the step's own `carries:`
-may not, since it does not exist yet there.
+The operation must say what it gives (`gives: a loan`). `achieves:`
+may speak of the answer; `needs:` and the step's own `carries:` may
+not, since it does not exist yet there. Where the name may be used
+follows from what the operation says it gives:
+
+| The operation gives | The step's name |
+|---|---|
+| A record (`gives: a loan`) | Is a thing of the activity from that step on |
+| A record with one ending (`gives: a hold when it is held`) | Is a thing only inside the step's `when it is held:` block. Used anywhere else it is a problem, found with nothing run |
+| A plain value (`gives: a number`) | Stands in later steps where a value stands: `log the time minutes of the work on the repair job` |
+| A record that may not be there (`a hold, if any`), a list or a set | Cannot be named. For the first, say under the operation with which ending it gives one |
+
+```
+  concerns: a copy, a title, the borrower (a member)
+  desk staff asks catalogue: is the title held
+    gives: the hold
+    when it is held:
+      desk staff updates catalogue: set the copy aside for the hold's member
+    when it is not:
+      desk staff updates catalogue: put the copy back on the shelf
+```
+
+**What a thing points to** is reached with `'s`: `the hold's member`
+is the member the hold's field `member` points to, and may stand in a
+step wherever a thing is named; `the loan's member's address` goes
+further. What stands before `'s` must be a thing of the activity at
+that step, and what follows a field of its record that is one other
+record and is never missing; anything else is a problem. `show`
+gives, beneath the step, what the name was given: `the hold:
+Middlemarch / M-9`.
 
 ## What an operation does, and scenarios
 

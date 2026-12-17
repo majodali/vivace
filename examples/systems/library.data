@@ -103,9 +103,12 @@ operations:
     makes true: {member} has a hold on {title}
     adds: a hold
   is {title} held
-    gives: a hold, if any
+    about: The hold that has waited longest, when there is one.
+    gives: a hold when it is held
     ends: it is held, it is not
     it is not when: not exists(holds where title = {title})
+    does:
+      give first(holds where title = {title}, by placed on)
     reads: holds
   set {copy} aside for {member}
     does:

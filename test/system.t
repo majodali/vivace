@@ -755,7 +755,7 @@ An activity is built around something of value, not one exchange; a
 user is told things and holds nothing (D29).
 
   $ vivace check ../examples/systems/library.system
-  Library (a system): 3 users, 3 components, 1 external system, 1 activity
+  Library (a system): 3 users, 3 components, 1 external system, 2 activities
   
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
@@ -766,9 +766,8 @@ user is told things and holds nothing (D29).
     - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 85]
   
   Sound so far: 3 things are still open.
-  Scenarios: 5 run, 5 as expected.
+  Scenarios: 7 run, 7 as expected.
   `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 58); `when it is not:` of "Get a title that is out" (line 65); `when already out:` of "Get a title that is out" (line 81).
-  Endings no scenario reached: "it is not" of `is {title} held`.
   Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system "Get a title that is out"
   Get a title that is out (an activity of Library)
@@ -1049,7 +1048,7 @@ whose slots are records; a step addressed to it is one of those
 sentences (data model increment 3).
 
   $ vivace check ../examples/systems/library.system
-  Library (a system): 3 users, 3 components, 1 external system, 1 activity
+  Library (a system): 3 users, 3 components, 1 external system, 2 activities
   
   Still open (3)
     - No component keeps the repository "membership" of Library records yet (`keeps: membership` beneath a component).
@@ -1060,9 +1059,8 @@ sentences (data model increment 3).
     - In "Get a title that is out", "desk staff" begins a step in the way "to let it lapse" of a choice made by "member", and nothing before it there reaches "desk staff" to say so. [line 85]
   
   Sound so far: 3 things are still open.
-  Scenarios: 5 run, 5 as expected.
+  Scenarios: 7 run, 7 as expected.
   `when` blocks no scenario went into: `when renewed:` of "Get a title that is out" (line 58); `when it is not:` of "Get a title that is out" (line 65); `when already out:` of "Get a title that is out" (line 81).
-  Endings no scenario reached: "it is not" of `is {title} held`.
   Made true with no meaning in the data model, so not checked: `{copy} is on the shelf` of `put {copy} back on the shelf`; `{member} has been reminded that {copy} is waiting` of `note that {member} has been reminded that {copy} is waiting`.
   $ vivace show ../examples/systems/library.system | sed -n '/^Components/,/^External/p'
   Components
@@ -1089,7 +1087,7 @@ sentences (data model increment 3).
     - take {copy} back from {member}
         makes true: {copy} is not lent to {member}
         changes: a loan
-        used: by desk staff in Get a title that is out, step 5
+        used: by desk staff in Get a title that is out, step 5; by desk staff in Bring a copy back, step 2
     - renew the loan of {copy}
         ends: refused, renewed
         changes: a loan
@@ -1330,6 +1328,8 @@ may name what it is given.
     Tom asks twice: of Get a title that is out, from a quiet week; ended stopped, already held
     A copy that is out cannot be lent: of lend {copy} to {member}, from before Tom asks; ended already out
     A copy on the shelf is lent: of lend {copy} to {member}, from before Tom asks; ended lent
+    Ana brings back the copy Tom waits for: of Bring a copy back, from a quiet week; ended done
+    Ana brings back a copy nobody waits for: of Bring a copy back, from before Tom asks; ended done
   $ vivace show ../examples/systems/library.system "Tom gets the copy Ana brings back"
   Tom gets the copy Ana brings back (a scenario of "Get a title that is out", from "before Tom asks")
   
@@ -1466,7 +1466,7 @@ may name what it is given.
   
   What happened
     1. member asks register: lend the copy to the member  -> lent
-         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member
+         added the loan B-220 / 2026-12-10: copy = B-220, member = M-9, lent on = 2026-12-10, due = 2026-12-31, sent to = (street = 4 Mill Lane, town = Ely); so: the copy is lent to the member; the loan: B-220 / 2026-12-10
     2. member asks register: extend the loan by a week
          changed the loan B-220 / 2026-12-10: due = 2027-01-07
       achieved, and so: the copy is lent to the member
@@ -1581,7 +1581,7 @@ What cannot be so, in a body, a step's answer or a scenario.
   
   Problems (18)
     - "a loan" is not `a` or `an` and then a kind of the domain (member, title, copy), with a word before the kind if two are meant: `an old stay`. [line 20]
-    - `who has {copy}` gives a member, if any; only a single record can be named and used in later steps so far. [line 24]
+    - `who has {copy}` gives a member, if any: there may be none, so a step cannot rely on one. Say under the operation with which ending it gives one (`gives: a member when WAY`); the step may then name it, and use it inside its `when WAY:` block. [line 24]
     - `scrap {copy}` gives nothing back. Say what under the operation: `gives: TYPE`. [line 26]
     - There is no copy "B-999" in "a quiet week". There are: B-104, B-105, B-220. [line 41]
     - "the shelf" is not something "Borrow" concerns at its start (it concerns the copy, the member), nor a plain value one of its steps gives an operation. [line 43]
@@ -1696,11 +1696,11 @@ numbered by the model, and a list held inside a record added to.
     1. customer tells counter staff: my bicycle needs repairing  (words: nothing is run)
     2. counter staff asks customer book: is the phone known  -> not known
     4. counter staff sets in customer book: register the name with the phone
-         added the customer 555 0199: name = Kit Wu, phone = 555 0199, email = missing
+         added the customer 555 0199: name = Kit Wu, phone = 555 0199, email = missing; the customer: 555 0199
     5. counter staff sets in customer book: enter the customer's bicycle the frame number, make the make, kind the kind
-         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer
+         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer; the bicycle: KW70001
     6. counter staff sets in job sheet: book a job for the bicycle  -> booked
-         added the repair job J-6: bicycle = KW70001, booked in = 2026-03-09, status = waiting
+         added the repair job J-6: bicycle = KW70001, booked in = 2026-03-09, status = waiting; the repair job: J-6
     7. mechanic updates job sheet: start the repair job  -> started
          changed the repair job J-6: status = in progress
     8. mechanic updates job sheet: log 30 minutes of the work on the repair job
@@ -1972,7 +1972,7 @@ its denial, a scenario checks it after the body has run.
          removed the hold Middlemarch / M-9; so: the member has no hold on the title
       achieved, and so: the copy is lent to the member
   $ vivace show ../examples/systems/repairs.system "Kit brings a first bicycle in" | grep "so:"
-         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer
+         added the bicycle KW70001: frame number = KW70001, owner = 555 0199, make = Brompton, kind = city; so: the bicycle belongs to the customer; the bicycle: KW70001
 
 A body that does not make its fact true is a problem of the scenario,
 and the run goes on.
@@ -1982,6 +1982,8 @@ and the run goes on.
   $ vivace check library.system | sed -n '/^Problems/,/^$/p' | grep "makes true"
     - In the scenario "Tom gets the copy Ana brings back", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 61]
     - In the scenario "Tom lets it lapse", step 5: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 61]
+    - In the scenario "Ana brings back a copy nobody waits for", step 2: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 101]
+    - In the scenario "Ana brings back the copy Tom waits for", step 2: `take {copy} back from {member}` says it makes true `the copy is not lent to the borrower`, and after what it does that is not so in the records: `exists(loans where copy = {copy} and member = {member} and returned on is missing)` is so. [line 101]
 
 A meaning is a condition, of a fact the domain has, said once.
 
@@ -1998,13 +2000,13 @@ A meaning is a condition, of a fact the domain has, said once.
   > END
   $ vivace check library.data | sed -n '/^Problems/,/^$/p'
   Problems (7)
-    - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 235]
-    - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 236]
-    - The meaning of "{copy} is lent to {member}" does not speak of {member}: it would be so, or not so, of every member alike. Say it with {member} in it. [line 236]
-    - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 237]
-    - The meaning of "{copy} is on the shelf" does not speak of {copy}: it would be so, or not so, of every copy alike. Say it with {copy} in it. [line 240]
-    - {shelf} is not a slot here. The slots: {copy}. [line 240]
-    - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 241]
+    - "{copy} is lent to {member}" is given a meaning twice (also on line 80). It is said once: neither is taken over the other. [line 238]
+    - "count(loans where copy = {copy})" is not a condition, and a fact is so or not so. [line 239]
+    - The meaning of "{copy} is lent to {member}" does not speak of {member}: it would be so, or not so, of every member alike. Say it with {member} in it. [line 239]
+    - The library domain has no fact like "the copy is on fire". Closest: {copy} is a copy of {title}; {copy} is not a copy of {title}; {copy} is on the shelf. Run `vivace domain library` to see every fact it has. [line 240]
+    - The meaning of "{copy} is on the shelf" does not speak of {copy}: it would be so, or not so, of every copy alike. Say it with {copy} in it. [line 243]
+    - {shelf} is not a slot here. The slots: {copy}. [line 243]
+    - "{copy} is a copy of {title}" is not said to mean anything. Beneath it write `means: CONDITION`. [line 244]
   
   $ cd ..
 
@@ -2049,11 +2051,11 @@ ending.
   > END
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (3)
-    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 159]
-    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 164]
-    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 168]
+    - `of operation: lend {copy}` names nothing a participant of this system can do. Write the sentence as it stands under `can:`, slots and all. [line 204]
+    - A scenario runs an activity (`of:`) or one operation (`of operation:`), not both. [line 209]
+    - In the scenario "The copy is not said", step 1: the scenario does not say which record "the copy" is. Add `the copy: KEY`. [line 213]
   
-  Scenarios: 8 run, 5 as expected.
+  Scenarios: 10 run, 7 as expected.
   $ cd ..
 
 A field of each of a list, `where` over a list held inside, and a sum
@@ -2349,15 +2351,15 @@ and what an activity needs and achieves is worked out on the records.
     the copy is lent to the borrower or the member has a hold on the title: no
   $ mkdir facts && cd facts && cp ../../examples/systems/library.* .
   $ sed -i 's/^    count(holds): 0/&\n    the copy is on the shelf: no/' library.system
-  $ sed -i 's/^  needs: the copy is a copy of the title, the copy is lent to the borrower/  needs: the copy is a copy of the title, the copy is lent to the member/' library.system
+  $ sed -i '0,/^  needs: the copy is a copy of the title, the copy is lent to the borrower/s//  needs: the copy is a copy of the title, the copy is lent to the member/' library.system
   $ sed -i 's/already out when: exists(loans where copy = {copy} and returned on is missing)/already out when: {copy} is lent to {member} or exists(loans where copy = {copy} and returned on is missing)/' library.data
   $ vivace check library.system | sed -n '/^Problems/,/^$/p;/^Scenarios/p'
   Problems (3)
-    - In the scenario "Tom gets the copy Ana brings back", the activity was expected to end "done", and it ended: refused, since `the copy is lent to the member` is not so. [line 103]
-    - In the scenario "Tom lets it lapse", the activity was expected to end "stopped", and it ended: refused, since `the copy is lent to the member` is not so. [line 121]
-    - In the scenario "Tom asks twice", the activity was expected to end "stopped, already held", and it ended: refused, since `the copy is lent to the member` is not so. [line 135]
+    - In the scenario "Tom gets the copy Ana brings back", the activity was expected to end "done", and it ended: refused, since `the copy is lent to the member` is not so. [line 124]
+    - In the scenario "Tom lets it lapse", the activity was expected to end "stopped", and it ended: refused, since `the copy is lent to the member` is not so. [line 142]
+    - In the scenario "Tom asks twice", the activity was expected to end "stopped, already held", and it ended: refused, since `the copy is lent to the member` is not so. [line 156]
   
-  Scenarios: 5 run, 2 as expected.
+  Scenarios: 7 run, 4 as expected.
   $ cd ..
 
 A list answer is compared in order, and a value with a comma in it is
@@ -2423,4 +2425,78 @@ an operation of the system's data model.
   
   $ vivace check shop.system | sed -n 3p | cut -c1-40
   Sound, and nothing is open at this level
+  $ cd ..
+
+An activity uses what its operations give back (D57). An answer given
+with one ending is named by the step and is a thing inside that
+`when` block only; what it points to is reached with `'s`; a plain
+value is used where a value stands.
+
+  $ mkdir gives && cd gives && cp ../../examples/systems/library.* .
+  $ vivace show library.system "Ana brings back the copy Tom waits for" | sed -n '/^  3\./,/^  5\./p'
+    3. desk staff asks catalogue: is the title held  -> it is held
+         the hold: Middlemarch / M-9
+    4. desk staff updates catalogue: set the copy aside for the hold's member
+         changed the hold Middlemarch / M-9: set aside = B-104; so: the copy is set aside for the hold's member
+    5. catalogue calls email service: tell the hold's member a copy is waiting  (words: nothing is run)
+  $ sed -i 's/set the copy aside for the hold.s member/set the copy aside for the hold'"'"'s title/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p'
+  Problems (3)
+    - `set {copy} aside for {member}` takes a member where this step gives it "the hold's title", which is a title. [line 105]
+    - In the scenario "Ana brings back the copy Tom waits for", step 4: `set {copy} aside for {member}` says it makes true `the copy is set aside for the hold's title`, and after what it does that is not so in the records: `exists(holds where member = {member} and set aside = {copy})` is not so. [line 105]
+    - In the scenario "Ana brings back the copy Tom waits for", "exists(holds where member = M-9 and set aside = {copy})" was expected to be yes, and it is: no. [line 188]
+  
+  $ sed -i 's/set the copy aside for the hold.s title/set the copy aside for the hold'"'"'s set aside/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p'
+  Problems (2)
+    - "set aside" of a hold may be missing, so "the hold's set aside" cannot be relied on to be there. [line 105]
+    - In the scenario "Ana brings back the copy Tom waits for", step 4: "the hold's set aside" is missing. [line 105]
+  
+  $ sed -i 's/set the copy aside for the hold.s set aside/set the copy aside for the hold'"'"'s owner/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p'
+  Problems (2)
+    - A hold has no field "owner" that is another record. Its fields that are: title, member, set aside. [line 105]
+    - In the scenario "Ana brings back the copy Tom waits for", step 4: A hold has no field "owner". Its fields: title, member, placed on, set aside. [line 105]
+  
+  $ cp ../../examples/systems/library.system .
+  $ sed -i '/^activity Bring a copy back/,/^# A scenario/s/^      desk staff updates catalogue: put the copy back on the shelf$/&\n  desk staff updates catalogue: set the copy aside for the hold'"'"'s member/' library.system
+  $ vivace check library.system | sed -n '/^Problems/,/^$/p'
+  Problems (2)
+    - "the hold" is not a thing of this activity here, so "the hold's member" cannot be reached from it. [line 110]
+    - In the scenario "Ana brings back a copy nobody waits for", step 8: the scenario does not say which record "the hold's member" is. Add `the hold's member: KEY`. [line 110]
+  
+  $ cp ../../examples/systems/library.system .
+  $ sed -i 's/^    it is not when: not exists(holds where title = {title})$/    it is held when: exists(holds where title = {title})/; s/^    ends: it is held, it is not$/    ends: it is not, it is held/' library.data
+  $ vivace check library.data | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `is {title} held` gives its answer when it ends "it is held", and what an operation does is done only when it ends in the ordinary way, the first of `ends:` ("it is not"). Put "it is held" first, or give the answer with that ending. [line 107]
+  
+  $ cp ../../examples/systems/library.data .
+  $ sed -i 's/^      give first(holds where title.*$/      change every holds where title = {title}: placed on = today/' library.data
+  $ vivace check library.data | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - `is {title} held` gives a hold when it ends "it is held", and what it does gives none: under `does:` there is no `give` and no `add hold`. [line 107]
+  
+  $ cp ../../examples/systems/library.data .
+  $ sed -i 's/, by placed on)/)/' library.data
+  $ vivace check library.data | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - I can't read "first(holds where title = {title})". `first(...)` says by which field: `first(holds where title = {title}, by placed on)`. [line 111]
+  
+  $ cd ..
+
+A plain value an operation gives is named and used where a value
+stands.
+
+  $ mkdir plain && cd plain && cp ../../examples/systems/repairs.* "../../examples/systems/bicycle repair.domain" .
+  $ sed -i 's/^  log {minutes: number} minutes of {work: text} on {repair job}$/  how long does {work: text} take\n    gives: a number\n    does:\n      give 30\n&/' repairs.data
+  $ sed -i 's/^      log {minutes: number} minutes of {work: text} on {repair job}$/      how long does {work: text} take\n&/; s/^  mechanic updates job sheet: log 30 minutes of the work on the repair job$/  mechanic asks job sheet: how long does the work take\n    gives: the time\n  mechanic updates job sheet: log the time minutes of the work on the repair job/' repairs.system
+  $ vivace check repairs.system | grep "Problems\|Scenarios"
+  Scenarios: 4 run, 4 as expected.
+  $ vivace show repairs.system "Kit brings a first bicycle in" | grep -A1 "how long"
+    8. mechanic asks job sheet: how long does the work take
+         the time: 30
+  $ sed -i 's/log the time minutes of the work on the repair job/log 5 minutes of the work on the time/' repairs.system
+  $ vivace check repairs.system | sed -n '/^Problems/,/^$/p' | sed -n 2p
+    - `log {minutes: number} minutes of {work: text} on {repair job}` takes a repair job where this step gives it "the time", which is a number: a plain value an earlier step was given. [line 56]
   $ cd ..

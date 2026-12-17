@@ -10,8 +10,9 @@
 > Sections 1 to 10 are the proposals and rulings in the order they
 > were made. **§11 defines, as the model now stands, what a system
 > adds when it names a data model**: what a component keeps and
-> offers, steps checked against operations, scenarios, and the one
-> open proposal there.
+> offers, steps checked against operations, scenarios, and how an
+> activity uses what its operations give back. **§12 is the open
+> proposal**: a record of the data model that takes part in steps.
 
 ## 1. Vision
 
@@ -676,9 +677,9 @@ the answer of an earlier step, named beneath it:
   member asks loans register: extend the loan by a week
 ```
 
-The third is built only for an answer that is a single record and
-is always there. §11.6 proposes the rest. A step's `when WAY:`
-blocks follow the endings of its operation.
+Where an answer's name may be used follows from the type the
+operation declares (§11.6). A step's `when WAY:` blocks follow the
+endings of its operation.
 
 Specified in reference/system.md, "The answer of a step" and "How
 a step ends". Argued in R12.1, R12.2 (D45), R14 (D47).
@@ -737,124 +738,66 @@ Not yet: a `when` block shown to be unreachable (R23.3); `WHO
 chooses:` ways in the list of what was not tested; undoing what
 was done when an activity stops part-way (R16.6).
 
-### 11.6 Open proposal: an activity uses what its operations give back
+### 11.6 An activity uses what its operations give back
 
-*Asked. Nothing here is built.*
+*Contributes:* the third way a thing reaches an activity. With it an
+activity finds or makes what it works on, and `concerns:` holds
+only what exists at the start. *Ruled (D57); parts (a), (b) and (d)
+built; (c) waits for §12.*
 
-**The purpose.** To run, each step must know which records and
-values it is about. They reach an activity in three ways (§11.3):
-it starts with them, a participant gives them, or an operation
-gives them back. The third way is the ordinary one in any real
-activity (find something, then act on what was found), and it is
-the one the model mostly lacks: a step may name its operation's
-answer only when the answer is a single record that is always
-there.
-
-The cost has been the same in three trials (F34, F56, F60). Authors
-worked round it by declaring, as existing at the start, things the
-activity is supposed to find or create, and then having each
-scenario supply them by hand. Two activities of the library show
-it:
-
-- **Bring a copy back.** The desk asks the catalogue whether the
-  title is held. If it is, the copy is set aside for the member who
-  holds it. The operation gives `a hold, if any`. The step cannot
-  name it, so the activity declares "the member" in `concerns:` and
-  every scenario names one, even the scenario in which nobody is
-  waiting.
-- **Join the library.** A newcomer asks to join; the desk enrols
-  them, which gives a member record. That record is the newcomer,
-  and nothing says so: the activity has a participant and a record
-  that are one person, unlinked.
-
-A scenario that supplies by hand what the activity should have
-found tests less than it appears to. The proposal is done when both
-activities are written with nothing in `concerns:` but what exists
-at the start, and their scenarios give only that.
-
-**The rule proposed.** One rule, in place of the present
-restriction:
+**The rule.**
 
 > A step may name the answer of its operation, whatever the
 > operation says it gives. From then on the name is a thing of the
 > activity, with the type the operation declares. Where it may be
 > used follows from that type, and is checked with nothing run.
 
-What "follows from the type" means differs for four kinds of
-answer. Each is a consequence of the rule, and each needs one
-choice of notation:
-
-| The answer is | So the name may be used | To choose |
+| The answer is | So the name may be used | State |
 |---|---|---|
-| A record that may not be there (`a hold, if any`) | Only where it is known to be there | How the model knows: (a) below |
-| A record with fields that point to others | And so may what it points to | How a step says that: (b) |
-| A record that is someone already taking part | As that participant, and the participant as it | How the step says who it is: (c) |
-| A plain value, or a list | Where a value stands; a list where "for each" stands | Whether now: (d) |
+| A record that is always there (`gives: a loan`) | From that step on | Built before |
+| (a) A record given with one ending (`gives: a hold when it is held`) | Only inside the step's `when it is held:` block | Built |
+| (b) A record with fields that point to others | And so may what it points to: `the hold's member` | Built |
+| (c) A record that is someone or something taking part | As that participant | Not built: §12 |
+| (d) A plain value (`gives: a number`) | Where a value stands | Built |
+| (d) A list | Where "for each" stands | Not built: waits for "for each" |
 
-**(a) An answer that may not be there.**
+```
+activity Bring a copy back
+  concerns: a copy, a title, the borrower (a member)
+  ...
+  desk staff asks catalogue: is the title held
+    gives: the hold
+    when it is held:
+      desk staff updates catalogue: set the copy aside for the hold's member
+    when it is not:
+      desk staff updates catalogue: put the copy back on the shelf
+```
 
-- (A) The operation says with which of its endings it gives the
-  record: `ends: held, not held` and `gives: a hold when held`. The
-  step names it (`gives: the hold`), and `the hold` may be used
-  only inside the step's `when held:` block. A body that ends
-  `held` without giving one is a problem. *Cost:* such an operation
-  must have endings. This part is a change to the operation's
-  definition, and so to the data model.
-- (B) A branch of its own beneath the step: `when there is a hold:`
-  and `when there is none:`. *Cost:* a second kind of branch beside
-  `when WAY:`, and two ways to say one thing where the operation
-  has endings too.
-- (C) The name may be used anywhere, and a run that finds none
-  refuses the step. *Cost:* found only by a scenario that happens
-  to go that way, against checking with nothing run.
+The member who waits is no longer declared at the start and given
+by each scenario: the catalogue's answer says who it is. This
+activity and two scenarios of it are in
+`examples/systems/library.system`.
 
-*Recommended:* A. Presence is already what an ending is for, and
-the reason there is none then has a name.
+**Chosen in building, open to correction.**
 
-**(b) What the answer points to.** With the hold named, the member
-who waits is the hold's `member` field.
+1. An operation gives its answer with its ordinary ending, the first
+   of `ends:`, because only then is its body run. `gives: T when
+   WAY` with another ending is refused.
+2. To give one record of several, the plain form gained
+   `first(RECORDS where CONDITION, by FIELD)`: the one with the
+   least of that field. Nothing in the language could pick one
+   record before. With none found the operation is refused.
+3. `the hold's member` is refused where the field may be missing
+   (`if any`): the model cannot yet say "where it is there" of a
+   field.
+4. A fact a step carries is said in the step's words: `the copy is
+   set aside for the hold's member`. Nothing yet tells the model
+   that this is the same member another step names otherwise.
+5. `show` prints what a name was given, beneath its step.
 
-- (A) A step's words may reach through a field that points: `the
-  hold's member`, wherever a thing is named, to any depth. It is
-  the words for `{hold}.member` of the plain form. What stands
-  before `'s` must be a thing of the activity and what follows a
-  field of its record, or the line is refused (D49). *Cost:* one
-  new form in a step's words.
-- (B) Named where given: `gives: the hold, the member of the hold`.
-  *Cost:* a line for every such use.
-- (C) Not at all: the scenario gives the member, as now.
-
-*Recommended:* A.
-
-**(c) An answer that is someone already taking part.**
-
-- (A) The step says who it is, in the form `concerns:` already has
-  for a participant who is a thing: `gives: the newcomer (a
-  member)`. From that step on the newcomer is that record. *Cost:*
-  one form with two uses: in `concerns:` the record exists at the
-  start, here it begins to.
-- (B) In words: `gives: the member, who is the newcomer`. *Cost:* a
-  second form for one idea.
-- (C) On the `users:` line (`newcomer (a member)`), with `gives:
-  the newcomer`. *Cost:* it says of every activity what is true
-  only after this one has run.
-- (D) Not at all.
-
-*Recommended:* A.
-
-**(d) A plain value, or a list.**
-
-- A plain value (`gives: the fee`) used by later steps where a
-  value stands, as a value a participant gives already is.
-  *Recommended:* now; it is the rule with nothing added.
-- A list (`gives: the overdue loans`). It has no use until a step
-  can say "for each". *Recommended:* with that, not now.
-
-**What is asked.** The rule; then (a) A, B or C; (b) A, B or C; (c)
-A, B, C or D; (d) plain values now, lists later. Order recommended,
-if approved: (a) with (b), which together are "Bring a copy back";
-then (c), "Join the library"; then (d); then a trial that rewrites
-both activities and their scenarios.
+Specified in reference/system.md, "The answer of a step", and
+reference/data.md, "Operations". Argued in R12.1 (D45), F34, F56,
+F60; ruled D57.
 
 ### 11.7 How it got here
 
@@ -872,3 +815,186 @@ it added to the data model itself is in
 | Increment 8 | An activity refused by an unmet need; `achieves:` judged on data (§11.4, §11.5) | D52 | R21, R22 | `usability/system-8`; F59, F60 |
 | Increment 9 | Conditions under `needs:` and `achieves:`; a scenario decides how a step ends (§11.4, §11.5) | D53 | R23, R24 | Not yet trialled |
 | D56 | Operation definitions moved to the data model; `can:` lists sentences (§11.2) | D56 | | Not yet trialled |
+| D57 | A step names an answer given with one ending, reaches what it points to, and names a plain value (§11.6) | D57 | | Not yet trialled |
+
+## 12. Open proposal: a record that takes part
+
+*Asked. Nothing here is built. It gives shape to a direction the
+maintainer set (D58) and replaces part (c) of §11.6.*
+
+### 12.1 The purpose
+
+Today a participant is named once for the whole system and stands
+for "whoever fills that place": the user `member`, the component
+`loans register`, the external system `text service`. A step is
+between two such names. It cannot say *which* member, loan or
+phone.
+
+Three things the examples need cannot be said for that reason:
+
+- **Tell the member who waits.** In "Bring a copy back" the hold
+  says who waits (`the hold's member`, §11.6). The next step,
+  `email service tells member: ...`, can only address "a member":
+  nothing ties it to the one the hold names.
+- **A newcomer becomes a member.** In "Join the library" a step
+  makes a member record. That record is the person who asked, and
+  from then on they take part as a member. The model has a
+  participant and a record with nothing between them.
+- **Act on the thing itself.** A staff member looks at a loan and
+  changes it; a message goes to a phone. As built, the step must go
+  to a component that keeps loans, or to a texting service. That
+  is one design among several, and the model forces it.
+
+The direction (D58): a record of the data model may *be* an element
+of the system. Such a record takes part in steps as itself. Which
+elements are modelled so is the designer's choice; the model gives
+no rule.
+
+### 12.2 Words used here
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Entity type** | A record type of the data model that a system says stands for its elements of one sort | The record `member`, for the users called `member` |
+| **Entity** | One record of an entity type. It is a thing of an activity and also takes part in its steps | The member M-9 |
+| **Interface** | What can be asked of every entity of one type, whichever it is | Of any loan: `extend {loan} by a week` |
+| **Takes part** | Begins a step or is addressed by one: stands before or after the verb | `desk staff asks the loan: ...` |
+
+"Thing", "participant", "step" and "answer" are as in §11.1.
+
+### 12.3 The rule proposed
+
+> A system may say that a sort of participant is each a record of
+> one type. A thing of that type may then stand in a step wherever
+> that participant may, and the step is with that one. A thing
+> becomes able to take part as soon as the activity has it: at the
+> start, from a step's answer, or reached through another thing.
+
+Consequences, each of which the rule gives without more notation:
+
+- An entity may be made by the activity. A step's answer that is a
+  member record is a member who can take part from that step on. It
+  need not be "someone already taking part".
+- What §11.6 built carries over: `the hold's member` may stand
+  where a participant stands, inside the block where the hold is
+  there.
+- A step with the bare name (`member`) still means what it means
+  today: the one thing of that name the activity concerns.
+
+### 12.4 What must be chosen
+
+**(a) Where the link is said.** The data model does not know it is
+used by a system (D55), so the link is the system's to say.
+
+- (A) On the participant's own line, for every activity:
+  ```
+  users:
+    member (each a member): borrows copies and waits for titles
+  components:
+    loan (each a loan): one lending of a copy
+  external systems:
+    phone (each a phone): a customer's own telephone
+  ```
+  *Cost:* one new form on a line that exists. A participant with no
+  such words is as today.
+- (B) In each activity, as `concerns: the borrower (a member)` does
+  today for a user. *Cost:* said again in every activity; it cannot
+  be said of a thing the activity does not start with.
+- (C) Inferred: a participant whose name is a record's name is that
+  record. *Cost:* a silent reading of a coincidence of names (D49).
+
+*Recommended:* A. `(a member)` in `concerns:` stays, for a
+participant whose name differs from the record's (`the borrower`).
+
+**(b) How a step names the one it is with.**
+
+- (A) The thing's own name stands where the participant's would:
+  `email service tells the hold's member: a copy is waiting`;
+  `desk staff asks the loan: ...`. Which sort of participant it is
+  follows from the thing's type and (a). *Cost:* before the verb and
+  after it, a name is now looked up among things as well as
+  participants; a thing and a participant of one name must mean the
+  same.
+- (B) The participant, then the thing in brackets: `email service
+  tells member (the hold's member): ...`. *Cost:* longer, and two
+  names for one party on every such step.
+
+*Recommended:* A.
+
+**(c) What can be asked of an entity that is a component or an
+external system.** Operations are defined in the data model (D56),
+as sentences with slots.
+
+- (A) An entity's interface is the operations it lists under `can:`
+  that have a slot of its own type. A step to the entity is written
+  with the whole sentence, and the entity must be what fills that
+  slot: `desk staff asks the loan: extend the loan by a week`.
+  *Cost:* the one addressed is named twice in the line.
+- (B) The slot of its own type is left out of the step, since the
+  one addressed fills it: `desk staff asks the loan: extend by a
+  week`. *Cost:* a sentence then has two written forms, and the
+  shorter may fit another sentence (D49).
+- (C) No operations: an entity only takes part in steps written in
+  words or facts, and what it does is said by those steps. *Cost:*
+  such steps run nothing, so scenarios test less.
+
+*Recommended:* A now; B can be added if A reads badly in a trial.
+
+**(d) Who keeps an entity's records.** If a loan is addressed
+itself, there may be no `loans register` component. The data model
+still has the repository.
+
+- (A) A participant that is each a record of a type keeps the
+  repository those records are in; `check` no longer reports it as
+  kept by no one.
+- (B) A component must still keep it. *Cost:* the component the
+  designer chose not to have.
+
+*Recommended:* A.
+
+**(e) What "its behaviour is defined by activities" requires.** Two
+readings; they may both be meant, and the answer changes what is
+built.
+
+- (A) What an entity does is whatever the steps it takes part in
+  say, as is true of a user today. Nothing more is needed than (a)
+  to (d).
+- (B) Each thing an entity can be asked may itself be an activity:
+  a sentence of its interface is carried out by steps, among the
+  entity and others, in place of a body in the data model. This is
+  the entry on the list of things not built called "the steps
+  inside a component that carry an operation out". *Cost:* a second
+  way to say what an operation does, and a rule for which is run.
+
+*Recommended:* A now. B is a proposal of its own once A is tried.
+
+**(f) One interface, several kinds behind it.** The direction goes
+further: two versions of a service, or of an activity, are entities
+of one type and are used through what they share. That needs the
+interface to be an element of the model apart from any one
+component or activity, which it is not today: a component's
+interface is its own `can:` list, and an activity is used by name
+(`does: ACTIVITY`, `goes to: ACTIVITY`). No step uses an activity
+through a participant; `calls` is a verb between two participants.
+
+- (A) Record the direction; build (a) to (d) for users, components
+  and external systems first; then propose the interface as an
+  element, with activities used through it.
+- (B) Define the interface element first and build entities on it.
+  *Cost:* the larger change comes before any example has used the
+  smaller.
+
+*Recommended:* A. One question for the maintainer under either: by
+"the interface used by the `calls` step", is it `does: ACTIVITY`
+that is meant (an activity's start, what it concerns, needs,
+achieves and how it ends), or a call addressed to a participant?
+
+### 12.5 What is asked
+
+The rule (§12.3); then (a) A, B or C; (b) A or B; (c) A, B or C;
+(d) A or B; (e) A or B; (f) A or B, with the question on `calls`.
+
+Order recommended, if approved: users first ((a), (b)), which
+finishes "Bring a copy back" and, with the form approved for
+§11.6 (c), "Join the library"; then components and external
+systems ((c), (d)), with the loan and the phone as examples; then a
+trial; then (f).

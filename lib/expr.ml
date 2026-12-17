@@ -31,6 +31,8 @@ type t =
   | Count of t
   | Exists of t
   | Sum of t  (** of a list of numbers *)
+  | First of t * string
+      (** of records, the one with the least of a field: the earliest *)
   | Plus of t * t
   | Minus of t * t
   | Cmp of string * t * t
@@ -257,6 +259,25 @@ let parse (text : string) : (t, string) result =
             if lower p = "count" then Count r
             else if lower p = "sum" then Sum r
             else Exists r
+        | "first", Some (P "(") ->
+            next ();
+            let r = records () in
+            (match peek () with
+            | Some (P ",") -> next ()
+            | _ ->
+                bad
+                  "`first(...)` says by which field: `first(holds where title \
+                   = {title}, by placed on)`.");
+            (match peek () with
+            | Some (W w) when lower w = "by" -> next ()
+            | _ ->
+                bad
+                  "`first(...)` says by which field: `first(holds where title \
+                   = {title}, by placed on)`.");
+            let f = phrase () in
+            if f = "" then bad "After `by` comes the name of a field.";
+            close ();
+            First (r, f)
         | _, Some (W w) when lower w = "where" ->
             next ();
             Rows (p, Some (expr ()))
@@ -346,6 +367,7 @@ let rec written = function
   | Rows (p, Some c) -> p ^ " where " ^ written c
   | Where (e, c) -> written e ^ " where " ^ written c
   | Sum e -> "sum(" ^ written e ^ ")"
+  | First (e, f) -> "first(" ^ written e ^ ", by " ^ f ^ ")"
   | Count e -> "count(" ^ written e ^ ")"
   | Exists e -> "exists(" ^ written e ^ ")"
   | Plus (a, b) -> written a ^ " + " ^ written b
@@ -520,6 +542,21 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                  "%s is not a list of records, so `where` cannot choose among \
                   them."
                  (quoted (written e)));
+            Unknown)
+    | First (x, f) -> (
+        match go row x with
+        | Recs r ->
+            (match find_field r f with
+            | None -> fault (no_field r f)
+            | Some _ -> ());
+            Ty (Data.Record r.rname)
+        | Unknown -> Unknown
+        | _ ->
+            fault
+              (Printf.sprintf
+                 "`first(...)` takes records (`first(holds where title = \
+                  {title}, by placed on)`), and %s is not records."
+                 (quoted (written x)));
             Unknown)
     | Sum x ->
         (match go row x with
@@ -899,8 +936,14 @@ let same (ta, a) (tb, b) : int option =
 let rec mentions_today = function
   | Today -> true
   | Word _ | Text _ | Missing | Slot _ | Days _ -> false
-  | Dot (a, _) | Count a | Exists a | Sum a | Is_empty a | Is_missing a | Not a
-    ->
+  | Dot (a, _)
+  | Count a
+  | Exists a
+  | Sum a
+  | First (a, _)
+  | Is_empty a
+  | Is_missing a
+  | Not a ->
       mentions_today a
   | Key l -> List.exists mentions_today l
   | Rows (_, c) -> Option.fold ~none:false ~some:mentions_today c
@@ -1046,6 +1089,37 @@ let rec eval (env : env) (e : t) : (result, string) Stdlib.result =
                  Some
                    (Data.Many
                       (List.map (fun fs -> Data.Inside (r.rname, fs)) kept)) )))
+  | First (x, f) -> (
+      let* r = eval env x in
+      match r with
+      | R (r, rows) -> (
+          let by (row : Data.row) =
+            ( (match find_field r f with Some fd -> fd.ty | None -> Data.Bad),
+              Data.fetch records lookup r row.values [ f ] )
+          in
+          let least =
+            List.fold_left
+              (fun best row ->
+                match best with
+                | None -> Some row
+                | Some b -> (
+                    match same (by row) (by b) with
+                    | Some c when c < 0 -> Some row
+                    | _ -> best))
+              None rows
+          in
+          match least with
+          | Some row ->
+              Ok
+                (V
+                   ( Data.Record r.rname,
+                     Some (Data.One (Data.key_text r row.values)) ))
+          | None ->
+              Error
+                (Printf.sprintf "There is none: %s finds no %s."
+                   (quoted (written x))
+                   r.rname))
+      | _ -> Error (Printf.sprintf "%s is not records." (quoted (written x))))
   | Sum x ->
       let* _, v = value x in
       let items = match v with Some (Data.Many l) -> l | _ -> [] in

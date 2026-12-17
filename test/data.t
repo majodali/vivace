@@ -105,9 +105,12 @@ records checked against them (D35, D36).
       makes true: {member} has a hold on {title}
       adds: a hold
     is {title} held
-      gives: a hold, if any
+      about: The hold that has waited longest, when there is one.
+      gives: a hold when it is held
       ends: it is held, it is not
       it is not when: not exists(holds where title = {title})
+      does:
+        give first(holds where title = {title}, by placed on)
       reads: holds
     set {copy} aside for {member}
       does:
@@ -349,21 +352,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 154]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 154]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 173]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 175]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 177]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 182]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 184]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 192]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 196]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 198]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 219]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 223]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 224]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 225]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 233]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 157]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 157]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 176]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 178]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 180]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 185]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 187]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 195]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 199]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 201]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 222]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 226]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 227]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 228]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 236]
   
   Not sound: 15 problems to fix.
   [1]
@@ -518,11 +521,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 165]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 182]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 186]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 194]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 194]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 168]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 185]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 189]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 197]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 197]
   
   Not sound: 5 problems to fix.
   [1]
@@ -655,9 +658,12 @@ answers in an example set may be expected and is then checked.
       makes true: {member} has a hold on {title}
       adds: a hold
     is {title} held
-      gives: a hold, if any
+      about: The hold that has waited longest, when there is one.
+      gives: a hold when it is held
       ends: it is held, it is not
       it is not when: not exists(holds where title = {title})
+      does:
+        give first(holds where title = {title}, by placed on)
       reads: holds
     set {copy} aside for {member}
       does:
