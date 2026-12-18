@@ -1851,3 +1851,16 @@ record and stores no other. The trial records under `usability/`
 were edited in place, as with D56; `usability/system-8/written`
 also had `lend` changed as the example's was.
 
+## D64. A repository defined in a data model (2026-12-18)
+
+**Stated** by the maintainer, while §13.2 (a) was being built: "One
+reason we may want to include `repository` in the data model domain
+is to define operations that are specific to a data model or that
+maintain data model integrity. A system model repository component
+could then declare it implements that repository."
+
+**Answered** with a proposal and four points to rule in
+[domains/system.md §13.4](domains/system.md#134-open-proposal-a-repository-defined-in-a-data-model-implemented-by-a-component).
+Nothing is built. §13.2 (a), a data model named for a component, is
+held until this is ruled: `implements:` would be where it is named.
+

@@ -1257,3 +1257,93 @@ and hides a step.
 (§13.2). Both change the reader, the runner, every example and the
 trial records. *Recommended:* build §13.3 and §13.2 together, once
 (a) to (c) and §13.2 (c) are ruled.
+
+### 13.4 Open proposal: a repository defined in a data model, implemented by a component
+
+*Asked (D64). Nothing here is built.*
+
+**The purpose.** Stated by the maintainer after D63 was built: "One
+reason we may want to include `repository` in the data model domain
+is to define operations that are specific to a data model or that
+maintain data model integrity. A system model repository component
+could then declare it implements that repository."
+
+**The terms.** A *repository definition* would be an element of a
+data model: a name, the record types it stores, and the operations
+that belong to it. It holds no records. A *repository component* is
+a component of a system that stores records (§13.3). To *implement*
+a definition is for a component to store those types and offer
+those operations, with its own records.
+
+```
+# in the data model
+repositories:
+  loans register:
+    stores: loans
+    operations:
+      lend {copy} to {member} at {street: text} in {town: text}
+      take {copy} back from {member}
+
+# in the system
+components:
+  loans desk: records which copy is lent to which member
+    implements: loans register
+```
+
+**What it would give.**
+
+- The rule "an operation reads and changes only what is stored
+  with it" becomes the data model's own: checked there, with no
+  system. Today it is checked only once a component lists the
+  operation (§13.3), and the data model's own check uses a stand-in
+  system (debt H14).
+- A component says one line in place of `keeps:` and `can:`, and
+  cannot offer half of what keeps the data whole.
+- It is where a data model is named for a component, which is what
+  §13.2 (a) still wants: `implements: parcel book of Post records`.
+  For that reason §13.2 (a) is held until this is ruled.
+
+**What it does not undo.** D62 stands: several components may
+implement one definition, each with its own records, and no type
+has one home. `repositories:` would return to the data model with
+this new meaning, not the old one (a named collection).
+
+**What must be chosen.**
+
+**(a) The word in the system.**
+
+- (A) `implements: NAME`. *Cost:* one more word beside `is:`.
+- (B) `is: NAME`, as for a role (D60). *Cost:* a role has nothing
+  beneath it and a repository definition brings records and
+  operations, so one word would mean two things; the maintainer
+  already noted that `is:` strains (D60).
+
+*Recommended:* A.
+
+**(b) Do `keeps:` and `can:` beneath a component stay?**
+
+- (A) Yes. A component may still store and offer what no
+  definition groups: a cache, a store for one activity.
+- (B) No. Every store implements a definition.
+
+*Recommended:* A. D62 names stores "for a single activity or
+transaction", which a data model should not have to foresee.
+
+**(c) May an operation stand outside every definition?**
+
+- (A) Yes: `operations:` at the top of a data model stays, for
+  what works on values alone or is offered piecemeal.
+- (B) No.
+
+*Recommended:* A, and what stands inside a definition is held to
+the types that definition stores.
+
+**(d) May a component implement several definitions, and several
+components one?** *Recommended:* yes to both; the first is a
+component that stores what two definitions name, the second is D62.
+
+**Cost of building.** The data reader gains a section and the check
+of each definition; the system reader gains one line beneath a
+component. The examples can stay as they are under (b) A and (c) A,
+and be moved one at a time.
+
