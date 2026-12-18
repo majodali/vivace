@@ -324,8 +324,9 @@ achievements of single steps; what a component must always keep true.
 
 A system may name a data model, written as [data.md](data.md)
 describes: a file ending in `.data` beside the system. A component
-can then say which of its repositories it keeps, and what it can be
-asked to do.
+can then say which of its records it stores, and what it can be
+asked to do. A component that stores records is a *repository*: a
+system of record, a second store, a cache.
 
 ```
 system Library
@@ -353,7 +354,7 @@ activity Borrow a copy
 | Line | Where | Meaning |
 |---|---|---|
 | `data: NAME` | the top | The data model whose records the system keeps. `NAME` is what the file calls itself in its first line, `data NAME` |
-| `keeps: REPOSITORY, REPOSITORY` | beneath a component | The repositories of the data model this component keeps. One component keeps a repository; the others ask it |
+| `keeps: RECORDS, RECORDS` | beneath a component | The records of the data model this component stores: `keeps: loans, holds`. Each component's are its own. Two components may store one type; neither is the type's home |
 | `can:` | beneath a component | The operations of the data model it offers, one sentence to a line, written as the data model writes it (capitals and spacing aside). Nothing is written beneath a sentence |
 | `can:` | beneath a user or an external system | What it can be asked to do. It keeps none of the system's data, so its sentences are not operations of the data model: each is written here, with `about:`, `gives:`, `ends:` and `makes true:` beneath it as an operation has them |
 
@@ -366,8 +367,13 @@ data model does not define, a sentence listed twice, and a component's
 defined within one data model, as when it takes more than one
 component, is written as an activity.
 
-A record that an operation adds, changes, removes or reads must be
-in a repository the component keeps.
+**An operation works on what the component asked stores.** A record
+it adds, changes, removes or reads, by name after `where` or through
+a field that points to one, must be of a type that component stores.
+A slot may still hold a record stored elsewhere: it is then known
+only by what identifies it, and its fields are not read. What an
+operation needs of such a record the activity passes in as plain
+values.
 
 **A step addressed to a participant that says what it can do is one
 of its sentences.** In the step, each slot is a thing the activity
@@ -396,15 +402,16 @@ A step's `ends:` and `when` blocks are written as for any step (see
 
 `vivace show FILE ACTIVITY` marks each such step `[operation]`, and
 `vivace show FILE COMPONENT` lists what the component keeps and can
-do, with the steps that use each operation, or "in no step yet". A
-repository no component keeps is listed under "Still open".
+do, with the steps that use each operation, or "in no step yet". Once
+some component stores records, the records no component stores are
+listed under "Still open".
 
 **Facts follow from operations.** A step that names an operation
 carries what the operation `makes true:`, said of the things the step
 names: `lend the copy to the member` carries `the copy is lent to the
 member`. Nothing more is written on the step. The component holds
-every fact its operations make true, and to keep a repository is to
-hold every fact about the kinds its records are a `record of:`. So a
+every fact its operations make true, and to store records is to
+hold every fact about the kinds they are a `record of:`. So a
 component with `keeps:` and `can:` seldom needs `holds:`, and its
 steps seldom need `carries:`; both remain for what operations do not
 say.
@@ -488,7 +495,8 @@ would, and the step is with that one:
 | Several of one type | Told apart by their names. In `concerns:` a word before the kind makes two: `a first member, a second member` |
 | The bare name | `member`, with no `the`, is as before: the one thing of that name the activity concerns |
 | An operation asked of one | Has a slot of that record's type, and the one addressed stands in it: `clerk asks the job: close the job`, not `close the old job` |
-| What it keeps | A component that is each a record keeps the repository those records are in; it needs no `keeps:` line |
+| What it keeps | A component that is each a record stores those records; it needs no `keeps:` line |
+| A field of a thing (`the hold's member`) | Reached only where the component that gave the thing stores the record pointed to as well; for a thing of `concerns:`, where some component stores both |
 | A thing two participants are each of | Refused: which it takes part as is not chosen |
 | A thing no participant is each of | Cannot take part: `check` says to add `(each a KIND)` to a participant's line, or to name the record under `entities:` |
 
@@ -505,14 +513,14 @@ entities:
 | Rule | |
 |---|---|
 | The name | The record's own name in the data model. `(each ...)` is not written here |
-| What it keeps | The repository its records are in. `keeps:` is not written beneath it |
+| What it keeps | It is its own record, and stores no other. `keeps:` is not written beneath it. Where a component also stores that record, a step of the activity tells it |
 | `can:` | Sentences of the data model's operations, as beneath a component |
 | In a step | As any participant that is each a record: `clerk asks the job: close the job` |
 | `is:` | An entity may belong to a role |
 | Needs | A data model: `data: NAME` at the top |
 
 Whether to model something as a record that takes part or as a
-component with a repository is the designer's choice.
+component that stores it is the designer's choice.
 
 ## Roles
 
@@ -649,13 +657,15 @@ scenario Kit brings a first bicycle in
 |---|---|
 | `of: ACTIVITY` | The activity to run |
 | `of operation: SENTENCE` | Instead of `of:`, one thing a participant can do, tried alone: the sentence as it stands under `can:`, slots and all (`of operation: lend {copy} to {member}`). Each slot is then `the SLOT: KEY` for a record or `the SLOT: VALUE` for a plain value, and `ends:` under `expect:` is the operation's own ending (`ends: already out`). For endings no activity reaches |
-| `from: EXAMPLE SET` | The records it begins with |
+| `from: EXAMPLE SET` | The records it begins with: each component takes from the set the records of the types it stores |
+| `from:` and beneath it `COMPONENT: EXAMPLE SET` | What each component begins with, said of each. A component not named begins empty |
 | `today: DATE` | The day, where a body speaks of `today` |
 | `the THING: KEY` | Which record each thing of `concerns:` is |
 | `the NAME: VALUE` | A plain value a step names |
 | `WHO chooses: WAY` | The way taken at a `WHO chooses:` of the activity, one line for each choice met, in order |
 | `STEP'S WORDS ends: WAY` | How a step ends where nothing is run: its words are not an operation, or the operation has no body and no `WAY when:` (`renew the loan of the copy ends: renewed`). The step's words as the activity has them; the way is one of its `ends:`. Without the line such a step ends its first way |
 | `expect:` | `ends:` and how the activity ended; then lines `WHAT: ANSWER` |
+| `in COMPONENT:` beneath `expect:` | The lines under it are asked of what that component stores. Needed where a type is stored by more than one: a line that does not say whose records it means is refused |
 
 What is expected is a question of the data model by its name (`not
 yet finished`, and inside the plain form `count(not yet finished)`),

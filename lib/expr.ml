@@ -306,6 +306,19 @@ let parse (text : string) : (t, string) result =
 
 (** {1 Checking, with nothing run} *)
 
+(** The record types an expression checked since this was emptied reads: named
+    after `where` or reached through a field that points to one. A component
+    works on what it stores (D62), so its operations are held to that. *)
+let read_log : string list ref = ref []
+
+let reads_of (f : unit -> 'a) : 'a * string list =
+  let before = !read_log in
+  read_log := [];
+  let x = f () in
+  let seen = List.sort_uniq compare !read_log in
+  read_log := before;
+  (x, seen)
+
 type sort =
   | Ty of Data.ty  (** of a known type *)
   | Lit of string  (** a value written out *)
@@ -463,6 +476,7 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
             match Data.bare t with
             | Data.Record n | Data.Private n -> (
                 let r = Option.get (Data.find_record d.records n) in
+                if r.key <> [] then read_log := r.rname :: !read_log;
                 match find_field r f with
                 | Some x -> Ty x.ty
                 | None ->
@@ -477,6 +491,7 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
                 match Data.bare e with
                 | Data.Record n | Data.Private n -> (
                     let r = Option.get (Data.find_record d.records n) in
+                    if r.key <> [] then read_log := r.rname :: !read_log;
                     match find_field r f with
                     | Some x -> Ty (Data.List x.ty)
                     | None ->
@@ -508,6 +523,7 @@ let check (d : Data.t) (slots : (string * Data.ty) list)
             fault (no_records d p);
             Unknown
         | Some r ->
+            read_log := r.rname :: !read_log;
             let outer = !slots in
             slots := (this_slot r.rname, Data.Record r.rname) :: outer;
             Option.iter (fun c -> truth c (go (Some r) c)) c;

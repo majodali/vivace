@@ -764,8 +764,38 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
       List.iter
         (fun (o : System.operation) ->
           let slots = slot_types d o in
+          (* A component works on what it stores (D62): what an operation
+             reads beyond that is said once. *)
+          let told = ref [] in
+          let within line (f : unit -> unit) =
+            let (), seen = Expr.reads_of f in
+            List.iter
+              (fun rn ->
+                if
+                  (not (List.mem rn p.keeps))
+                  && (not (List.mem rn !told))
+                  && List.exists
+                       (fun (q : System.participant) -> q.keeps <> [])
+                       s.participants
+                then (
+                  told := rn :: !told;
+                  let plural =
+                    match Data.find_record d.records rn with
+                    | Some r -> r.plural
+                    | None -> rn
+                  in
+                  problem line
+                    (Printf.sprintf
+                       "`%s` reads %s, and %s does not store them. A component \
+                        works on what it stores: have it store them (`keeps: \
+                        %s`), or have the activity ask whoever does and pass \
+                        on what is needed."
+                       o.oname plural (quoted p.pname) plural)))
+              seen
+          in
           List.iter
             (fun (e, line, cond) ->
+              within line @@ fun () ->
               if not (List.exists (fun x -> lower x = lower e) o.oends) then
                 problem line
                   (Printf.sprintf
@@ -792,6 +822,7 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
             o.guards;
           List.iter
             (fun (n : Source.node) ->
+              within n.line @@ fun () ->
               match statement d n with
               | Error m -> problem n.line m
               | Ok stmt -> (
@@ -803,28 +834,12 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
                   List.iter (problem n.line) faults;
                   match touched with
                   | Some (verb, r) ->
-                      let repo =
-                        List.find_opt
-                          (fun (x : Data.repo) -> List.mem r.rname x.keeps)
-                          d.repos
-                      in
-                      if
-                        not
-                          (match repo with
-                          | Some x ->
-                              List.exists
-                                (fun k -> lower k = lower x.pname)
-                                p.keeps
-                          | None -> false)
-                      then
+                      if r.key <> [] && not (List.mem r.rname p.keeps) then
                         problem n.line
                           (Printf.sprintf
-                             "`%s` %s %s, and %s does not keep the repository \
-                              they are in%s."
-                             o.oname verb r.plural (quoted p.pname)
-                             (match repo with
-                             | Some x -> " (" ^ quoted x.pname ^ ")"
-                             | None -> ": no repository keeps them"))
+                             "`%s` %s %s, and %s does not store them (`keeps: \
+                              %s` beneath it)."
+                             o.oname verb r.plural (quoted p.pname) r.plural)
                   | None -> ()))
             o.body)
         p.can)
@@ -854,7 +869,19 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
       n.children
   in
   let activity_name = Option.map snd (line_of "of") in
-  let from_name = Option.map snd (line_of "from") in
+  (* What each component begins with, where the scenario says it of each
+     (D62): `from:` and beneath it `COMPONENT: EXAMPLE SET`. *)
+  let from_block =
+    List.find_opt
+      (fun (c : Source.node) ->
+        lower (String.trim c.text) = "from:" && c.children <> [])
+      n.children
+  in
+  let from_name =
+    match from_block with
+    | Some _ -> None
+    | None -> Option.map snd (line_of "from")
+  in
   let today = Option.map snd (line_of "today") in
   (match today with
   | Some t when not (Data.is_date t) ->
@@ -999,17 +1026,190 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               (List.map (fun (x : System.activity) -> x.aname) s.activities)))
   | _ -> ());
   (match (from_name, example) with
+  | None, _ when from_block <> None -> ()
   | None, _ ->
       problem n.line
         "A scenario says which records it begins with: `from: EXAMPLE SET`, an \
-         example set of the data model."
+         example set of the data model; or `from:` and beneath it a line for \
+         each component that stores records, `COMPONENT: EXAMPLE SET`."
   | Some e, None ->
       problem n.line
         (Printf.sprintf "`from: %s` names no example set of %s.%s" e d.name
            (System.closest e
               (List.map (fun (x : Data.example) -> x.ename) d.examples)))
   | _ -> ());
-  let st = ref (match example with Some e -> e.rows | None -> []) in
+  (* Each participant that stores records has its own (D62). A record type
+     no one stores yet is held apart, for a system still unfinished. *)
+  let keepers =
+    List.filter (fun (p : System.participant) -> p.keeps <> []) s.participants
+  in
+  let keepers_of rn =
+    List.filter (fun (p : System.participant) -> List.mem rn p.keeps) keepers
+  in
+  let only kept (rows : Data.state) : Data.state =
+    List.filter (fun (rn, _) -> List.mem rn kept) rows
+  in
+  let orphan_types =
+    List.filter_map
+      (fun (r : Data.record) ->
+        if keepers_of r.rname = [] then Some r.rname else None)
+      d.records
+  in
+  let set_named line e =
+    match
+      List.find_opt
+        (fun (x : Data.example) -> lower x.ename = lower e)
+        d.examples
+    with
+    | Some x -> x.rows
+    | None ->
+        problem line
+          (Printf.sprintf "`%s` names no example set of %s.%s" e d.name
+             (System.closest e
+                (List.map (fun (x : Data.example) -> x.ename) d.examples)));
+        []
+  in
+  let whole = match example with Some e -> e.rows | None -> [] in
+  let states =
+    ref
+      (List.map
+         (fun (p : System.participant) ->
+           ( lower p.pname,
+             match from_block with
+             | None -> only p.keeps whole
+             | Some b -> (
+                 match
+                   List.find_map
+                     (fun (c : Source.node) ->
+                       match System.colon c.text with
+                       | k, Some v when lower k = lower p.pname ->
+                           Some (c.line, v)
+                       | _ -> None)
+                     b.children
+                 with
+                 | Some (line, v) -> only p.keeps (set_named line v)
+                 | None -> []) ))
+         keepers)
+  in
+  (match from_block with
+  | Some b ->
+      List.iter
+        (fun (c : Source.node) ->
+          match System.colon c.text with
+          | k, Some _
+            when List.exists
+                   (fun (p : System.participant) -> lower p.pname = lower k)
+                   keepers ->
+              ()
+          | k, _ ->
+              problem c.line
+                (Printf.sprintf
+                   "Beneath `from:` each line is `COMPONENT: EXAMPLE SET`, and \
+                    %s is not a participant that stores records.%s"
+                   (quoted k)
+                   (if keepers = [] then ""
+                    else
+                      " Those that do: "
+                      ^ String.concat ", "
+                          (List.map
+                             (fun (p : System.participant) -> p.pname)
+                             keepers)
+                      ^ ".")))
+        b.children
+  | None -> ());
+  let orphans = ref (only orphan_types whole) in
+  let own pname : Data.state =
+    Option.value (List.assoc_opt (lower pname) !states) ~default:[] @ !orphans
+  in
+  (* The records as seen from outside any one component: of each type, those
+     of the one that stores it. A type several store is not among them: which
+     is meant must be said. *)
+  let several =
+    List.filter_map
+      (fun (r : Data.record) ->
+        match keepers_of r.rname with _ :: _ :: _ -> Some r.rname | _ -> None)
+      d.records
+  in
+  let view () : Data.state =
+    !orphans
+    @ List.concat_map
+        (fun (p : System.participant) ->
+          List.filter
+            (fun (rn, _) -> not (List.mem rn several))
+            (Option.value (List.assoc_opt (lower p.pname) !states) ~default:[]))
+        keepers
+  in
+  let anywhere rn : Data.row list =
+    Data.rows_in !orphans rn
+    @ List.concat_map
+        (fun (p : System.participant) ->
+          Data.rows_in
+            (Option.value (List.assoc_opt (lower p.pname) !states) ~default:[])
+            rn)
+        (keepers_of rn)
+  in
+  let st = ref (view ()) in
+  (* While one participant's operation runs, the records at hand are its
+     own. *)
+  let inside = ref None in
+  let enter pname =
+    let kept =
+      match
+        List.find_opt
+          (fun (p : System.participant) -> lower p.pname = lower pname)
+          s.participants
+      with
+      | Some p -> p.keeps
+      | None -> []
+    in
+    inside := Some (lower pname, kept);
+    Data.stored := Some (kept @ orphan_types);
+    st := own pname
+  in
+  let leave () =
+    match !inside with
+    | None -> ()
+    | Some (pname, kept) ->
+        if List.mem_assoc pname !states then
+          states := (pname, only kept !st) :: List.remove_assoc pname !states;
+        orphans := only orphan_types !st;
+        inside := None;
+        Data.stored := None;
+        st := view ()
+  in
+  (* Why what is asked of the records cannot be answered from outside. *)
+  let unclear_ref = ref (fun (_ : unit -> unit) -> (None : string option)) in
+  let truly slots (e : Expr.t) =
+    match
+      !unclear_ref (fun () ->
+          ignore
+            (Expr.check d (List.map (fun (k, (t, _)) -> (k, t)) slots) None e))
+    with
+    | Some m -> Error m
+    | None -> Expr.eval_truth { d; st = !st; slots; today; row = None } e
+  in
+  let unclear (f : unit -> 'a) : 'a * string option =
+    let x, seen = Expr.reads_of f in
+    ( x,
+      match List.filter (fun rn -> List.mem rn several) seen with
+      | [] -> None
+      | rn :: _ ->
+          let plural =
+            match Data.find_record d.records rn with
+            | Some r -> r.plural
+            | None -> rn
+          in
+          Some
+            (Printf.sprintf
+               "%s are stored by %s, each its own: this does not say whose are \
+                meant."
+               (String.capitalize_ascii plural)
+               (String.concat " and "
+                  (List.map
+                     (fun (p : System.participant) -> quoted p.pname)
+                     (keepers_of rn)))) )
+  in
+  (unclear_ref := fun f -> snd (unclear f));
   let things = ref [] in
   let choices = ref [] in
   (* How a step with nothing to run ends, where the scenario says (D53, 2). *)
@@ -1093,13 +1293,18 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                       let have =
                         List.map
                           (fun (row : Data.row) -> Data.key_text r row.values)
-                          (Data.rows_in !st r.rname)
+                          (anywhere r.rname)
                       in
-                      if example <> None && not (List.mem key have) then
+                      if
+                        (example <> None || from_block <> None)
+                        && not (List.mem key have)
+                      then
                         problem c.line
                           (Printf.sprintf "There is no %s %s in %s.%s%s" r.rname
                              (quoted key)
-                             (quoted (Option.value from_name ~default:""))
+                             (match from_name with
+                             | Some f -> quoted f
+                             | None -> "what the scenario begins with")
                              (if have = [] then ""
                               else
                                 " There are: " ^ String.concat ", " have ^ ".")
@@ -1176,7 +1381,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   List.iter (fun f -> f ()) (List.rev !later);
   let ended = ref "" in
   (match activity with
-  | Some a when example <> None && !problems = [] -> (
+  | Some a when (example <> None || from_block <> None) && !problems = [] -> (
       let number (stp : System.step) =
         let rec go i = function
           | [] -> 0
@@ -1426,6 +1631,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                      else (lower sl, b) :: acc)
                    [] o.slots bounds)
             in
+            enter stp.towards;
             let env () : Expr.env = { d; st = !st; slots; today; row = None } in
             let ordinary = match o.oends with e :: _ -> Some e | [] -> None in
             let ending =
@@ -1565,6 +1771,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                             has no `give`."
                            (quoted name) o.oname))
               | None -> ());
+            leave ();
             say
               (head
               ^ (match ending with Some e -> "  -> " ^ e | None -> "")
@@ -1589,10 +1796,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   ((if starts "the " k then after "the " k else k), b))
                 !things
             in
-            match
-              Result.bind (Expr.parse c)
-                (Expr.eval_truth { d; st = !st; slots; today; row = None })
-            with
+            match Result.bind (Expr.parse c) (truly slots) with
             | Ok true -> say (Printf.sprintf "  %s, and so: %s" when_ f.said)
             | Ok false when when_ = "needed" ->
                 (* An unmet need: the activity does not start, and nothing
@@ -1642,10 +1846,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   ((if starts "the " k then after "the " k else k), b))
                 !things
             in
-            match
-              Result.bind (read_cond d text)
-                (Expr.eval_truth { d; st = !st; slots; today; row = None })
-            with
+            match Result.bind (read_cond d text) (truly slots) with
             | Ok true -> say (Printf.sprintf "  needed, and so: %s" text)
             | Ok false ->
                 say
@@ -1673,10 +1874,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   ((if starts "the " k then after "the " k else k), b))
                 !things
             in
-            match
-              Result.bind (read_cond d text)
-                (Expr.eval_truth { d; st = !st; slots; today; row = None })
-            with
+            match Result.bind (read_cond d text) (truly slots) with
             | Ok true -> say (Printf.sprintf "  achieved, and so: %s" text)
             | Ok false ->
                 say (Printf.sprintf "  achieved, and NOT so: %s" text);
@@ -1690,7 +1888,9 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                   (Printf.sprintf "In the scenario %s, of what %s achieves: %s"
                      (quoted sname) (quoted a.aname) m))
           a.achieves_plain
-      with Over how -> ended := how)
+      with Over how ->
+        leave ();
+        ended := how)
   | _ -> ended := "not run");
   (* Of one operation, the ending is the operation's own. *)
   (match single with
@@ -1751,13 +1951,42 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
            (quoted sname)
            (quoted (Option.value activity_name ~default:""))
            !ended);
+  (* Beneath `expect:`, `in COMPONENT:` and lines under it are asked of
+     what that component stores (D62). *)
+  let scoped (cs : Source.node list) =
+    List.concat_map
+      (fun (g : Source.node) ->
+        let t = String.trim g.text in
+        let k = String.length t in
+        if
+          starts "in " (lower t) && k > 4 && t.[k - 1] = ':' && g.children <> []
+        then
+          let x = String.trim (String.sub t 3 (k - 4)) in
+          if
+            List.exists
+              (fun (p : System.participant) -> lower p.pname = lower x)
+              keepers
+          then List.map (fun h -> (Some x, h)) g.children
+          else (
+            problem g.line
+              (Printf.sprintf
+                 "`in %s:` names no participant that stores records.%s" x
+                 (System.closest x
+                    (List.map (fun (p : System.participant) -> p.pname) keepers)));
+            [])
+        else [ (None, g) ])
+      cs
+  in
   let expects =
     List.concat_map
       (fun (c : Source.node) ->
         if lower (String.trim c.text) <> "expect:" then []
         else
           List.filter_map
-            (fun (g : Source.node) ->
+            (fun ((scope : string option), (g : Source.node)) ->
+              let saved = !st in
+              (match scope with Some x -> st := own x | None -> ());
+              Fun.protect ~finally:(fun () -> st := saved) @@ fun () ->
               match System.colon g.text with
               | k, Some want when lower k = "ends" ->
                   let ok = ends_as want in
@@ -1795,6 +2024,19 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                               scenario does not say what day it is. Add \
                               `today: YYYY-MM-DD` to the scenario."
                              (quoted qtext))
+                    | Some (_, _, (q : Data.query))
+                      when scope = None && List.mem q.of_type several ->
+                        Error
+                          (Printf.sprintf
+                             "The question %s is of %s, which %s each store: \
+                              this does not say whose are meant. Put the line \
+                              beneath `in COMPONENT:`."
+                             (quoted qtext) q.of_type
+                             (String.concat " and "
+                                (List.map
+                                   (fun (p : System.participant) ->
+                                     quoted p.pname)
+                                   (keepers_of q.of_type))))
                     | Some (_, _, q) -> Ok (Data.answer ?today d.records !st q)
                     | None -> (
                         let slots =
@@ -1825,11 +2067,24 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                    {member}`."
                                   (quoted qtext) d.name;
                               ]
-                          | _ ->
-                              snd
-                                (Expr.check d
-                                   (List.map (fun (k, (t, _)) -> (k, t)) slots)
-                                   None e)
+                          | _ -> (
+                              let fs = ref [] in
+                              let (), why =
+                                unclear (fun () ->
+                                    fs :=
+                                      snd
+                                        (Expr.check d
+                                           (List.map
+                                              (fun (k, (t, _)) -> (k, t))
+                                              slots)
+                                           None e))
+                              in
+                              match (why, scope) with
+                              | Some m, None ->
+                                  [
+                                    m ^ " Put the line beneath `in COMPONENT:`.";
+                                  ]
+                              | _ -> !fs)
                         in
                         match faults with
                         | m :: _ -> Error m
@@ -1907,19 +2162,26 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                               and it is: %s."
                              (quoted sname) (quoted qtext) want got);
                       Some
-                        ( qtext,
+                        ( (match scope with
+                          | Some x -> "in " ^ x ^ ": " ^ qtext
+                          | None -> qtext),
                           (if ok then got
                            else Printf.sprintf "%s  (expected: %s)" got want),
                           ok ))
               | _ -> None)
-            c.children)
+            (scoped c.children))
       n.children
   in
   {
     sname;
     sline = n.line;
     activity = Option.value activity_name ~default:"";
-    from = Option.value from_name ~default:"";
+    from =
+      (match from_block with
+      | Some b ->
+          String.concat "; "
+            (List.map (fun (c : Source.node) -> String.trim c.text) b.children)
+      | None -> Option.value from_name ~default:"");
     trace = !trace;
     ended = !ended;
     expects;

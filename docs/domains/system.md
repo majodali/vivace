@@ -624,7 +624,7 @@ in [data.md §2](data.md#2-words-used-here).
 
 | Word | Meaning | Example |
 |---|---|---|
-| **Component** | A part of a system. With a data model, it may keep repositories and offer operations | `loans register` |
+| **Component** | A part of a system. With a data model, it may store records (it is then a repository, D62) and offer operations | `loans register` |
 | **Activity** | Exchanges between the participants of a system toward a goal | `activity Borrow a copy` |
 | **Step** | One line of an activity: someone asks or tells someone something. When it is addressed to a component and its words fit an operation that component offers, the step is that operation being asked for, with the step's things in its slots | `member asks loans register: lend the copy to the member` |
 | **Thing of an activity** | Something the steps may speak of by name. It exists from the start (`concerns: a copy, the member`), or is a value a participant gives in a step (`the phone`), or is the answer of an earlier step | `the copy`, `the loan` |
@@ -637,7 +637,7 @@ meet. It says which part of the system is answerable for which
 data and which operations.
 
 A system names a data model (`data: Library records`). A component
-says which repositories it keeps (`keeps: loans register`) and
+says which records it stores (`keeps: loans`) and
 which operations it can be asked for (`can:`). A component holds
 the facts its operations make true and every fact about the kinds
 it keeps (D44).
@@ -879,7 +879,7 @@ no rule.
 | (a) Where the link is said | On the participant's line | `member (each a member): wants a title and will wait for it`, for a user, a component or an external system |
 | (b) How a step names the one it is with | The thing's own name where the participant's would stand | `email service tells the hold's member: ...`; `clerk asks the job: close the job` |
 | (c) What can be asked of one | Its operations with a slot of its own type, the sentence written whole | A step to `the job` must have the job in `{job}`; an operation with no such slot is not asked of one job |
-| (d) Who keeps its records | The participant itself | A component that is each a record keeps the repository those records are in, with no `keeps:` line |
+| (d) Who keeps its records | The participant itself | A component that is each a record stores those records, with no `keeps:` line |
 | §11.6 (c) | `gives: the newcomer (a member)` | From that step on the participant `newcomer` is the record given |
 
 ```
@@ -1016,7 +1016,7 @@ activity Close a job
 |---|---|
 | The name | Is the record's own, as the data model has it. `(each a job)` is not written there, and is refused |
 | Taking part | As §12.3 and §12.4 say of any participant that is each a record: `the job`, a thing a step gives, a thing reached with `'s` |
-| What it keeps | The repository its records are in, and no other. A `keeps:` line beneath it is refused |
+| What it keeps | It is its own record and stores no other (D63). A `keeps:` line beneath it is refused; where a component also stores that record, a step of the activity tells it |
 | What can be asked of it | Beneath `can:`, sentences of the data model's operations (D56), as beneath a component. Each asked of one job has the job in its own slot (§12.4 (c)) |
 | What it holds | The facts about its own kind, as a component that keeps those records does |
 | Without a data model | Refused: an entity is a record of one |
@@ -1080,8 +1080,9 @@ Ruled (D61) and built: an `entities:` section. It is now
 
 ### 13.2 A system on several data models
 
-*Ruled in part (D60, D62). Not built: (c) is open, and §13.3 comes
-first.*
+*Ruled (D60, D62, D63). Built: (c), what a scenario starts from.
+Not built: (a), a data model named beneath a component, and so (b)
+and (d), which need a second model to mean anything.*
 
 **The purpose.** "A system model can have multiple data models -
 typically if different components need them" (D60). As built a
@@ -1107,43 +1108,39 @@ components:
       book a parcel for {address: text}
 ```
 
-**(c) What a scenario starts from: asked again, with examples.**
-Ruled so far: "Scenarios need to reference multiple data models if
-necessary." A scenario names one example set today (`from: a quiet
-week`). An *example set* is a named set of records written in a
-data model. With two models, and with several components that each
-hold their own records (§13.3), a scenario must say what each
-holder has at the start. Two ways to write it:
+**(c) What a scenario starts from. Ruled (D63): A, in each
+scenario; built.** "Scenarios need to reference multiple data models
+if necessary" (D62). An *example set* is a named set of records
+written in a data model. A scenario says what each component that
+stores records begins with:
 
-- (A) **In each scenario**, a line for each component that holds
-  records:
-  ```
-  scenario Tom gets his copy by post
-    of: Send a copy out
-    from:
-      loans register: a quiet week
-      post room: an empty post book
-  ```
-  *Cost:* repeated in every scenario that starts alike.
-- (B) **Named once for the system**, and a scenario names that:
-  ```
-  starts:
-    a normal Monday:
-      loans register: a quiet week
-      post room: an empty post book
+```
+scenario The board is behind
+  of: Close a job
+  from:
+    book: one open
+    staff list: one open
+```
 
-  scenario Tom gets his copy by post
-    of: Send a copy out
-    from: a normal Monday
-  ```
-  *Cost:* one more section and one more name to look up.
+A component not named begins empty. Each takes from its set the
+records of the types it stores. The form on one line, `from: a quiet
+week`, is kept: every component takes its part of that one set.
 
-*Recommended:* A now; B added when scenarios are seen to repeat
-their starts. A component not named starts empty.
+Not built: (B), a start named once for the system (`starts:`). It
+waits until scenarios are seen to repeat their starts.
+
+**What is left to build.** `data: NAME` beneath a component, with
+its `keeps:` and `can:` read in that model. The reader holds one
+data model for the whole system today, and every name it looks up
+(a record, an operation, a fact's meaning, a thing's kind) is looked
+up there; with (a) each is looked up in the model of the component
+at hand, and an activity's things belong each to one model. The
+runner already holds each component's records apart (§13.3), so a
+second model changes the reader and not the run.
 
 ### 13.3 A repository is a component, not part of a data model
 
-*Stated by the maintainer (D62). Not built. Four points are asked.*
+*Stated by the maintainer (D62); ruled and built (D63).*
 
 **The statement.** "'Repository' refers to any component that stores
 a set of values of a given type, e.g. a system of record for a
@@ -1168,17 +1165,54 @@ so naming the repository is not necessary."
    [data.md §4.1](data.md#41-several-repositories-of-one-type)
    (a) is answered: none of its options is needed.
 
-**What it changes in what is built.**
+**What is built (D63).**
 
-| Today | Becomes |
+| Before | Now |
 |---|---|
-| `repositories:` in a data model names each and the records it keeps | The section leaves the data model |
-| `keeps: loans register` beneath a component names a repository of the data model | `keeps: loans, holds` names the record types the component stores |
+| `repositories:` in a data model named each and the records it kept | Refused there, with a message that says where it goes |
+| `keeps: loans register` beneath a component named a repository of the data model | `keeps: loans, holds` names the record types the component stores |
 | One set of records for each type, for the whole system | One set for each component and type |
-| A scenario's `from:` names one example set | §13.2 (c) |
-| An entity keeps "the repository its records are in" (D61) | Point (c) below |
+| An operation could read any record | It reads and changes what its component stores; anything else is a problem |
+| A scenario's `from:` named one example set | §13.2 (c) |
+| A scenario's `expect:` asked the one set | Where a type is stored by more than one, the line stands beneath `in COMPONENT:`; without it the line is refused (D49) |
+| An entity kept "the repository its records are in" (D61) | It is its own record and stores no other |
 
-**Asked.**
+**Ruled (D63)**, each as recommended:
+
+| | Ruling | As built |
+|---|---|---|
+| (a) One component, several types | Yes | `keeps: titles, copies, holds, members` |
+| (b) A field that points to a record | Followed only among what one component stores | In an operation: reading a type the component does not store is a problem. In a step: `the hold's member` is reached only where the component that gave the hold stores members; for a thing of `concerns:`, where some component stores both |
+| (c) An entity and the repositories that hold its records | The activity writes the step | `the loan tells loans register: ...`; nothing is passed on unwritten |
+| (d) Order | With §13.2 | §13.3 and §13.2 (c) are built; §13.2 (a) is not |
+
+**Chosen in building, open to correction.**
+
+1. `from: EXAMPLE SET` on one line is kept, and means that each
+   component takes its part of that set. The ruling named only the
+   form with a line for each.
+2. `in COMPONENT:` beneath `expect:` is new notation. It was not
+   asked: without it nothing could be expected of a type two
+   components store.
+3. `needs:` and `achieves:` have no such form. A condition there
+   that reads a type stored by more than one is refused, and cannot
+   yet be written.
+4. A record type no component stores is still held for the scenario
+   (as before), so that an unfinished system runs; `check` lists
+   such types under "Still open" once any component stores
+   something.
+5. A slot may hold a record its component does not store: the
+   record's identity is used, its fields are not read, and a field
+   that points to it is not checked for a record being there.
+6. The library example changed to fit (b): `lend` now takes the
+   street and town as values (it read the member's address from a
+   component that stores no members), and the catalogue stores the
+   members (the hold it gives is followed to its member). The
+   `membership` component is gone. Finding F64 says what this cost.
+
+The four points as they were asked:
+
+
 
 **(a) May one component store several types?** The library's `take
 {copy} back from {member}` changes a loan and a hold in one

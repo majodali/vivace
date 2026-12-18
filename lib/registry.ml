@@ -311,7 +311,10 @@ let store_of (d : Data.t) : System.store =
         List.map
           (fun (r : Data.record) -> (r.rname, r.plural, r.record_of))
           d.records;
-      repos = List.map (fun (p : Data.repo) -> (p.pname, p.keeps)) d.repos;
+      loose =
+        List.filter_map
+          (fun (r : Data.record) -> if r.key = [] then Some r.rname else None)
+          d.records;
       typed = Data.type_words d;
       meanings =
         List.map
@@ -333,7 +336,7 @@ let store_of (d : Data.t) : System.store =
     }
 
 (* A data model's operations are checked by the reader of a system's (debt
-   H14): as those of one component that keeps every repository and offers
+   H14): as those of one component that stores every record and offers
    every operation. What is said of a line of the data model is the data
    model's problem; the rest is of the stand-in and is dropped. *)
 let operation_problems ~read_file ~dir ~domain_name (d : Data.t) : string list =
@@ -349,7 +352,10 @@ let operation_problems ~read_file ~dir ~domain_name (d : Data.t) : string list =
             "  the data model: stands for whoever keeps it";
             "    keeps: "
             ^ String.concat ", "
-                (List.map (fun (p : Data.repo) -> p.pname) d.repos);
+                (List.filter_map
+                   (fun (r : Data.record) ->
+                     if r.key = [] then None else Some r.plural)
+                   d.records);
             "    can:";
           ]
         @ List.map

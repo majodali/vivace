@@ -10,11 +10,11 @@ users:
 
 components:
   patient list: keeps the patients
-    keeps: patient list
+    keeps: patients
   staff list: keeps the clinicians
-    keeps: staff list
+    keeps: clinicians
   diary: keeps the appointments and the notes written at each
-    keeps: diary
+    keeps: appointments
 
 activity See a clinician
   started by: patient

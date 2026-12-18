@@ -10,14 +10,14 @@ users:
 
 components:
   customer book: keeps the customers and their bicycles
-    keeps: customer book
+    keeps: customers, bicycles
     holds: customers, bicycles
     can:
       look up {customer}
       register {customer}
       enter {bicycle} as belonging to {customer}
   job sheet: keeps the repair jobs and the work done in each
-    keeps: job sheet
+    keeps: repair jobs
     holds: repair jobs
     can:
       book a job for {bicycle}
@@ -28,7 +28,7 @@ components:
       which jobs are waiting
       cancel {repair job}
   stockroom: keeps the parts the shop stocks
-    keeps: stockroom
+    keeps: parts
     holds: parts
     can:
       take {part}

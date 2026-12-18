@@ -296,7 +296,6 @@ let rec parse_query ?(meanings = []) records text : (query, string) result =
           domain = None;
           summary = "";
           records;
-          repos = [];
           questions = [];
           meanings;
           operations = [];
@@ -350,7 +349,6 @@ and parse_plainly records text : (query, string) result =
           domain = None;
           summary = "";
           records;
-          repos = [];
           questions = [];
           meanings;
           operations = [];
@@ -572,7 +570,6 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
       domain = None;
       summary = "";
       records;
-      repos = [];
       questions = [];
       meanings = [];
       operations = [];
@@ -1085,7 +1082,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
           else if starts "examples:" t then
             example_nodes := !example_nodes @ [ n ]
           else if lower t = "repositories:" then
-            repo_nodes := !repo_nodes @ n.children
+            repo_nodes := !repo_nodes @ [ n ]
           else if lower t = "questions:" then
             question_nodes := !question_nodes @ n.children
           else if lower t = "facts:" then
@@ -1097,8 +1094,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
               (Printf.sprintf
                  "I can't read %s here. At the top of a data model stand `data \
                   NAME`, `about:`, `domain:`, a record (`a loan has:`), \
-                  `repositories:`, `questions:`, `facts:`, `operations:` and \
-                  `examples: NAME`."
+                  `questions:`, `facts:`, `operations:` and `examples: NAME`."
                  (quoted t)))
     nodes;
   (match (kinds, !domain) with Some (Error m), Some _ -> err 1 m | _ -> ());
@@ -1233,60 +1229,16 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
               a field of another record."
              r.rname))
     records;
-  (* Where records are kept, and the questions that have names. *)
-  let repos =
-    List.filter_map
-      (fun (c : Source.node) ->
-        match colon c.text with
-        | pname, Some rest when starts "keeps " rest ->
-            let keeps =
-              List.filter_map
-                (fun w ->
-                  match find_record records (strip_article w) with
-                  | None ->
-                      problem c.line
-                        (Printf.sprintf
-                           "The repository %s keeps %s, which is not a record \
-                            of this model.%s"
-                           (quoted pname) (quoted w)
-                           (closest w (List.map (fun r -> r.plural) records)));
-                      None
-                  | Some r when r.key = [] ->
-                      problem c.line
-                        (Printf.sprintf
-                           "The repository %s cannot keep %s: %s is not \
-                            identified by anything, so it lives inside the \
-                            record that holds it and is kept with that."
-                           (quoted pname) r.plural (article r.rname));
-                      None
-                  | Some r -> Some r.rname)
-                (commas (after "keeps" rest))
-            in
-            Some { pname; pline = c.line; keeps }
-        | _ ->
-            err c.line
-              "A repository is written `NAME: keeps RECORDS`, as `loans \
-               register: keeps loans`.";
-            None)
-      !repo_nodes
-  in
-  if repos <> [] then
-    List.iter
-      (fun r ->
-        if r.key <> [] then
-          match List.filter (fun p -> List.mem r.rname p.keeps) repos with
-          | [] ->
-              still r.rline (Printf.sprintf "No repository keeps %s." r.plural)
-          | [ _ ] -> ()
-          | p :: _ :: _ as ps ->
-              problem p.pline
-                (Printf.sprintf
-                   "%s are kept in %s. A record is kept in one place; if two \
-                    places keep the same kind of record for different \
-                    purposes, make them two records."
-                   (String.capitalize_ascii r.plural)
-                   (and_list (List.map (fun p -> quoted p.pname) ps))))
-      records;
+  (* A repository is a component of a system, not part of a data model
+     (D62). *)
+  (match !repo_nodes with
+  | (c : Source.node) :: _ ->
+      err c.line
+        "`repositories:` is no longer part of a data model. A repository is a \
+         component of a system that stores records: there, beneath the \
+         component, write `keeps: RECORDS`, as `keeps: loans, holds`. Remove \
+         this section."
+  | [] -> ());
   (* A record named as another and a word more, both identified: `the note
      line 3` could be the note "line 3" or the note line "3" (D49). *)
   List.iter
@@ -1411,7 +1363,6 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                     domain = None;
                     summary = "";
                     records;
-                    repos = [];
                     questions = [];
                     meanings = [];
                     operations = [];
@@ -2323,7 +2274,6 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
         domain = !domain;
         summary = !summary;
         records;
-        repos;
         questions;
         meanings;
         operations = !operation_nodes;
@@ -2432,9 +2382,6 @@ let show_record (d : t) b (r : record) =
        ", identified by " ^ and_list r.key
        ^ String.concat "" (List.map (fun k -> "; also by " ^ and_list k) r.also));
   if r.about <> "" then Printf.bprintf b "  %s\n" r.about;
-  (match List.find_opt (fun p -> List.mem r.rname p.keeps) d.repos with
-  | Some p -> Printf.bprintf b "  kept in: %s\n" p.pname
-  | None -> ());
   (match r.record_of with
   | Some k -> Printf.bprintf b "  a record of the domain's kind: %s\n" k
   | None -> ());
@@ -2527,19 +2474,7 @@ let show (d : t) : string =
       Buffer.add_char b '\n';
       show_record d b r)
     d.records;
-  if d.repos <> [] then (
-    Buffer.add_string b "\nRepositories\n";
-    List.iter
-      (fun p ->
-        Printf.bprintf b "  %s: keeps %s\n" p.pname
-          (and_list
-             (List.map
-                (fun n -> (Option.get (find_record d.records n)).plural)
-                p.keeps)))
-      d.repos;
-    Buffer.add_string b
-      "  Each can add a record, get one by what identifies it, find those \
-       where a condition holds, change one, and remove one.\n");
+
   if d.questions <> [] then (
     Buffer.add_string b "\nQuestions\n";
     List.iter

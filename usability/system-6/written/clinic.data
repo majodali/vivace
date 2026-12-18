@@ -32,11 +32,6 @@ an appointment has:
   notes: a list of notes
   identified by: reference
 
-repositories:
-  patient list: keeps patients
-  staff list: keeps clinicians
-  diary: keeps appointments
-
 facts:
   {appointment} is booked for {patient}
     means: {appointment}.patient = {patient}

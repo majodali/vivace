@@ -32,11 +32,6 @@ an appointment has:
   notes: a list of notes
   identified by: reference
 
-repositories:
-  patient list: keeps patients
-  staff list: keeps clinicians
-  diary: keeps appointments
-
 questions:
   still to come: appointments where state is booked
   with Dr Osei: appointments where clinician is KO

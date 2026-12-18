@@ -19,7 +19,7 @@ users:
 
 components:
   catalogue: shows which copies are in, and keeps the holds
-    keeps: catalogue
+    keeps: titles, copies, holds
     can:
       is a copy of {title} in
       place a hold for {member} on {title}
@@ -31,7 +31,7 @@ components:
       another morning has come
       note that {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
-    keeps: loans register
+    keeps: loans
     can:
       lend {copy} to {member}
       take {copy} back from {member}

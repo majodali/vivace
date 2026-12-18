@@ -39,11 +39,6 @@ a repair job has:
   work done: a list of pieces of work
   identified by: job number
 
-repositories:
-  customer book: keeps customers, bicycles
-  job sheet: keeps repair jobs
-  stockroom: keeps parts
-
 questions:
   not yet finished: repair jobs where status is waiting or status is in progress
   early and done: repair jobs where booked in is before 2026-03-05 and (status is done or status is collected)

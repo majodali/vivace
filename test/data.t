@@ -12,7 +12,6 @@ records checked against them (D35, D36).
   
   A title (titles), identified by name
     A work the library has, in one or more copies.
-    kept in: catalogue
     a record of the domain's kind: title
     name: text
     author: text
@@ -21,14 +20,12 @@ records checked against them (D35, D36).
   
   A copy (copies), identified by barcode
     One physical book.
-    kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
     title: belongs to a title, by its name; removed when that record is
     condition: one of good, worn, withdrawn
   
   A member (members), identified by card number; also by email
-    kept in: membership
     a record of the domain's kind: member
     card number: text
     name: text
@@ -44,7 +41,6 @@ records checked against them (D35, D36).
   
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
-    kept in: loans register
     copy: points to a copy, by its barcode
     member: points to a member, by its card number
     lent on: a date; never changed once written
@@ -54,7 +50,6 @@ records checked against them (D35, D36).
   
   A notice (notices), identified by number; also by member and sent on
     A letter sent to a member, with the lines it carried.
-    kept in: post book
     number: text
     member: points to a member, by its card number
     sent on: a date; never changed once written
@@ -65,18 +60,10 @@ records checked against them (D35, D36).
     due: a date
   
   A hold (holds), identified by title and member
-    kept in: catalogue
     title: points to a title, by its name
     member: points to a member, by its card number
     placed on: a date
     set aside: points to a copy, by its barcode, if any
-  
-  Repositories
-    catalogue: keeps titles, copies and holds
-    membership: keeps members
-    loans register: keeps loans
-    post book: keeps notices
-    Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
   
   Questions
     still out: loans where returned on is missing  (read in words)
@@ -131,12 +118,12 @@ records checked against them (D35, D36).
     another morning has come
     note that {member} has been reminded that {copy} is waiting
       makes true: {member} has been reminded that {copy} is waiting
-    lend {copy} to {member}
+    lend {copy} to {member} at {street: text} in {town: text}
       gives: a loan
       ends: lent, already out
       already out when: exists(loans where copy = {copy} and returned on is missing)
       does:
-        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = (street = {street}, town = {town})
       makes true: {copy} is lent to {member}
       adds: a loan
     take {copy} back from {member}
@@ -167,7 +154,6 @@ records checked against them (D35, D36).
   $ vivace show ../examples/systems/library.data loan
   A loan (loans), identified by copy and lent on
     One lending of one copy to one member.
-    kept in: loans register
     copy: points to a copy, by its barcode
     member: points to a member, by its card number
     lent on: a date; never changed once written
@@ -221,7 +207,6 @@ records checked against them (D35, D36).
   $ vivace show ../examples/systems/library.data copy
   A copy (copies), identified by barcode
     One physical book.
-    kept in: catalogue
     a record of the domain's kind: copy
     barcode: text
     title: belongs to a title, by its name; removed when that record is
@@ -359,21 +344,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 164]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 164]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 183]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 185]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 187]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 192]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 194]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 202]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 206]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 208]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 229]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 233]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 234]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 235]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 243]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 158]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 158]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 177]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 179]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 181]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 186]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 188]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 196]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 200]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 202]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 223]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 227]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 228]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 229]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 237]
   
   Not sound: 15 problems to fix.
   [1]
@@ -474,7 +459,6 @@ records held inside may be a table beneath its field (D37).
   $ vivace show ../examples/systems/library.data notice
   A notice (notices), identified by number; also by member and sent on
     A letter sent to a member, with the lines it carried.
-    kept in: post book
     number: text
     member: points to a member, by its card number
     sent on: a date; never changed once written
@@ -516,23 +500,23 @@ records held inside may be a table beneath its field (D37).
             due: 2026-12-22
   $ vivace show ../examples/systems/library.data member | sed -n 1,8p
   A member (members), identified by card number; also by email
-    kept in: membership
     a record of the domain's kind: member
     card number: text
     name: text
     email: text, unique, if any
     address: an address, held inside
     phones: a list of text, if any
+    loans: every loan whose member is this one; not written here, it follows from the loans
   $ sed -e 's/      name: Tom Reyes/      name: Tom Reyes\n      email: ana@example.org/' -e 's/      sent on: 2026-12-15/      sent on: 2026-12-15\n    a notice:\n      number: N-32\n      member: M-7\n      sent on: 2026-12-15\n      lines:/' -e 's/        | B-104 | 2026-12-22 |/        | B-104 | 2026-12-22 |\n        | B-999 | soon |/' ../examples/systems/library.data > keys.data
   $ vivace check keys.data
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 175]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 192]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 196]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 204]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 204]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 169]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 186]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 190]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 198]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 198]
   
   Not sound: 5 problems to fix.
   [1]
@@ -626,18 +610,19 @@ not there is said.
   Stays records has no record or example set named "guest". It has: place, traveller, stay, one booking.
   [2]
 
-Records are kept in repositories; questions have names and conditions;
-an example set may begin as another and be changed; and what a question
-answers in an example set may be expected and is then checked.
+Questions have names and conditions; an example set may begin as
+another and be changed; and what a question answers in an example set
+may be expected and is then checked. Where records are stored is not
+the data model's to say: a repository is a component of a system
+(D62), and `repositories:` here is refused.
 
-  $ vivace show ../examples/systems/library.data | sed -n '/^Repositories/,$p'
-  Repositories
-    catalogue: keeps titles, copies and holds
-    membership: keeps members
-    loans register: keeps loans
-    post book: keeps notices
-    Each can add a record, get one by what identifies it, find those where a condition holds, change one, and remove one.
+  $ printf 'data Old\n\na loan has:\n  number: text\n  identified by: number\n\nrepositories:\n  register: keeps loans\n' > old.data
+  $ vivace check old.data
+  The data model could not be read (1 error).
   
+    line 7: `repositories:` is no longer part of a data model. A repository is a component of a system that stores records: there, beneath the component, write `keeps: RECORDS`, as `keeps: loans, holds`. Remove this section.
+  [2]
+  $ vivace show ../examples/systems/library.data | sed -n '/^Questions/,$p'
   Questions
     still out: loans where returned on is missing  (read in words)
     overdue on the 20th: loans where returned on is missing and due is before 2026-12-20  (read in words)
@@ -691,12 +676,12 @@ answers in an example set may be expected and is then checked.
     another morning has come
     note that {member} has been reminded that {copy} is waiting
       makes true: {member} has been reminded that {copy} is waiting
-    lend {copy} to {member}
+    lend {copy} to {member} at {street: text} in {town: text}
       gives: a loan
       ends: lent, already out
       already out when: exists(loans where copy = {copy} and returned on is missing)
       does:
-        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+        add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = (street = {street}, town = {town})
       makes true: {copy} is lent to {member}
       adds: a loan
     take {copy} back from {member}
@@ -866,11 +851,6 @@ there. An expectation that is not met is a problem.
   > a note has:
   >   words: text
   > 
-  > repositories:
-  >   desk drawer: keeps members, notes
-  >   second drawer: keeps members
-  >   shelf: keeps books
-  > 
   > questions:
   >   out now: loans where out is yes
   >   badly put: loans where out is maybe
@@ -915,32 +895,26 @@ there. An expectation that is not met is a problem.
   $ vivace check changes.data
   Desk records (a data model): 3 record types, 3 example sets
   
-  Problems (17)
-    - Members are kept in "desk drawer" and "second drawer". A record is kept in one place; if two places keep the same kind of record for different purposes, make them two records. [line 20]
-    - The repository "desk drawer" cannot keep notes: a note is not identified by anything, so it lives inside the record that holds it and is kept with that. [line 20]
-    - The repository "shelf" keeps "books", which is not a record of this model. [line 22]
-    - In the question "badly put": "out" is yes or no, not "maybe". [line 26]
-    - In "start", "how many members" was expected to be 3, and it is: 2. [line 38]
-    - "joined" of a member is immutable: it is never changed once written. [line 43]
-    - "card" is what identifies a member, and other records may point to it by that. Remove the member and add it again under its new card. [line 44]
-    - "name" is never missing: its type does not say `if any`. [line 46]
-    - A member has no field "shoe size". [line 47]
-    - There is no member "M-7" here. There are: M-1, M-2. Did you mean "M-1"? [line 48]
-    - The member "M-1" cannot be removed: it is pointed to by "member" of the loan L-1. Remove or change those first. [line 50]
-    - A note is not identified by anything, so one cannot be named; change the record that holds it. [line 52]
-    - "member" points to the member "M-2", and "later" has no such member. It has: M-1. Did you mean "M-1"? [line 55]
-    - To add a record write `add a RECORD:` with its fields beneath, as `add a loan:`. [line 57]
-    - In "later", "out now" was expected to be L-2, and it is: L-1. [line 59]
-    - Notes are not identified by anything, so an answer cannot name them. Expect `how many ...` instead. [line 60]
-    - `from:` names an example set written above this one, and "nowhere" is not one. [line 63]
-  
-  Still open (1)
-    - No repository keeps loans. [line 10]
+  Problems (14)
+    - In the question "badly put": "out" is yes or no, not "maybe". [line 21]
+    - In "start", "how many members" was expected to be 3, and it is: 2. [line 33]
+    - "joined" of a member is immutable: it is never changed once written. [line 38]
+    - "card" is what identifies a member, and other records may point to it by that. Remove the member and add it again under its new card. [line 39]
+    - "name" is never missing: its type does not say `if any`. [line 41]
+    - A member has no field "shoe size". [line 42]
+    - There is no member "M-7" here. There are: M-1, M-2. Did you mean "M-1"? [line 43]
+    - The member "M-1" cannot be removed: it is pointed to by "member" of the loan L-1. Remove or change those first. [line 45]
+    - A note is not identified by anything, so one cannot be named; change the record that holds it. [line 47]
+    - "member" points to the member "M-2", and "later" has no such member. It has: M-1. Did you mean "M-1"? [line 50]
+    - To add a record write `add a RECORD:` with its fields beneath, as `add a loan:`. [line 52]
+    - In "later", "out now" was expected to be L-2, and it is: L-1. [line 54]
+    - Notes are not identified by anything, so an answer cannot name them. Expect `how many ...` instead. [line 55]
+    - `from:` names an example set written above this one, and "nowhere" is not one. [line 58]
   
   Suggestions (1)
     - Nothing tells one note from another and no record holds one. Say what it is identified by (`identified by: FIELD`), or use it as a field of another record. [line 16]
   
-  Not sound: 17 problems to fix.
+  Not sound: 14 problems to fix.
   [1]
   $ vivace show changes.data later
   later (an example set of Desk records)
@@ -1033,7 +1007,6 @@ says so. It is not written in examples; it follows (D39).
 
   $ vivace show ../examples/systems/library.data member | sed -n 1,12p
   A member (members), identified by card number; also by email
-    kept in: membership
     a record of the domain's kind: member
     card number: text
     name: text
@@ -1044,6 +1017,7 @@ says so. It is not written in examples; it follows (D39).
   
   Where it is used
     - "member" of a loan: points to a member, by its card number
+    - "member" of a notice: points to a member, by its card number
   $ vivace ask ../examples/systems/library.data "a quiet week" "members with nothing out"
   members with nothing out (members where loans is empty), in "a quiet week"
   
@@ -1230,9 +1204,6 @@ A record added without it is given the next number.
   >   colour: text, numbered from red
   >   identified by: number
   > 
-  > repositories:
-  >   desk: keeps tickets
-  > 
   > examples: two
   >   tickets:
   >     | number | about what | raised on  | colour |
@@ -1313,9 +1284,6 @@ a name used twice. A line said once is a problem when it stands twice.
   >   number: text
   >   identified by: number
   > 
-  > repositories:
-  >   book: keeps jobs, job cards
-  > 
   > questions:
   >   unfinished: jobs where state is not done
   >   noted: jobs where note is a, b
@@ -1325,10 +1293,10 @@ a name used twice. A line said once is a problem when it stands twice.
   $ vivace check jobs.data | sed -n '/^Problems/,/^$/p'
   Problems (5)
     - A job and a job card are both identified, and the name of one begins with the name of the other: `the job card ...` could name either. Rename one. [line 10]
-    - In the question "unfinished": `is not done` can be read two ways: "not done" is one of the values of "state", and `not` is also a word of the language. Nothing is chosen between them. For the value write `is "not done"`; for the other write `is not "done"`. [line 18]
-    - In the question "noted": "a, b" has a comma in it. A value with a comma is written in quotes; for any of several values write `is one of A, B`. [line 19]
-    - The name "jobs where state is open" is itself a question (records, `RECORDS where ...`, `how many RECORDS`), so where it is asked it could mean either. Give it another name. [line 20]
-    - The question "unfinished" is named twice. [line 21]
+    - In the question "unfinished": `is not done` can be read two ways: "not done" is one of the values of "state", and `not` is also a word of the language. Nothing is chosen between them. For the value write `is "not done"`; for the other write `is not "done"`. [line 15]
+    - In the question "noted": "a, b" has a comma in it. A value with a comma is written in quotes; for any of several values write `is one of A, B`. [line 16]
+    - The name "jobs where state is open" is itself a question (records, `RECORDS where ...`, `how many RECORDS`), so where it is asked it could mean either. Give it another name. [line 17]
+    - The question "unfinished" is named twice. [line 18]
   
   $ sed 's/^about: /about: Other.\nabout: /' good.data > twice.data
   $ vivace check twice.data | sed -n '/^Problems/,/^$/p'
@@ -1350,9 +1318,6 @@ that begins as another keeps its day unless it says its own.
   >   note: text
   >   when: one of today, later
   >   identified by: number
-  > 
-  > repositories:
-  >   register: keeps loans
   > 
   > questions:
   >   overdue: loans where due is before today
@@ -1393,12 +1358,12 @@ that begins as another keeps its day unless it says its own.
   > END
   $ vivace check due.data | sed -n '/^Problems/,/^$/p'
   Problems (6)
-    - In the question "odd": `today` is the day it is, a date, and "note" is text. For the text, write "today". [line 17]
-    - In the question "clash": `today` can be read two ways here: it is the day, a word of the language, and one of the values of "when". Nothing is chosen between them. For the value write "today". [line 19]
-    - "overdue" speaks of `today`, and this example set does not say what day it is. Add `today: YYYY-MM-DD` beneath `examples: no day`. [line 45]
-    - `today:` is a date, written YYYY-MM-DD, and "2026-02-30" is not one. [line 48]
-    - `today:` is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 49]
-    - `today:` is written twice here (also on line 48). It is said once: neither line is taken over the other. [line 49]
+    - In the question "odd": `today` is the day it is, a date, and "note" is text. For the text, write "today". [line 14]
+    - In the question "clash": `today` can be read two ways here: it is the day, a word of the language, and one of the values of "when". Nothing is chosen between them. For the value write "today". [line 16]
+    - "overdue" speaks of `today`, and this example set does not say what day it is. Add `today: YYYY-MM-DD` beneath `examples: no day`. [line 42]
+    - `today:` is a date, written YYYY-MM-DD, and "2026-02-30" is not one. [line 45]
+    - `today:` is a date, written YYYY-MM-DD, and "tomorrow" is not one. [line 46]
+    - `today:` is written twice here (also on line 45). It is said once: neither line is taken over the other. [line 46]
   
   $ vivace ask due.data "a Monday" "how many loans where due is before today"
   how many loans where due is before today, in "a Monday"
@@ -1437,9 +1402,6 @@ form, each checked against the types before it is asked.
   >   back: date, if any
   >   identified by: number
   > 
-  > repositories:
-  >   register: keeps loans
-  > 
   > questions:
   >   overdue: loans where due is before today and back is missing
   >   overdue plainly: loans where due < today and back = missing
@@ -1463,9 +1425,9 @@ form, each checked against the types before it is asked.
   > END
   $ vivace check q.data | sed -n '/^Problems/,/^$/p'
   Problems (3)
-    - In the question "wrong field": A loan has no field "dew". Did you mean "due"? Its fields: number, due, back. [line 17]
-    - In the question "wrong shape": A question in the plain form asks for records: `RECORDS where CONDITION`, or `count(RECORDS where CONDITION)`. [line 18]
-    - In the question "neither": A question asks for records of one type: `loans`, `loans where CONDITION`, `how many loans`. "loans whose due has passed" is not a record of this model. Its records: loans. [line 19]
+    - In the question "wrong field": A loan has no field "dew". Did you mean "due"? Its fields: number, due, back. [line 14]
+    - In the question "wrong shape": A question in the plain form asks for records: `RECORDS where CONDITION`, or `count(RECORDS where CONDITION)`. [line 15]
+    - In the question "neither": A question asks for records of one type: `loans`, `loans where CONDITION`, `how many loans`. "loans whose due has passed" is not a record of this model. Its records: loans. [line 16]
   
   $ vivace ask q.data "a Monday" "overdue plainly"
   overdue plainly (loans where due < today and back = missing), in "a Monday"

@@ -67,12 +67,6 @@ a hold has:
   set aside: a copy, if any
   identified by: title, member
 
-repositories:
-  catalogue: keeps titles, copies, holds
-  membership: keeps members
-  loans register: keeps loans
-  post book: keeps notices
-
 # What facts of the library domain mean in these records. Where an
 # operation of a system says `makes true:` one of them, a scenario
 # checks it after the operation's body has run.

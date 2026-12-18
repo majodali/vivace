@@ -57,7 +57,9 @@ type participant = {
   about : string;
   pline : int;
   holds : fact list;  (** the facts a component keeps, each as a form *)
-  keeps : string list;  (** the repositories of the data model it keeps *)
+  keeps : string list;
+      (** the record types it stores, each by its name in the data model: a
+          repository is a component that stores records (D62) *)
   can : operation list;  (** what it can be asked to do, where that is said *)
   is : string list;  (** the roles it belongs to *)
   each : string option;
@@ -70,7 +72,9 @@ type store = {
   dname : string;
   records : (string * string * string option) list;
       (** a record, its plural, and the kind of the domain it is a record of *)
-  repos : (string * string list) list;  (** a repository and what it keeps *)
+  loose : string list;
+      (** the records nothing identifies: each lives inside the record that
+          holds it, and is stored with that *)
   typed : string -> (string, string) result;  (** a type's words, read *)
   meanings : (string * string * int) list;
       (** a fact of the domain, and the condition on the records it means *)
@@ -169,7 +173,15 @@ type t = {
   summary : string;
   participants : participant list;
   activities : activity list;
+  plurals : (string * string) list;
+      (** of each record of the data model, how many of them are written *)
 }
+
+(** The records a participant stores, as they are written. *)
+let kept_words (s : t) (p : participant) =
+  List.map
+    (fun r -> Option.value (List.assoc_opt r s.plurals) ~default:r)
+    p.keeps
 
 type checked = {
   system : t;
@@ -1017,42 +1029,30 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   List.iter
                     (fun w ->
                       match (record_named (bare w), !store) with
-                      | Some (one, many, _), Some st -> (
+                      | Some (one, many, _), Some st ->
                           effects :=
                             !effects
                             @ [ (v, if v = "reads" then many else an one) ];
-                          match
-                            List.find_opt
-                              (fun (_, kept) -> List.mem one kept)
-                              st.repos
-                          with
-                          | None ->
-                              problem g.line
-                                (Printf.sprintf
-                                   "No repository of %s keeps %s, so nothing \
-                                    can %s one. A record with nothing to \
-                                    identify it is kept inside the record that \
-                                    holds it: name that record."
-                                   st.dname many
-                                   (String.sub v 0 (String.length v - 1)))
-                          | Some (r, _) ->
-                              if
-                                not
-                                  (List.exists
-                                     (fun x -> lower x = lower r)
-                                     keeps)
-                              then
-                                problem g.line
-                                  (Printf.sprintf
-                                     "`%s` %s %s, and %s are kept in the \
-                                      repository %s, which %s does not keep. \
-                                      Leave them to whoever keeps that \
-                                      repository and ask it, or have %s keep \
-                                      it (`keeps: %s`) if nothing else does."
-                                     sentence v
-                                     (if v = "reads" then many else an one)
-                                     many (quoted r) (quoted who) (quoted who) r)
-                          )
+                          if List.mem one st.loose then
+                            problem g.line
+                              (Printf.sprintf
+                                 "Nothing identifies %s, so nothing can %s one \
+                                  on its own. It is kept inside the record \
+                                  that holds it: name that record."
+                                 (an one)
+                                 (String.sub v 0 (String.length v - 1)))
+                          else if
+                            not
+                              (List.exists (fun x -> lower x = lower one) keeps)
+                          then
+                            problem g.line
+                              (Printf.sprintf
+                                 "`%s` %s %s, and %s does not store %s. Leave \
+                                  them to whoever does and ask it, or have %s \
+                                  store them (`keeps: %s`)."
+                                 sentence v
+                                 (if v = "reads" then many else an one)
+                                 (quoted who) many (quoted who) many)
                       | None, Some st ->
                           problem g.line
                             (Printf.sprintf
@@ -1360,20 +1360,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                    (String.concat ", "
                       (List.map (fun (o, _, _) -> o) st.records)));
               (None, [])
-          | Some (one, many, _) ->
-              (* A component that is each a record keeps where they are. *)
+          | Some (one, _, _) ->
+              (* A component or an entity that is each a record stores those
+                 records. *)
               ( Some one,
-                if sort <> Component && sort <> Entity then []
-                else
-                  List.filter_map
-                    (fun (repo, held) ->
-                      if
-                        List.exists
-                          (fun h -> lower h = lower one || lower h = lower many)
-                          held
-                      then Some repo
-                      else None)
-                    st.repos ))
+                if sort <> Component && sort <> Entity then [] else [ one ] ))
     in
     if n = "" then err line "A name is missing before the colon."
     else if undecided n <> None then
@@ -1517,13 +1508,14 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               if sort = Entity then
                 problem g.line
                   (Printf.sprintf
-                     "An entity keeps the repository its own records are in, \
-                      and no other: nothing is written under `keeps:` for %s."
+                     "An entity is its own record and stores no other: nothing \
+                      is written under `keeps:` for %s. Where a component also \
+                      stores it, a step of the activity tells that component."
                      (quoted pname))
               else if sort <> Component then
                 problem g.line
                   (Printf.sprintf
-                     "Only a component keeps the system's records: %s is %s. \
+                     "Only a component stores the system's records: %s is %s. \
                       What a user knows or an external system stores is not in \
                       the system's data model."
                      (quoted pname)
@@ -1532,45 +1524,36 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                 List.filter_map
                   (fun w ->
                     let w = bare w in
-                    match !store with
-                    | None -> Some w
-                    | Some st -> (
-                        match
-                          List.find_opt
-                            (fun (r, _) -> lower r = lower w)
-                            st.repos
-                        with
-                        | None ->
-                            problem g.line
-                              (Printf.sprintf
-                                 "%s is not a repository of %s.%s%s" (quoted w)
-                                 st.dname
-                                 (if st.repos = [] then
-                                    " It has none: name them there under \
-                                     `repositories:`."
-                                  else
-                                    " Its repositories: "
-                                    ^ String.concat ", " (List.map fst st.repos)
-                                    ^ ".")
-                                 (closest w (List.map fst st.repos)));
-                            None
-                        | Some (r, _) -> (
-                            match
-                              List.find_opt
-                                (fun p ->
-                                  List.mem r p.keeps
-                                  && lower p.pname <> lower pname)
-                                !participants
-                            with
-                            | Some p ->
-                                problem g.line
-                                  (Printf.sprintf
-                                     "The repository %s is already kept by %s. \
-                                      One component keeps a repository; the \
-                                      others ask it."
-                                     (quoted r) (quoted p.pname));
-                                None
-                            | None -> Some r)))
+                    match (!store, record_named w) with
+                    | None, _ -> Some w
+                    | Some st, None ->
+                        problem g.line
+                          (Printf.sprintf
+                             "%s is not a record of %s. Beneath `keeps:` stand \
+                              the records a component stores, as `keeps: \
+                              %s`.%s"
+                             (quoted w) st.dname
+                             (String.concat ", "
+                                (List.filteri
+                                   (fun i _ -> i < 2)
+                                   (List.filter_map
+                                      (fun (one, many, _) ->
+                                        if List.mem one st.loose then None
+                                        else Some many)
+                                      st.records)))
+                             (closest w
+                                (List.map (fun (_, many, _) -> many) st.records)));
+                        None
+                    | Some st, Some (one, many, _) ->
+                        if List.mem one st.loose then (
+                          problem g.line
+                            (Printf.sprintf
+                               "%s cannot store %s on their own: nothing \
+                                identifies %s, so it lives inside the record \
+                                that holds it and is stored with that."
+                               (quoted pname) many (an one));
+                          None)
+                        else Some one)
                   (list_of (after "keeps:" g.text))
               in
               participants :=
@@ -1586,28 +1569,24 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                         match !store with
                         | None -> []
                         | Some st ->
-                            List.concat_map
-                              (fun r ->
-                                List.filter_map
-                                  (fun one ->
-                                    let kind =
-                                      match record_named one with
-                                      | Some (_, _, Some k) -> k
-                                      | _ -> one
-                                    in
-                                    Option.map
-                                      (fun (k : Domain.kind) ->
-                                        {
-                                          said = "every fact about " ^ k.plural;
-                                          form = "kind:" ^ k.singular;
-                                        })
-                                      (List.find_opt
-                                         (fun (k : Domain.kind) ->
-                                           lower k.singular = lower kind)
-                                         !kinds))
-                                  (Option.value
-                                     (List.assoc_opt r st.repos)
-                                     ~default:[]))
+                            ignore st;
+                            List.filter_map
+                              (fun one ->
+                                let kind =
+                                  match record_named one with
+                                  | Some (_, _, Some k) -> k
+                                  | _ -> one
+                                in
+                                Option.map
+                                  (fun (k : Domain.kind) ->
+                                    {
+                                      said = "every fact about " ^ k.plural;
+                                      form = "kind:" ^ k.singular;
+                                    })
+                                  (List.find_opt
+                                     (fun (k : Domain.kind) ->
+                                       lower k.singular = lower kind)
+                                     !kinds))
                               kept
                       in
                       let fresh =
@@ -1616,7 +1595,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                             not (List.exists (fun h -> h.form = f.form) p.holds))
                           follows
                       in
-                      { p with keeps = p.keeps @ kept; holds = p.holds @ fresh }
+                      {
+                        p with
+                        keeps =
+                          p.keeps
+                          @ List.filter (fun k -> not (List.mem k p.keeps)) kept;
+                        holds = p.holds @ fresh;
+                      }
                     else p)
                   !participants)
             else if lower (String.trim g.text) = "can:" then (
@@ -1795,8 +1780,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   !participants)
             else
               err g.line
-                "Under a participant belong `keeps:` with the repositories it \
-                 keeps, `can:` with what it can be asked to do, `holds:` with \
+                "Under a participant belong `keeps:` with the records it \
+                 stores, `can:` with what it can be asked to do, `holds:` with \
                  the facts it keeps, and `is:` with the roles it belongs to.")
           c.children)
       n.children
@@ -1821,6 +1806,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   (* A thing reached through a field that points: `the hold's member` (D57,
      b). What stands before `'s` is a thing of the activity, or reached so;
      what follows is a field of its record that is one other record. *)
+  (* Who gave a thing that a step's answer named: the participant asked. *)
+  let giver_of : (string, string) Hashtbl.t = Hashtbl.create 8 in
   let rec reached (fill : string) : (Domain.thing, string) result option =
     let cut =
       let n = String.length fill in
@@ -1891,7 +1878,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                             "%s of %s may be missing, so %s cannot be relied \
                              on to be there."
                             (quoted field) (article one) (quoted fill)))
-                | Some (_, target, false) ->
+                | Some (_, target, false) -> (
                     let kind =
                       match
                         List.find_opt
@@ -1901,7 +1888,55 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       | Some (o, _, k) -> Option.value k ~default:o
                       | None -> target
                     in
-                    Some (Ok Domain.{ kind; name = lower fill })
+                    (* A field that points to a record is followed only among
+                       what one component stores (D62). *)
+                    let stores (p : participant) r =
+                      List.exists (fun k -> lower k = lower r) p.keeps
+                    in
+                    let plural r =
+                      match
+                        List.find_opt
+                          (fun (o, _, _) -> lower o = lower r)
+                          st.records
+                      with
+                      | Some (_, many, _) -> many
+                      | None -> r
+                    in
+                    let nobody =
+                      not (List.exists (fun p -> p.keeps <> []) !participants)
+                    in
+                    match Hashtbl.find_opt giver_of (lower base) with
+                    | _ when nobody || List.mem target st.loose ->
+                        Some (Ok Domain.{ kind; name = lower fill })
+                    | Some g
+                      when match find g with
+                           | Some p -> not (stores p target)
+                           | None -> false ->
+                        Some
+                          (Error
+                             (Printf.sprintf
+                                "%s was given by %s, which does not store %s: \
+                                 there %s is known only by what identifies it, \
+                                 so %s cannot be reached. Have %s store %s too \
+                                 (`keeps:`), or have the activity ask whoever \
+                                 stores them."
+                                (quoted base) (quoted g) (plural target)
+                                (article target) (quoted fill) (quoted g)
+                                (plural target)))
+                    | None
+                      when not
+                             (List.exists
+                                (fun p -> stores p one && stores p target)
+                                !participants) ->
+                        Some
+                          (Error
+                             (Printf.sprintf
+                                "No participant stores both %s and %s, so %s \
+                                 cannot be reached: a field that points to a \
+                                 record is followed only among what one \
+                                 component stores."
+                                (plural one) (plural target) (quoted fill)))
+                    | _ -> Some (Ok Domain.{ kind; name = lower fill }))
                 | None ->
                     Some
                       (Error
@@ -2101,6 +2136,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
          with
         | Some k, Some p when content <> "" -> (
             let name, _ = answer_name (after "gives:" k.text) in
+            Hashtbl.replace giver_of (lower name) p.pname;
             match List.find_opt (fun o -> cuts_of o content <> []) p.can with
             | Some ({ gives_when = Some way; _ } as o) when starts "the " name
               -> (
@@ -2890,6 +2926,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     things_now := [];
     values_now := [];
     given_now := [];
+    Hashtbl.reset giver_of;
     bound_now := [];
     List.iter
       (fun (c : Source.node) ->
@@ -3266,6 +3303,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         summary = !summary;
         participants = !participants;
         activities = !activities;
+        plurals =
+          (match !store with
+          | Some st -> List.map (fun (one, many, _) -> (one, many)) st.records
+          | None -> []);
       }
     in
     (* What a fuller model would say. *)
@@ -3312,19 +3353,34 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     if system.activities = [] then
       still 1 "No activity is described yet (`activity NAME`).";
     (match !store with
-    | Some st ->
-        List.iter
-          (fun (r, _) ->
-            if
-              not
-                (List.exists (fun p -> List.mem r p.keeps) system.participants)
-            then
+    | Some st -> (
+        if
+          (* Where some participant stores records, a record no one stores is
+           still open. *)
+          List.exists (fun p -> p.keeps <> []) system.participants
+        then
+          match
+            List.filter_map
+              (fun (one, many, _) ->
+                if
+                  (not (List.mem one st.loose))
+                  && not
+                       (List.exists
+                          (fun p -> List.mem one p.keeps)
+                          system.participants)
+                then Some many
+                else None)
+              st.records
+          with
+          | [] -> ()
+          | unkept ->
               still 0
                 (Printf.sprintf
-                   "No component keeps the repository %s of %s yet (`keeps: \
-                    %s` beneath a component)."
-                   (quoted r) st.dname r))
-          st.repos
+                   "No component stores the %s of %s yet (`keeps: %s` beneath \
+                    a component)."
+                   (String.concat ", " unkept)
+                   st.dname
+                   (String.concat ", " unkept)))
     | None -> ());
     List.iter
       (fun p ->
@@ -3799,7 +3855,8 @@ let show (s : t) : string =
                 | [] -> "none yet"
                 | l -> String.concat ", " (List.map (fun q -> q.pname) l));
             if p.keeps <> [] then
-              Printf.bprintf b "      keeps: %s\n" (String.concat ", " p.keeps);
+              Printf.bprintf b "      keeps: %s\n"
+                (String.concat ", " (kept_words s p));
             if p.can <> [] then
               Printf.bprintf b "      can: %s\n"
                 (String.concat "; " (List.map (fun o -> o.oname) p.can)))
@@ -3898,7 +3955,7 @@ let show_one (s : t) name : (string, string) result =
       in
       if p.keeps <> [] then (
         Printf.bprintf b "\nKeeps\n";
-        List.iter (fun r -> Printf.bprintf b "  - %s\n" r) p.keeps);
+        List.iter (fun r -> Printf.bprintf b "  - %s\n" r) (kept_words s p));
       if p.can <> [] then (
         Printf.bprintf b "\nCan\n";
         List.iter

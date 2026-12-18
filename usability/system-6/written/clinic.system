@@ -10,13 +10,13 @@ users:
 
 components:
   patient list: keeps the patients
-    keeps: patient list
+    keeps: patients
     can:
       register {name: text} born {born: date} [with telephone {phone: text}]
   staff list: keeps the clinicians
-    keeps: staff list
+    keeps: clinicians
   diary: keeps the appointments and the notes written at each
-    keeps: diary
+    keeps: appointments
     can:
       book {patient} with {clinician} on {day: date}
       note {words: text} at {appointment}

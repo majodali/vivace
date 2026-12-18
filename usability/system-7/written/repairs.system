@@ -14,13 +14,13 @@ users:
 
 components:
   customer book: keeps the customers and their bicycles
-    keeps: customer book
+    keeps: customers, bicycles
     can:
       is {phone: text} known
       register {name: text} with {phone: text} [and email {email: text}]
       enter {customer}'s bicycle {frame number: text}, make {make: text}, kind {kind: text}
   job sheet: keeps the repair jobs and the work done in each
-    keeps: job sheet
+    keeps: repair jobs
     can:
       book a job for {bicycle}
       start {repair job}

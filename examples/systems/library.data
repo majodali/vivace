@@ -67,12 +67,6 @@ a hold has:
   set aside: a copy, if any
   identified by: title, member
 
-repositories:
-  catalogue: keeps titles, copies, holds
-  membership: keeps members
-  loans register: keeps loans
-  post book: keeps notices
-
 # What facts of the library domain mean in these records. Where an
 # operation of a system says `makes true:` one of them, a scenario
 # checks it after the operation's body has run.
@@ -129,12 +123,12 @@ operations:
   another morning has come
   note that {member} has been reminded that {copy} is waiting
     makes true: {member} has been reminded that {copy} is waiting
-  lend {copy} to {member}
+  lend {copy} to {member} at {street: text} in {town: text}
     gives: a loan
     ends: lent, already out
     already out when: exists(loans where copy = {copy} and returned on is missing)
     does:
-      add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = {member}.address
+      add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = (street = {street}, town = {town})
     makes true: {copy} is lent to {member}
     adds: a loan
   take {copy} back from {member}

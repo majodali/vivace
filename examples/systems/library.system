@@ -19,13 +19,10 @@ users:
   desk staff: lend books and take them back at the desk
 
 components:
-  membership: keeps who the members are
-    keeps: membership
+  catalogue: shows which copies are in, and keeps the holds and who the members are
+    keeps: titles, copies, holds, members
     can:
       enrol {name: text} of {street: text} in {town: text} with card {card number: text}
-  catalogue: shows which copies are in, and keeps the holds
-    keeps: catalogue
-    can:
       is a copy of {title} in
       place a hold for {member} on {title}
       is {title} held
@@ -36,9 +33,9 @@ components:
       another morning has come
       note that {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
-    keeps: loans register
+    keeps: loans
     can:
-      lend {copy} to {member}
+      lend {copy} to {member} at {street: text} in {town: text}
       take {copy} back from {member}
       renew the loan of {copy}
   hold clock: fires each morning for every copy set aside; set up where the catalogue runs
@@ -81,7 +78,7 @@ activity Get a title that is out
     to collect it:
       member tells desk staff: I have come for my held copy
       in any order:
-        desk staff sets in loans register: lend the copy to the member
+        desk staff sets in loans register: lend the copy to the member at the street in the town
           ends: lent, already out
           when already out:
             stops
@@ -121,7 +118,7 @@ activity Join the library
   goal: someone who was not on the library's books is, and can borrow and wait for titles
   needs: count(members where name = {name}) = 0
   newcomer tells desk staff: I would like to join, and here are my name and address
-  desk staff sets in membership: enrol the name of the street in the town with card the card number
+  desk staff sets in catalogue: enrol the name of the street in the town with card the card number
     gives: the newcomer (a member)
     ends: enrolled, card in use
     when card in use:
@@ -139,6 +136,8 @@ scenario Tom gets the copy Ana brings back
   the title: Middlemarch
   the copy: B-104
   the member: M-9
+  the street: 4 Mill Lane
+  the town: Ely
   the borrower: M-7
   member chooses: to collect it
   expect:
@@ -177,21 +176,25 @@ scenario Tom asks twice
 
 # One operation, tried alone: an ending no activity above reaches.
 scenario A copy that is out cannot be lent
-  of operation: lend {copy} to {member}
+  of operation: lend {copy} to {member} at {street: text} in {town: text}
   from: before Tom asks
   today: 2026-12-10
   the copy: B-104
   the member: M-9
+  the street: 4 Mill Lane
+  the town: Ely
   expect:
     ends: already out
     count(loans where copy = {copy}): 1
 
 scenario A copy on the shelf is lent
-  of operation: lend {copy} to {member}
+  of operation: lend {copy} to {member} at {street: text} in {town: text}
   from: before Tom asks
   today: 2026-12-10
   the copy: B-220
   the member: M-9
+  the street: 4 Mill Lane
+  the town: Ely
   expect:
     ends: lent
     loans where member = {member}: B-220 / 2026-12-10

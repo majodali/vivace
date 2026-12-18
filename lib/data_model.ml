@@ -106,8 +106,6 @@ type query = {
       (** the condition as written, where the question is in the plain form *)
 }
 
-type repo = { pname : string; pline : int; keeps : string list }
-
 type meaning = {
   mfact : string;  (** a fact of the domain, as written: `{copy} is on loan` *)
   mcond : string;  (** the condition on the records it means, as written *)
@@ -121,7 +119,6 @@ type t = {
   domain : string option;
   summary : string;
   records : record list;
-  repos : repo list;
   questions : (string * string * query) list;  (** name, as written, read *)
   meanings : meaning list;
   operations : Source.node list;
@@ -465,6 +462,11 @@ let rec pointers records (r : record) values : (string * string * string) list =
 type state = (string * row list) list
 (** The records kept, by record type. *)
 
+(** The record types whoever is changing the records stores, where that is
+    known. A field that points to a record of a type stored elsewhere is then
+    not looked up: that record is known only by what identifies it (D62). *)
+let stored : string list option ref = ref None
+
 let rows_in (st : state) rn : row list =
   Option.value ~default:[] (List.assoc_opt rn st)
 
@@ -597,10 +599,11 @@ let row_faults records (st : state) (r : record) (row : row) : string list =
     (fun (f, n, k) ->
       let o = Option.get (find_record records n) in
       if
-        not
-          (List.exists
-             (fun (u : row) -> key_text o u.values = k)
-             (rows_in st n))
+        (match !stored with None -> true | Some kept -> List.mem n kept)
+        && not
+             (List.exists
+                (fun (u : row) -> key_text o u.values = k)
+                (rows_in st n))
       then
         fault
           (Printf.sprintf "%s points to the %s %s, and there is no such %s."

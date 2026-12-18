@@ -1805,3 +1805,49 @@ What is understood, what it changes and four points asked are in
 
 **Nothing is built.** Asked: §13.2 (c), and §13.3 (a) to (d).
 
+## D63. A repository is a component; what a scenario starts from (2026-12-18)
+
+**Ruled** by the maintainer: "Approve recommendations", on the five
+put with D62:
+
+- domains/system.md §13.2 (c): A. A scenario says what each
+  component begins with; a start named once for the system waits.
+- §13.3 (a): A. One component may store several types.
+- §13.3 (b): A. A field that points to a record is followed only
+  among what one component stores.
+- §13.3 (c): A. An entity is its own record; where a repository
+  also holds it, the activity says so in a step.
+- §13.3 (d): §13.3 and §13.2 built together.
+
+Confirmed with them, by the same approval: the reading of D62 (d),
+that an activity may hold records of several models and only plain
+values pass from one model's operation to another's.
+
+**Built:** §13.3 whole and §13.2 (c);
+[domains/system.md §13.3](domains/system.md#133-a-repository-is-a-component-not-part-of-a-data-model).
+`repositories:` is refused in a data model; `keeps:` names record
+types; each component's records are its own; an operation is held
+to what its component stores; `from:` may say what each component
+begins with; `in COMPONENT:` beneath `expect:`. Pinned in
+`test/system.t` and `test/data.t`. Every example and trial record
+was moved to the new form.
+
+**Not built:** §13.2 (a), `data: NAME` beneath a component, and with
+it (b) and (d). This departs from (d) above: the two were to be
+built together. What is left is said in §13.2.
+
+**Chosen in building, open to correction:** six points, listed in
+§13.3. Two need the maintainer's eye:
+
+1. `in COMPONENT:` beneath `expect:` is notation nobody ruled on.
+2. The library example was restructured to fit §13.3 (b): the
+   `membership` component is gone and `lend` takes an address as
+   two values. Finding F64 argues the rule may be too strict where
+   a step only names the record a field points to.
+
+**Changed outside what was asked:** D61's rule that an entity keeps
+the repository its records are in now reads: an entity is its own
+record and stores no other. The trial records under `usability/`
+were edited in place, as with D56; `usability/system-8/written`
+also had `lend` changed as the example's was.
+

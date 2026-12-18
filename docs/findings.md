@@ -39,6 +39,7 @@ listed here until a model replaces it.
 | H12 | Partly paid (D47): expressions are a tree with a check and an evaluator (`lib/expr.ml`), read by a hand-written parser. Statements are still read by hand in `lib/run.ml`, and the questions of a `.data` file have their own conditions and their own reader (`Data.parse_cond`, `Data.holds`) | One model of expressions and statements, shared by questions, bodies, scenarios and the logic side of the fact notation; each written form a mapping to it |
 | H13 | Each reader cuts its own text: what a value is, what quotes do and where a list is cut are written separately in `lib/system.ml`, `lib/data.ml`, `lib/expr.ml` and the plan and fact readers, and D49 made them agree case by case, by hand. What "one word away from a fact" means (`Domain.Tools.near`) is a measure in host code | A declared grammar with one tokenizer under it, which can be checked once for two rules that match one text |
 | H14 | Operations are written in the data model (D56), but still read by the system reader (`lib/system.ml`) and run by `lib/run.ml` from a scenario of a system. The data model's own check of them (`operation_problems` in `lib/registry.ml`) builds a stand-in system of one component and keeps what is said of the data model's lines | Operations read and run by the data model's own code; an example set that applies one |
+| H15 | What a component's operation may read is found by a list the expression checker writes to as it goes (`Expr.read_log`), and a pointer to a record stored elsewhere is let pass by a setting the runner flips while an operation runs (`Data_model.stored`). Both are state outside the model, set and unset by hand | "What this expression reads" as a result of checking it; "what is stored here" as part of the records a body is run on |
 
 ### H8. Reading and reporting, three times over
 
@@ -1329,3 +1330,37 @@ and letting a step name more of what an operation gives.
   domain's facts. The library's "has been reminded" fact moved to
   its domain (D56). Whether a system's own `facts:` still has a use
   for anything an operation makes true is open.
+
+### F64. Building D62: a repository as a component, and what following a pointer costs
+
+Not from a trial: seen while moving repositories out of the data
+model and giving each component its own records.
+
+- **The move itself was small for the examples.** Of the systems in
+  `examples/` and the trial records, only the library broke a new
+  rule. The others already had each operation on the component that
+  stored what it touched.
+- **"Followed only among what one component stores" reads harder on
+  a step than on an operation.** In an operation the rule is plainly
+  right: `lend` read the member's address from a component with no
+  members, and now takes the street and town as values. In a step
+  the library's `the hold's member` only *names* the member, and the
+  hold already holds what identifies that member; nothing of the
+  member's record is read. The rule as ruled refuses it all the
+  same, so the catalogue was made to store the members and the
+  `membership` component went. Naming the one a field points to, and
+  reading that one's fields, may be two things; the ruling treats
+  them as one. *Put to the maintainer.*
+- **Only plain values pass between components, and an address is
+  not one.** To pass where a member lives, `lend` takes two texts.
+  A record held inside another (D53) cannot be handed from one
+  component's operation to the next. Wider records will want it.
+- **Two stores of one type at once made `expect:` ambiguous**, and
+  D49 says an ambiguous line is refused, so `in COMPONENT:` had to
+  be added before any such scenario could expect anything. `needs:`
+  and `achieves:` have the same gap and no form yet.
+- **A second store goes stale with nothing said.** In the test, a
+  board that begins empty refuses "show the job as done" for a job
+  only the book has. That is the model working; nothing in it yet
+  says that one store is meant to follow another.
+

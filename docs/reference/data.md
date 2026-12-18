@@ -265,30 +265,23 @@ does not have, a field left out that is not `if any`, two records
 identified by the same values, and a pointer to a record that the
 example set does not have.
 
-## Repositories
+## Where records are stored
 
-A repository is where records are kept. Every record that is
-identified is kept in at least one. (A record listed under two
-repositories is, as built, one collection with two names:
-separate collections are proposed, not built.)
+A data model does not say. A repository is a component of a system
+that stores records ([system.md](system.md), "What a component keeps
+and can do"), and several components may each store records of one
+type. `repositories:` in a data model is refused, with a message
+that says where it goes.
 
-```
-repositories:
-  catalogue: keeps titles, copies
-  loans register: keeps loans, holds
-```
-
-Every repository can do the same five things: add a record, get one
-by what identifies it, find those where a condition holds, change
-one, and remove one. A record that is not identified is not kept on
-its own; it is kept inside the record that holds it. The section is
-optional; once it is there, `check` lists any identified record that
-nothing keeps.
+Whatever stores records can add one, get one by what identifies it,
+find those where a condition holds, change one, and remove one. A
+record that is not identified is not stored on its own; it is stored
+inside the record that holds it.
 
 ## Operations
 
 An operation is something that can be done to the records beyond
-what every repository can do. It is defined here, with the data, so
+what whatever stores them can always do. It is defined here, with the data, so
 that what keeps the data consistent and correct is said in one
 place. The section is optional.
 
@@ -482,7 +475,7 @@ A fact the model gives a meaning (below) can be said of the record
 at hand, in the plain form, as `this`: `repair jobs where this is
 finished`. `show` says of each question in which form it was read.
 
-`repositories:`, `questions:`, `facts:`, records and example sets may stand in
+`questions:`, `facts:`, records and example sets may stand in
 any order, except that an example set must come after one it begins
 as. `about:`, `domain:` and `record of:` are said once where they
 stand; a second is a problem. Two identified records may not have
