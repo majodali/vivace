@@ -1886,3 +1886,20 @@ reference/data.md, "Repositories", and reference/system.md.
 refused; it has the new meaning. The older form (`NAME: keeps
 RECORDS`) is refused with the new one shown.
 
+## D66. A data model named beneath a component: built (2026-12-18)
+
+Ruled as D62 (a) B, (b), (d); held for D64, which D65 settled
+without changing where the model is named. **Built:**
+`data: NAME` beneath a component;
+[domains/system.md §13.2](domains/system.md#132-a-system-on-several-data-models).
+Pinned in `test/system.t` on a workshop whose stockroom has a data
+model of its own.
+
+**Chosen in building, open to correction:** five points, listed in
+§13.2. The two that are choices of meaning: the top-level `data:`
+stays as the default, and a thing crosses from one model to another
+by its kind and what identifies it.
+
+**Not built:** `implements: NAME of MODEL`, floated in D64. One
+way to name a component's model is enough until another is wanted.
+

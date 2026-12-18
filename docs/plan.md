@@ -168,7 +168,7 @@ eight points put to the maintainer in its `results.md`.
 D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
-start (D54 point 2); a data model named for a component (D62 (a), by `implements: NAME of MODEL`, D64; [domains/system.md §13.2](domains/system.md#132-a-system-on-several-data-models)), the rest of D63 having been built;
+start (D54 point 2); the maintainer's view of what was chosen in building D63, D65 and D66 (listed in domains/system.md §13.2 to §13.4);
 the maintainer's view of finding F64 (naming the record a field points to, against reading it);
 an example set that applies an operation (D56, not built);
 a trial of increment 9 and of operations written in the data model. Standing evidence, three trials long:

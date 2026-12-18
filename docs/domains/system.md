@@ -1080,9 +1080,7 @@ Ruled (D61) and built: an `entities:` section. It is now
 
 ### 13.2 A system on several data models
 
-*Ruled (D60, D62, D63). Built: (c), what a scenario starts from.
-Not built: (a), a data model named beneath a component, and so (b)
-and (d), which need a second model to mean anything.*
+*Ruled (D60, D62, D63); built (D63, D66).*
 
 **The purpose.** "A system model can have multiple data models -
 typically if different components need them" (D60). As built a
@@ -1129,14 +1127,42 @@ week`, is kept: every component takes its part of that one set.
 Not built: (B), a start named once for the system (`starts:`). It
 waits until scenarios are seen to repeat their starts.
 
-**What is left to build.** `data: NAME` beneath a component, with
-its `keeps:` and `can:` read in that model. The reader holds one
-data model for the whole system today, and every name it looks up
-(a record, an operation, a fact's meaning, a thing's kind) is looked
-up there; with (a) each is looked up in the model of the component
-at hand, and an activity's things belong each to one model. The
-runner already holds each component's records apart (§13.3), so a
-second model changes the reader and not the run.
+**(a), (b), (d) as built (D66).**
+
+```
+components:
+  book: the record of every job
+    implements: job book
+  stockroom: the parts, kept apart from the jobs
+    data: Parts
+    implements: stock book
+```
+
+| | As built |
+|---|---|
+| Naming | `data: NAME` beneath a component. What it implements, stores and can do is read in that model. Only a component names one, and one only |
+| The system's own | `data: NAME` at the top stays: it is the model of every component that names none, and of the activities' things |
+| Records apart | A component with its own model has its own records. Nothing in one model points into another, since each type is read in its own model |
+| A thing handed across | A thing of the activity is of a kind of the domain. A component's own model knows it as its own record of that kind (`record of: job`), by what identifies it: the workshop's job is the stockroom's job slip |
+| Plain values | Pass as they are |
+| A scenario | Says what each begins with (`stockroom: a full shelf`, a set of its own model) and asks it `in stockroom:`. A line outside `in` is asked of the system's own model |
+| Messages | A line of a component's model is given as "line N of the data model NAME" |
+
+**Chosen in building, open to correction.**
+
+1. The top-level `data:` is kept as the default. The ruling said
+   "beneath each component"; a system of one model would otherwise
+   say it for each.
+2. A thing crosses by its kind and what identifies it. D62 (d) says
+   only simple values pass: what identifies a record is taken as
+   one. No field of the record crosses.
+3. A thing whose kind has a record only in a component's own model
+   may still be named in `concerns:` and by a scenario.
+4. A fact's meaning in the records (`facts:` of a data model) is
+   read from the system's own model only.
+5. Which component a step is with is found from the step's words
+   before it is read, to know which model reads it. A participant
+   that is each a record of another model is not handled.
 
 ### 13.3 A repository is a component, not part of a data model
 

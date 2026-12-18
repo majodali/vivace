@@ -3081,3 +3081,193 @@ that implements one, a sentence listed again.
     - "renew the loan of {copy}" is said twice of "loans register". [line 38]
   
   $ cd ..
+
+A component may name a data model of its own (D62): `data: NAME`
+beneath it. What it stores, implements and can do is read in that
+model, and its records are apart. A thing of the activity is known
+to it by what identifies it, as its own record of that kind; plain
+values pass as they are.
+
+  $ mkdir models && cd models
+  $ cat > workshop.domain <<END
+  > domain: workshop
+  > about: jobs done in a workshop
+  > 
+  > kinds: job, part
+  > 
+  > facts:
+  >   {job} is closed
+  >     about: The work is done.
+  >     not so: {job} is not closed
+  > END
+  $ cat > jobs.data <<END
+  > data Jobs
+  > domain: workshop
+  > about: Jobs in a workshop.
+  > 
+  > a job has:
+  >   record of: job
+  >   number: text
+  >   state: one of open, done
+  >   identified by: number
+  > 
+  > repositories:
+  >   job book:
+  >     stores: jobs
+  >     operations:
+  >       close {job}
+  >         makes true: {job} is closed
+  >         does:
+  >           change {job}: state = done
+  > 
+  > facts:
+  >   {job} is closed
+  >     means: {job}.state = done
+  > 
+  > examples: one open
+  >   jobs:
+  >     | number | state |
+  >     | J-1    | open  |
+  > END
+  $ cat > parts.data <<END
+  > data Parts
+  > domain: workshop
+  > about: What the stockroom has, and which job each part went to.
+  > 
+  > a part has:
+  >   record of: part
+  >   part number: text
+  >   in stock: number
+  >   identified by: part number
+  > 
+  > a fitting has:
+  >   part: a part
+  >   for job: text
+  >   identified by: part, for job
+  > 
+  > a job slip has:
+  >   record of: job
+  >   number: text
+  >   identified by: number
+  > 
+  > repositories:
+  >   stock book:
+  >     stores: parts, fittings, job slips
+  >     operations:
+  >       take a {part} for job {job number: text}
+  >         ends: taken, none left
+  >         none left when: {part}.in stock = 0
+  >         does:
+  >           change {part}: in stock = {part}.in stock - 1
+  >           add fitting: part = {part}, for job = {job number}
+  >       open a slip for {job slip}
+  >         does:
+  >           add job slip: number = {job slip}
+  > 
+  > examples: a full shelf
+  >   parts:
+  >     | part number | in stock |
+  >     | P-7         | 2        |
+  > END
+  $ cat > desk.system <<END
+  > system Desk
+  > domain: workshop
+  > data: Jobs
+  > about: A desk with a book of jobs, and a stockroom with records of its own.
+  > 
+  > users:
+  >   clerk: keeps the book
+  > 
+  > components:
+  >   book: the record of every job
+  >     implements: job book
+  >   stockroom: the parts, kept apart from the jobs
+  >     data: Parts
+  >     implements: stock book
+  > 
+  > activity Fit a part and close
+  >   started by: clerk
+  >   goal: the job has its part and is closed
+  >   concerns: a job, a part
+  >   clerk asks stockroom: take a the part for job the job number
+  >     ends: taken, none left
+  >     when none left:
+  >       stops
+  >   clerk asks stockroom: open a slip for the job
+  >   clerk asks book: close the job
+  > 
+  > scenario A part for J-1
+  >   of: Fit a part and close
+  >   from:
+  >     book: one open
+  >     stockroom: a full shelf
+  >   the job: J-1
+  >   the part: P-7
+  >   the job number: J-1
+  >   expect:
+  >     ends: done
+  >     {job}.state: done
+  >     in stockroom:
+  >       count(fittings where for job = "J-1"): 1
+  >       parts where in stock = 1: P-7
+  > END
+  $ vivace check desk.system | sed -n '1p;/^Problems/,/^$/p;/^Scenarios/p'
+  Desk (a system): 1 user, 2 components, 0 external systems, 1 activity
+  Scenarios: 1 run, 1 as expected.
+  $ vivace show desk.system | sed -n '/^Components/,/^$/p'
+  Components
+    book: the record of every job
+        implements: job book
+        keeps: jobs
+        can: close {job}
+    stockroom: the parts, kept apart from the jobs
+        data: Parts
+        implements: stock book
+        keeps: parts, fittings, job slips
+        can: take a {part} for job {job number: text}; open a slip for {job slip}
+  
+  $ vivace show desk.system "A part for J-1" | sed -n '/^What happened/,$p'
+  What happened
+    1. clerk asks stockroom: take a the part for job the job number  -> taken
+         changed the part P-7: in stock = 1; added the fitting P-7 / J-1: part = P-7, for job = J-1
+    2. clerk asks stockroom: open a slip for the job
+         added the job slip J-1: number = J-1
+    3. clerk asks book: close the job
+         changed the job J-1: state = done; so: the job is closed
+  
+  Ended: done
+  
+  Afterwards
+    ends: done
+    {job}.state: done
+    in stockroom: count(fittings where for job = "J-1"): 1
+    in stockroom: parts where in stock = 1: P-7
+
+A problem in a component's own model says which model. Only a
+component names one, and one only; a line that does not say whose
+records it asks is not asked of a model apart.
+
+  $ sed -i 's/in stock = {part}.in stock - 1/in stok = {part}.in stock - 1/' parts.data
+  $ vivace check desk.system | sed -n '/^Problems/,/^$/p'
+  Problems (1)
+    - A part has no field "in stok". Did you mean "in stock"? Its fields: part number, in stock. [line 29 of the data model Parts]
+  
+  $ sed -i 's/in stok = /in stock = /' parts.data
+  $ t () { sed "$1" desk.system > t.system; vivace check t.system | sed -n '/could not/,$p;/^Problems/,/^$/p'; }
+  $ t 's/^  clerk: keeps the book$/&\n    data: Parts/'
+  Problems (1)
+    - Only a component names a data model of its own. [line 8]
+  
+  $ t 's/^    data: Parts$/&\n    data: Jobs/'
+  Problems (1)
+    - A component names one data model. [line 14]
+  
+  $ t 's/^    data: Parts$/    data: Pats/'
+  The system could not be read (1 error).
+  
+    line 13: There is no data model named "Pats" beside this system. A data model is a file ending in .data that begins `data Pats`. Found here: Jobs, Parts.
+  $ t 's/^    {job}.state: done$/    count(parts): 1/'
+  Problems (1)
+    - "parts" names no records of Jobs. Its records: jobs. [line 37]
+  
+  $ cd ..

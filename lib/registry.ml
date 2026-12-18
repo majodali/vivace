@@ -303,7 +303,7 @@ let system_domain ~read_file ~dir name ~extra =
   | Ok (c, _) -> Ok (Model.domain c.model)
 
 (* What a system is given of the data model it names. *)
-let store_of (d : Data.t) : System.store =
+let store_of ?(k = 1) (d : Data.t) : System.store =
   System.
     {
       dname = d.name;
@@ -344,7 +344,7 @@ let store_of (d : Data.t) : System.store =
                   | _ -> None)
                 r.fields ))
           d.records;
-      operations = List.map System.in_data d.operations;
+      operations = List.map (System.in_model k) d.operations;
     }
 
 (* A data model's operations are checked by the reader of a system's (debt
@@ -375,13 +375,12 @@ let operation_problems ~read_file ~dir ~domain_name (d : Data.t) : string list =
               let s = String.trim o.text in
               let k = String.length s in
               let s =
-                if k > 0 && s.[k - 1] = ':' then String.trim (String.sub s 0 (k - 1))
+                if k > 0 && s.[k - 1] = ':' then
+                  String.trim (String.sub s 0 (k - 1))
                 else s
               in
               if
-                List.exists
-                  (fun (p : Data.repo) -> List.mem s p.offers)
-                  d.repos
+                List.exists (fun (p : Data.repo) -> List.mem s p.offers) d.repos
               then None
               else Some ("      " ^ s))
             d.operations
@@ -597,6 +596,10 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
           (* The data model a system names is a file beside it that calls
              itself that. *)
           let found_data : Data.t option ref = ref None in
+          (* Every data model read for this system, in order: the system's
+             own and those its components name (D62). *)
+          let loaded : Data.t list ref = ref [] in
+          System.model_names := [];
           let data name : (System.store, string) result =
             let want = String.lowercase_ascii (String.trim name) in
             let files =
@@ -676,9 +679,20 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                          "The data model %s has problems, so a system that \
                           keeps it cannot be read. Run `vivace check %s`."
                          c.data.name where)
-                | Ok c ->
-                    found_data := Some c.data;
-                    Ok (store_of c.data))
+                | Ok c -> (
+                    let rec index i = function
+                      | [] -> None
+                      | (x : Data.t) :: _ when x.name = c.data.name -> Some i
+                      | _ :: rest -> index (i + 1) rest
+                    in
+                    match index 1 !loaded with
+                    | Some k -> Ok (store_of ~k c.data)
+                    | None ->
+                        loaded := !loaded @ [ c.data ];
+                        System.model_names :=
+                          List.map (fun (x : Data.t) -> x.name) !loaded;
+                        if !found_data = None then found_data := Some c.data;
+                        Ok (store_of ~k:(List.length !loaded) c.data)))
           in
           (* Scenarios are run once the system and its data are read. *)
           let read =
@@ -702,6 +716,26 @@ let run ~(read_file : string -> (string, string) result) ?as_of q path :
                            }),
                         [] )
                 | Some d ->
+                    let d =
+                      (* The system's own, where it names one. *)
+                      match
+                        List.find_opt
+                          (fun (x : Data.t) -> Some x.name = c.system.data)
+                          !loaded
+                      with
+                      | Some x -> x
+                      | None -> d
+                    in
+                    Run.models :=
+                      List.filter_map
+                        (fun (p : System.participant) ->
+                          Option.bind p.model (fun m ->
+                              Option.map
+                                (fun x -> (String.lowercase_ascii p.pname, x))
+                                (List.find_opt
+                                   (fun (x : Data.t) -> x.name = m)
+                                   !loaded)))
+                        c.system.participants;
                     let problems, results = Run.all c.system d in
                     Ok
                       ( {

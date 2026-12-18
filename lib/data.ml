@@ -2578,8 +2578,8 @@ let show (d : t) : string =
         List.iter (fun o -> Printf.bprintf b "      %s\n" o) p.offers)
       d.repos;
     Buffer.add_string b
-      "  A repository holds no records: a component of a system implements \
-       it, with its own.\n");
+      "  A repository holds no records: a component of a system implements it, \
+       with its own.\n");
   if d.operations <> [] then (
     Buffer.add_string b "\nOperations\n";
     List.iter

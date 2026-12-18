@@ -355,6 +355,7 @@ activity Borrow a copy
 |---|---|---|
 | `data: NAME` | the top | The data model whose records the system keeps. `NAME` is what the file calls itself in its first line, `data NAME` |
 | `keeps: RECORDS, RECORDS` | beneath a component | The records of the data model this component stores: `keeps: loans, holds`. Each component's are its own. Two components may store one type; neither is the type's home |
+| `data: NAME` | beneath a component | A data model of its own, in place of the system's. What the component implements, stores and can do is read there, and its records are apart. A thing of the activity is known to it as its own record of that kind, by what identifies it |
 | `implements: REPOSITORY, REPOSITORY` | beneath a component | The repositories of the data model it implements ([data.md](data.md#repositories)): it stores what each stores and offers the operations of each, as if `keeps:` and `can:` said so. `keeps:` and `can:` may stand beside it, for what no repository groups |
 | `can:` | beneath a component | The operations of the data model it offers, one sentence to a line, written as the data model writes it (capitals and spacing aside). Nothing is written beneath a sentence |
 | `can:` | beneath a user or an external system | What it can be asked to do. It keeps none of the system's data, so its sentences are not operations of the data model: each is written here, with `about:`, `gives:`, `ends:` and `makes true:` beneath it as an operation has them |

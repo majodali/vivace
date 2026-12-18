@@ -681,6 +681,23 @@ let read_cond (d : Data.t) text : (Expr.t, string) Stdlib.result =
                  (quoted text))
       | r -> r)
 
+(** The data model of each component that names its own (D62), by the
+    component's name in small letters. Set by whoever read the system. *)
+let models : (string * Data.t) list ref = ref []
+
+let model_of (d : Data.t) pname : Data.t =
+  Option.value (List.assoc_opt (lower pname) !models) ~default:d
+
+(** Of what an activity holds, what a data model can speak of: a record of
+    another model is not among them. *)
+let known (d : Data.t) (slots : (string * Expr.bound) list) =
+  List.filter
+    (fun (_, ((t : Data.ty), _)) ->
+      match Data.bare t with
+      | Data.Record n | Data.Private n -> Data.find_record d.records n <> None
+      | _ -> true)
+    slots
+
 (** What can be seen wrong in the bodies before anything is run. *)
 let static (s : System.t) (d : Data.t) : (int * string) list =
   let problems = ref [] in
@@ -761,6 +778,7 @@ let static (s : System.t) (d : Data.t) : (int * string) list =
     s.activities;
   List.iter
     (fun (p : System.participant) ->
+      let d = model_of d p.pname in
       List.iter
         (fun (o : System.operation) ->
           let slots = slot_types d o in
@@ -1043,8 +1061,13 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   let keepers =
     List.filter (fun (p : System.participant) -> p.keeps <> []) s.participants
   in
+  (* A component that names its own data model is apart: its records are
+     not among those seen from outside (D62). *)
+  let home (p : System.participant) = model_of d p.pname == d in
   let keepers_of rn =
-    List.filter (fun (p : System.participant) -> List.mem rn p.keeps) keepers
+    List.filter
+      (fun (p : System.participant) -> home p && List.mem rn p.keeps)
+      keepers
   in
   let only kept (rows : Data.state) : Data.state =
     List.filter (fun (rn, _) -> List.mem rn kept) rows
@@ -1055,7 +1078,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
         if keepers_of r.rname = [] then Some r.rname else None)
       d.records
   in
-  let set_named line e =
+  let set_named ?(d = d) line e =
     match
       List.find_opt
         (fun (x : Data.example) -> lower x.ename = lower e)
@@ -1076,7 +1099,12 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
          (fun (p : System.participant) ->
            ( lower p.pname,
              match from_block with
-             | None -> only p.keeps whole
+             | None when home p -> only p.keeps whole
+             | None -> (
+                 match from_name with
+                 | Some e ->
+                     only p.keeps (set_named ~d:(model_of d p.pname) n.line e)
+                 | None -> [])
              | Some b -> (
                  match
                    List.find_map
@@ -1087,7 +1115,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                        | _ -> None)
                      b.children
                  with
-                 | Some (line, v) -> only p.keeps (set_named line v)
+                 | Some (line, v) ->
+                     only p.keeps (set_named ~d:(model_of d p.pname) line v)
                  | None -> []) ))
          keepers)
   in
@@ -1119,7 +1148,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
   | None -> ());
   let orphans = ref (only orphan_types whole) in
   let own pname : Data.state =
-    Option.value (List.assoc_opt (lower pname) !states) ~default:[] @ !orphans
+    Option.value (List.assoc_opt (lower pname) !states) ~default:[]
+    @ if model_of d pname == d then !orphans else []
   in
   (* The records as seen from outside any one component: of each type, those
      of the one that stores it. A type several store is not among them: which
@@ -1137,7 +1167,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
           List.filter
             (fun (rn, _) -> not (List.mem rn several))
             (Option.value (List.assoc_opt (lower p.pname) !states) ~default:[]))
-        keepers
+        (List.filter home keepers)
   in
   let anywhere rn : Data.row list =
     Data.rows_in !orphans rn
@@ -1146,7 +1176,9 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
           Data.rows_in
             (Option.value (List.assoc_opt (lower p.pname) !states) ~default:[])
             rn)
-        (keepers_of rn)
+        (List.filter
+           (fun (p : System.participant) -> List.mem rn p.keeps)
+           keepers)
   in
   let st = ref (view ()) in
   (* While one participant's operation runs, the records at hand are its
@@ -1172,7 +1204,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
     | Some (pname, kept) ->
         if List.mem_assoc pname !states then
           states := (pname, only kept !st) :: List.remove_assoc pname !states;
-        orphans := only orphan_types !st;
+        if model_of d pname == d then orphans := only orphan_types !st;
         inside := None;
         Data.stored := None;
         st := view ()
@@ -1183,10 +1215,15 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
     match
       !unclear_ref (fun () ->
           ignore
-            (Expr.check d (List.map (fun (k, (t, _)) -> (k, t)) slots) None e))
+            (Expr.check d
+               (List.map (fun (k, (t, _)) -> (k, t)) (known d slots))
+               None e))
     with
     | Some m -> Error m
-    | None -> Expr.eval_truth { d; st = !st; slots; today; row = None } e
+    | None ->
+        Expr.eval_truth
+          { d; st = !st; slots = known d slots; today; row = None }
+          e
   in
   let unclear (f : unit -> 'a) : 'a * string option =
     let x, seen = Expr.reads_of f in
@@ -1228,7 +1265,11 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
           | Some k -> lower k = lower kind
           | None -> false)
         || lower r.rname = lower kind)
-      d.records
+      (* The system's own data model first, then those its components
+         name. *)
+      (d.records
+      @ List.concat_map (fun ((_ : string), (m : Data.t)) -> m.records) !models
+      )
   in
   (* What the scenario says of the things and of the choices. *)
   List.iter
@@ -1631,6 +1672,24 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                      else (lower sl, b) :: acc)
                    [] o.slots bounds)
             in
+            (* A component that names its own data model works in it (D62).
+               A record handed to it is known there by what identifies it, as
+               the record its slot names. *)
+            let system_d = d in
+            let d = model_of system_d stp.towards in
+            let slots =
+              if d == system_d then slots
+              else
+                let theirs = slot_types d o in
+                List.map
+                  (fun (sl, ((_, v) as b)) ->
+                    match
+                      List.find_opt (fun (n, _) -> lower n = lower sl) theirs
+                    with
+                    | Some (_, (Data.Record _ as t)) -> (sl, (t, v))
+                    | _ -> (sl, b))
+                  slots
+            in
             enter stp.towards;
             let env () : Expr.env = { d; st = !st; slots; today; row = None } in
             let ordinary = match o.oends with e :: _ -> Some e | [] -> None in
@@ -1986,6 +2045,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
             (fun ((scope : string option), (g : Source.node)) ->
               let saved = !st in
               (match scope with Some x -> st := own x | None -> ());
+              let d = match scope with Some x -> model_of d x | None -> d in
               Fun.protect ~finally:(fun () -> st := saved) @@ fun () ->
               match System.colon g.text with
               | k, Some want when lower k = "ends" ->
@@ -2044,7 +2104,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                             (fun (k, b) ->
                               ( (if starts "the " k then after "the " k else k),
                                 b ))
-                            !things
+                            (known d !things)
                         in
                         let* qtext' =
                           Data.with_questions d.records d.questions qtext

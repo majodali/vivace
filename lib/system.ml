@@ -64,6 +64,9 @@ type participant = {
   is : string list;  (** the roles it belongs to *)
   implements : string list;
       (** the repositories of the data model it implements *)
+  model : string option;
+      (** the data model it names for itself (`data: NAME` beneath it), where
+          that is not the system's (D62) *)
   each : string option;
       (** the record of the data model each one of this sort is, where the
           system says so (`member (each a member)`): a thing of that type may
@@ -96,13 +99,28 @@ type store = {
 *)
 let data_lines = 1_000_000
 
-let rec in_data (n : Source.node) : Source.node =
-  { n with line = n.line + data_lines; children = List.map in_data n.children }
+let rec in_model k (n : Source.node) : Source.node =
+  {
+    n with
+    line = n.line + (k * data_lines);
+    children = List.map (in_model k) n.children;
+  }
+
+let in_data = in_model 1
+
+(** The data models read for the system at hand, in the order they were: the
+    lines of the first are numbered from [data_lines], of the second from twice
+    that, and so on. *)
+let model_names : string list ref = ref []
 
 (** A line as a message says it. *)
 let where line =
   if line > data_lines then
-    Printf.sprintf "line %d of the data model" (line - data_lines)
+    let k = line / data_lines in
+    match (!model_names, List.nth_opt !model_names (k - 1)) with
+    | _ :: _ :: _, Some name ->
+        Printf.sprintf "line %d of the data model %s" (line mod data_lines) name
+    | _ -> Printf.sprintf "line %d of the data model" (line mod data_lines)
   else Printf.sprintf "line %d" line
 (** What a data model tells a system that names it. *)
 
@@ -1401,6 +1419,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   can = [];
                   is = [];
                   implements = [];
+                  model = None;
                   each;
                 };
               ]
@@ -1408,6 +1427,9 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   (* `implements: REPOSITORY` beneath a component (D65) stands for what that
      repository stores and offers: it is read as `keeps:` and `can:` lines. *)
   let implemented : (int * string) list ref = ref [] in
+  let own_models : (int * store) list ref = ref [] in
+  (* The system's own data model, as the first step read finds it. *)
+  let base_store : store option option ref = ref None in
   let implementing sort (c : Source.node) : Source.node =
     let named, rest =
       List.partition
@@ -1443,13 +1465,13 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                           !offers
                           @ List.map
                               (fun o ->
-                                Source.{ line = g.line; text = o; children = [] })
+                                Source.
+                                  { line = g.line; text = o; children = [] })
                               ops
                     | None ->
                         problem g.line
-                          (Printf.sprintf
-                             "%s is not a repository of %s.%s%s" (quoted w)
-                             st.dname
+                          (Printf.sprintf "%s is not a repository of %s.%s%s"
+                             (quoted w) st.dname
                              (if st.repos = [] then
                                 " It defines none (`repositories:` there)."
                               else
@@ -1457,7 +1479,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                                 ^ String.concat ", "
                                     (List.map (fun (r, _, _) -> r) st.repos)
                                 ^ ".")
-                             (closest w (List.map (fun (r, _, _) -> r) st.repos))))
+                             (closest w
+                                (List.map (fun (r, _, _) -> r) st.repos))))
                   (list_of (after "implements:" g.text)))
         named;
       let line = (List.hd named).line in
@@ -1507,6 +1530,38 @@ let read ?domain ?data text : (checked, (int * string) list) result =
            (List.map String.trim (String.split_on_char ',' rest)));
     List.iter
       (fun (c : Source.node) ->
+        (* A component may name a data model of its own (D62): what is
+           beneath it is then read in that model. *)
+        let system_store = !store and system_data = !data_name in
+        let own, others =
+          List.partition
+            (fun (g : Source.node) -> starts "data:" g.text)
+            c.children
+        in
+        let c = { c with children = others } in
+        (match own with
+        | [] -> ()
+        | g :: more -> (
+            List.iter
+              (fun (m : Source.node) ->
+                problem m.line "A component names one data model.")
+              more;
+            if sort <> Component then
+              problem g.line "Only a component names a data model of its own."
+            else
+              match data with
+              | None -> err g.line "No data model can be looked up here."
+              | Some find -> (
+                  match find (after "data:" g.text) with
+                  | Error m -> err g.line (String.trim m)
+                  | Ok st ->
+                      own_models := !own_models @ [ (c.line, st) ];
+                      data_name := Some st.dname;
+                      store := Some st)));
+        Fun.protect ~finally:(fun () ->
+            store := system_store;
+            data_name := system_data)
+        @@ fun () ->
         let c = implementing sort c in
         declare sort c.line c.text;
         List.iter
@@ -1881,9 +1936,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   !participants)
             else
               err g.line
-                "Under a participant belong `implements:` with the repositories of the data model \
-                 it implements, `keeps:` with the records it stores, `can:` with what it can be asked to do, `holds:` with \
-                 the facts it keeps, and `is:` with the roles it belongs to.")
+                "Under a participant belong `implements:` with the \
+                 repositories of the data model it implements, `keeps:` with \
+                 the records it stores, `can:` with what it can be asked to \
+                 do, `holds:` with the facts it keeps, and `is:` with the \
+                 roles it belongs to.")
           c.children)
       n.children
   in
@@ -2084,6 +2141,32 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   let forwards = ref [] in
   let uses = ref [] in
   let rec step (c : Source.node) : step option =
+    (* A step to a component that names its own data model is read in that
+       model: its operation, and the records its slots take (D62). *)
+    let head, _ = colon c.text in
+    let theirs =
+      List.find_map
+        (fun (line, st) ->
+          match List.find_opt (fun p -> p.pline = line) !participants with
+          | Some p
+            when String.ends_with
+                   ~suffix:(" " ^ lower p.pname)
+                   (lower (String.trim head)) ->
+              Some st
+          | _ -> None)
+        !own_models
+    in
+    let base =
+      match !base_store with
+      | Some b -> b
+      | None ->
+          base_store := Some !store;
+          !store
+    in
+    let before = !store in
+    (store := match theirs with Some st -> Some st | None -> base);
+    Fun.protect ~finally:(fun () -> store := before) (fun () -> step_here c)
+  and step_here (c : Source.node) : step option =
     let head, content = colon c.text in
     let content = Option.value content ~default:"" in
     let cuts =
@@ -3411,13 +3494,18 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   List.filter_map
                     (fun (l, r) -> if l = p.pline then Some r else None)
                     !implemented;
+                model =
+                  Option.map
+                    (fun (st : store) -> st.dname)
+                    (List.assoc_opt p.pline !own_models);
               })
             !participants;
         activities = !activities;
         plurals =
-          (match !store with
-          | Some st -> List.map (fun (one, many, _) -> (one, many)) st.records
-          | None -> []);
+          List.concat_map
+            (fun (st : store) ->
+              List.map (fun (one, many, _) -> (one, many)) st.records)
+            (Option.to_list !store @ List.map snd !own_models);
       }
     in
     (* What a fuller model would say. *)
@@ -3965,6 +4053,7 @@ let show (s : t) : string =
                  with
                 | [] -> "none yet"
                 | l -> String.concat ", " (List.map (fun q -> q.pname) l));
+            Option.iter (Printf.bprintf b "      data: %s\n") p.model;
             if p.implements <> [] then
               Printf.bprintf b "      implements: %s\n"
                 (String.concat ", " p.implements);
