@@ -265,18 +265,38 @@ does not have, a field left out that is not `if any`, two records
 identified by the same values, and a pointer to a record that the
 example set does not have.
 
-## Where records are stored
+## Repositories
 
-A data model does not say. A repository is a component of a system
-that stores records ([system.md](system.md), "What a component keeps
-and can do"), and several components may each store records of one
-type. `repositories:` in a data model is refused, with a message
-that says where it goes.
+A data model does not say where records are stored: that is a
+component of a system ([system.md](system.md), "What a component
+keeps and can do"), and several components may each store records of
+one type. What a data model may define is a **repository**: a name,
+the records it stores, and the operations that belong to it.
 
-Whatever stores records can add one, get one by what identifies it,
-find those where a condition holds, change one, and remove one. A
-record that is not identified is not stored on its own; it is stored
-inside the record that holds it.
+```
+repositories:
+  loans register:
+    stores: loans
+    operations:
+      lend {copy} to {member} at {street: text} in {town: text}
+        ends: lent, already out
+        ...
+      take {copy} back from {member}
+        ...
+```
+
+| Rule | |
+|---|---|
+| What it is | A definition. It holds no records; a component of a system implements it (`implements: loans register`) and has its own |
+| `stores:` | Records that are identified. One that is not is stored inside the record that holds it |
+| `operations:` | Operations written in full, as under `operations:` at the top. Each reads and changes only the records its repository stores; `check` says so of the data model alone |
+| Outside any repository | An operation may still stand under `operations:` at the top, and a component may list it by its sentence |
+
+Whatever stores records can also add one, get one by what identifies
+it, find those where a condition holds, change one, and remove one.
+
+The older form, `NAME: keeps RECORDS`, is refused with the new form
+shown.
 
 ## Operations
 

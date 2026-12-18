@@ -123,22 +123,6 @@ operations:
   another morning has come
   note that {member} has been reminded that {copy} is waiting
     makes true: {member} has been reminded that {copy} is waiting
-  lend {copy} to {member} at {street: text} in {town: text}
-    gives: a loan
-    ends: lent, already out
-    already out when: exists(loans where copy = {copy} and returned on is missing)
-    does:
-      add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = (street = {street}, town = {town})
-    makes true: {copy} is lent to {member}
-    adds: a loan
-  take {copy} back from {member}
-    does:
-      change every loans where copy = {copy} and returned on is missing: returned on = today
-    makes true: {copy} is not lent to {member}
-    changes: a loan
-  renew the loan of {copy}
-    ends: refused, renewed
-    changes: a loan
   enrol {name: text} of {street: text} in {town: text} with card {card number: text}
     gives: a member
     ends: enrolled, card in use
@@ -146,6 +130,30 @@ operations:
     does:
       add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
     adds: a member
+
+# A repository as the data model defines one: what it stores and the
+# operations that keep those records right. It holds no records; a
+# component of a system implements it, with its own.
+repositories:
+  loans register:
+    stores: loans
+    operations:
+      lend {copy} to {member} at {street: text} in {town: text}
+        gives: a loan
+        ends: lent, already out
+        already out when: exists(loans where copy = {copy} and returned on is missing)
+        does:
+          add loan: copy = {copy}, member = {member}, lent on = today, due = today + 21 days, sent to = (street = {street}, town = {town})
+        makes true: {copy} is lent to {member}
+        adds: a loan
+      take {copy} back from {member}
+        does:
+          change every loans where copy = {copy} and returned on is missing: returned on = today
+        makes true: {copy} is not lent to {member}
+        changes: a loan
+      renew the loan of {copy}
+        ends: refused, renewed
+        changes: a loan
 
 examples: a quiet week
   titles:

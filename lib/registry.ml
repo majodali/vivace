@@ -311,6 +311,18 @@ let store_of (d : Data.t) : System.store =
         List.map
           (fun (r : Data.record) -> (r.rname, r.plural, r.record_of))
           d.records;
+      repos =
+        List.map
+          (fun (p : Data.repo) ->
+            ( p.pname,
+              List.map
+                (fun n ->
+                  match Data.find_record d.records n with
+                  | Some r -> r.plural
+                  | None -> n)
+                p.stores,
+              p.offers ))
+          d.repos;
       loose =
         List.filter_map
           (fun (r : Data.record) -> if r.key = [] then Some r.rname else None)
@@ -358,9 +370,30 @@ let operation_problems ~read_file ~dir ~domain_name (d : Data.t) : string list =
                    d.records);
             "    can:";
           ]
-        @ List.map
-            (fun (o : Source.node) -> "      " ^ String.trim o.text)
-            d.operations)
+        @ List.filter_map
+            (fun (o : Source.node) ->
+              let s = String.trim o.text in
+              let k = String.length s in
+              let s =
+                if k > 0 && s.[k - 1] = ':' then String.trim (String.sub s 0 (k - 1))
+                else s
+              in
+              if
+                List.exists
+                  (fun (p : Data.repo) -> List.mem s p.offers)
+                  d.repos
+              then None
+              else Some ("      " ^ s))
+            d.operations
+        (* Each repository it defines, as a component that implements it:
+           its operations are held to what it stores (D65). *)
+        @ List.concat_map
+            (fun (p : Data.repo) ->
+              [
+                "  " ^ p.pname ^ ": a repository of the data model";
+                "    implements: " ^ p.pname;
+              ])
+            d.repos)
       ^ "\n"
     in
     let mine line = line > System.data_lines in

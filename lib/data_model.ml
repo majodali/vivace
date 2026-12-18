@@ -106,6 +106,15 @@ type query = {
       (** the condition as written, where the question is in the plain form *)
 }
 
+type repo = {
+  pname : string;
+  pline : int;
+  stores : string list;  (** the record types it stores, by name *)
+  offers : string list;  (** the sentences of the operations that belong to it *)
+}
+(** A repository as a data model defines one (D65): what a component that
+    implements it stores and offers. It holds no records. *)
+
 type meaning = {
   mfact : string;  (** a fact of the domain, as written: `{copy} is on loan` *)
   mcond : string;  (** the condition on the records it means, as written *)
@@ -119,6 +128,7 @@ type t = {
   domain : string option;
   summary : string;
   records : record list;
+  repos : repo list;
   questions : (string * string * query) list;  (** name, as written, read *)
   meanings : meaning list;
   operations : Source.node list;

@@ -62,6 +62,8 @@ type participant = {
           repository is a component that stores records (D62) *)
   can : operation list;  (** what it can be asked to do, where that is said *)
   is : string list;  (** the roles it belongs to *)
+  implements : string list;
+      (** the repositories of the data model it implements *)
   each : string option;
       (** the record of the data model each one of this sort is, where the
           system says so (`member (each a member)`): a thing of that type may
@@ -72,6 +74,10 @@ type store = {
   dname : string;
   records : (string * string * string option) list;
       (** a record, its plural, and the kind of the domain it is a record of *)
+  repos : (string * string list * string list) list;
+      (** the repositories the data model defines (D65): of each, its name, the
+          records it stores as they are written, and the sentences of its
+          operations *)
   loose : string list;
       (** the records nothing identifies: each lives inside the record that
           holds it, and is stored with that *)
@@ -1394,9 +1400,103 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   keeps = kept;
                   can = [];
                   is = [];
+                  implements = [];
                   each;
                 };
               ]
+  in
+  (* `implements: REPOSITORY` beneath a component (D65) stands for what that
+     repository stores and offers: it is read as `keeps:` and `can:` lines. *)
+  let implemented : (int * string) list ref = ref [] in
+  let implementing sort (c : Source.node) : Source.node =
+    let named, rest =
+      List.partition
+        (fun (g : Source.node) -> starts "implements:" g.text)
+        c.children
+    in
+    if named = [] then c
+    else
+      let keeps = ref [] and offers = ref [] in
+      List.iter
+        (fun (g : Source.node) ->
+          if sort <> Component then
+            problem g.line
+              "Only a component implements a repository of the data model."
+          else
+            match !store with
+            | None ->
+                err g.line
+                  "`implements:` names a repository of a data model, and the \
+                   system names none. Add `data: NAME` near the top."
+            | Some st ->
+                List.iter
+                  (fun w ->
+                    match
+                      List.find_opt
+                        (fun (r, _, _) -> lower r = lower (bare w))
+                        st.repos
+                    with
+                    | Some (r, stores, ops) ->
+                        implemented := !implemented @ [ (c.line, r) ];
+                        keeps := !keeps @ stores;
+                        offers :=
+                          !offers
+                          @ List.map
+                              (fun o ->
+                                Source.{ line = g.line; text = o; children = [] })
+                              ops
+                    | None ->
+                        problem g.line
+                          (Printf.sprintf
+                             "%s is not a repository of %s.%s%s" (quoted w)
+                             st.dname
+                             (if st.repos = [] then
+                                " It defines none (`repositories:` there)."
+                              else
+                                " Its repositories: "
+                                ^ String.concat ", "
+                                    (List.map (fun (r, _, _) -> r) st.repos)
+                                ^ ".")
+                             (closest w (List.map (fun (r, _, _) -> r) st.repos))))
+                  (list_of (after "implements:" g.text)))
+        named;
+      let line = (List.hd named).line in
+      let rest =
+        if !keeps = [] then rest
+        else if
+          List.exists (fun (g : Source.node) -> starts "keeps:" g.text) rest
+        then
+          List.map
+            (fun (g : Source.node) ->
+              if starts "keeps:" g.text then
+                { g with text = g.text ^ ", " ^ String.concat ", " !keeps }
+              else g)
+            rest
+        else
+          Source.
+            {
+              line;
+              text = "keeps: " ^ String.concat ", " !keeps;
+              children = [];
+            }
+          :: rest
+      in
+      let rest =
+        if !offers = [] then rest
+        else if
+          List.exists
+            (fun (g : Source.node) -> lower (String.trim g.text) = "can:")
+            rest
+        then
+          List.map
+            (fun (g : Source.node) ->
+              if lower (String.trim g.text) = "can:" then
+                { g with children = !offers @ g.children }
+              else g)
+            rest
+        else rest @ [ Source.{ line; text = "can:"; children = !offers } ]
+      in
+      { c with children = rest }
   in
   let listed sort (n : Source.node) rest =
     if rest <> "" then
@@ -1407,6 +1507,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
            (List.map String.trim (String.split_on_char ',' rest)));
     List.iter
       (fun (c : Source.node) ->
+        let c = implementing sort c in
         declare sort c.line c.text;
         List.iter
           (fun (g : Source.node) ->
@@ -1780,8 +1881,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                   !participants)
             else
               err g.line
-                "Under a participant belong `keeps:` with the records it \
-                 stores, `can:` with what it can be asked to do, `holds:` with \
+                "Under a participant belong `implements:` with the repositories of the data model \
+                 it implements, `keeps:` with the records it stores, `can:` with what it can be asked to do, `holds:` with \
                  the facts it keeps, and `is:` with the roles it belongs to.")
           c.children)
       n.children
@@ -3301,7 +3402,17 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         scenarios = !scenarios;
         own = !own;
         summary = !summary;
-        participants = !participants;
+        participants =
+          List.map
+            (fun p ->
+              {
+                p with
+                implements =
+                  List.filter_map
+                    (fun (l, r) -> if l = p.pline then Some r else None)
+                    !implemented;
+              })
+            !participants;
         activities = !activities;
         plurals =
           (match !store with
@@ -3854,6 +3965,9 @@ let show (s : t) : string =
                  with
                 | [] -> "none yet"
                 | l -> String.concat ", " (List.map (fun q -> q.pname) l));
+            if p.implements <> [] then
+              Printf.bprintf b "      implements: %s\n"
+                (String.concat ", " p.implements);
             if p.keeps <> [] then
               Printf.bprintf b "      keeps: %s\n"
                 (String.concat ", " (kept_words s p));

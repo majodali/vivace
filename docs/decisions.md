@@ -1860,7 +1860,29 @@ maintain data model integrity. A system model repository component
 could then declare it implements that repository."
 
 **Answered** with a proposal and four points to rule in
-[domains/system.md §13.4](domains/system.md#134-open-proposal-a-repository-defined-in-a-data-model-implemented-by-a-component).
+[domains/system.md §13.4](domains/system.md#134-a-repository-defined-in-a-data-model-implemented-by-a-component).
 Nothing is built. §13.2 (a), a data model named for a component, is
 held until this is ruled: `implements:` would be where it is named.
+
+## D65. Repository definitions and `implements:` (2026-12-18)
+
+**Ruled** by the maintainer: "Approve recommendations", on the four
+points of domains/system.md §13.4: (a) the word is `implements:`;
+(b) `keeps:` and `can:` beneath a component stay; (c) an operation
+may stand outside every definition, and one inside is held to what
+its definition stores; (d) a component may implement several
+definitions and several components one.
+
+**Built:** `repositories:` in a data model, each with `stores:` and
+`operations:`; `implements:` beneath a component; the data model's
+own check holds an operation to what its repository stores. The
+library's loans register is a definition. Specified in
+reference/data.md, "Repositories", and reference/system.md.
+
+**Chosen in building, open to correction:** four points, listed in
+§13.4.
+
+**This changes D63:** `repositories:` in a data model is no longer
+refused; it has the new meaning. The older form (`NAME: keeps
+RECORDS`) is refused with the new one shown.
 

@@ -63,6 +63,7 @@ The examples are from `examples/systems/library.data`.
 |---|---|---|
 | **Type** | What a value may be: a simple type, a collection, or a record | `date`; `a list of text`; `a loan` |
 | **Record** | A type with named fields | `a loan has: copy, member, lent on, due` |
+| **Repository** | A definition: record types and the operations that belong with them. It holds no records; a component of a system implements it | `loans register: stores loans` |
 | **Example set** | Named records written out as tables, checked against their types | `examples: a quiet week` |
 | **Condition** | Something that is so or not so of the data. One model (§3.5), two written forms: in words, and the *plain form* with signs and brackets | `due is before 2026-12-20`; `due < 2026-12-20` |
 | **Question** | Records of one type, or a count of them, where a condition holds | `loans where returned on is missing` |
@@ -123,20 +124,33 @@ Specified in reference/data.md, "Pointed to, or held inside" to
 "When a record that is pointed to is removed". Argued in R7.3
 (D36), R9 (D39, D40), R10 (D41, D42).
 
-### 3.3 Where records are stored: not here
+### 3.3 Repository definitions
 
-*Contributes:* nothing; the section is kept so the numbering holds.
+*Contributes:* a named group of record types with the operations
+that keep those records right, checked within the data model.
 
-Until D62 a data model named repositories and what each kept. A
-repository is a component of a system that stores records, and
-"nothing ties a data type to a repository": so the data model does
-not say where records are stored, and `repositories:` is refused.
-What stores records has the primitive operations of a kept
-collection: add, get by identity, find where a condition holds,
-change, remove. A record that is not identified is stored inside
-its holder.
+```
+repositories:
+  loans register:
+    stores: loans
+    operations:
+      lend {copy} to {member} at {street: text} in {town: text}
+      take {copy} back from {member}
+```
 
-Defined in system.md §13.3. Was argued in R9 (D38).
+A *repository definition* holds no records. It says what a
+component that implements it stores and offers; the component, an
+element of a system, has the records. Several components may
+implement one definition, each with its own records, so no type has
+one home (D62). An operation inside a definition reads and changes
+only what the definition stores, and the data model's own check
+says so. The data model still knows nothing of systems: it defines
+something a system may implement.
+
+Until D62 the section named collections of records (D38); D62 took
+it out; D65 brought it back with this meaning.
+
+Specified in reference/data.md, "Repositories". Ruled D64, D65.
 
 ### 3.4 Example sets
 
@@ -232,11 +246,10 @@ R23 and R24 (D53); where it is written, D56 (§5).
 
 *Answered (D62); built (D63).*
 
-A question or a body does not name a repository. A repository is a
-component of a system that stores records; an operation works on
-what the component it is asked of stores. `repositories:` has left
-the data model, which is now types, operations, facts, questions
-and example sets. See
+A question or a body does not name a repository. Records are
+stored by components of a system; an operation works on what the
+component it is asked of stores. A data model defines repositories
+(§3.3) and holds none. See
 [system.md §13.3](system.md#133-a-repository-is-a-component-not-part-of-a-data-model).
 
 ## 5. Where operations are written

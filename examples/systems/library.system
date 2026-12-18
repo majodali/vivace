@@ -33,11 +33,7 @@ components:
       another morning has come
       note that {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
-    keeps: loans
-    can:
-      lend {copy} to {member} at {street: text} in {town: text}
-      take {copy} back from {member}
-      renew the loan of {copy}
+    implements: loans register
   hold clock: fires each morning for every copy set aside; set up where the catalogue runs
 
 external systems:

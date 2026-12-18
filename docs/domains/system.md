@@ -1258,9 +1258,27 @@ and hides a step.
 trial records. *Recommended:* build §13.3 and §13.2 together, once
 (a) to (c) and §13.2 (c) are ruled.
 
-### 13.4 Open proposal: a repository defined in a data model, implemented by a component
+### 13.4 A repository defined in a data model, implemented by a component
 
-*Asked (D64). Nothing here is built.*
+*Asked (D64); ruled and built (D65), all four points as recommended.*
+
+**As built.** In the data model, `repositories:` and beneath each
+name `stores:` and `operations:` with the operations in full. In the
+system, `implements: NAME` beneath a component, read as the `keeps:`
+and `can:` the definition stands for. The library's loans register
+is written so. Pinned in `test/system.t`.
+
+**Chosen in building, open to correction.**
+
+1. Inside a definition an operation is written in full, not listed
+   by its sentence: the definition is where it lives.
+2. An operation belongs to one definition or to none.
+3. The problem that says an operation reads what its repository
+   does not store still words its advice for a component (`keeps:`).
+4. `show` of a component prints `implements:` and also the `keeps:`
+   and `can:` that follow from it.
+
+*The proposal as it was put:*
 
 **The purpose.** Stated by the maintainer after D63 was built: "One
 reason we may want to include `repository` in the data model domain

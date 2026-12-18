@@ -80,6 +80,13 @@ records checked against them (D35, D36).
     {copy} is set aside for {member}
         means: exists(holds where member = {member} and set aside = {copy})
   
+  Repositories
+    loans register: stores loans
+        lend {copy} to {member} at {street: text} in {town: text}
+        take {copy} back from {member}
+        renew the loan of {copy}
+    A repository holds no records: a component of a system implements it, with its own.
+  
   Operations
     is a copy of {title} in
       gives: yes or no
@@ -118,6 +125,13 @@ records checked against them (D35, D36).
     another morning has come
     note that {member} has been reminded that {copy} is waiting
       makes true: {member} has been reminded that {copy} is waiting
+    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
+      gives: a member
+      ends: enrolled, card in use
+      card in use when: exists(members where card number = {card number})
+      does:
+        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
+      adds: a member
     lend {copy} to {member} at {street: text} in {town: text}
       gives: a loan
       ends: lent, already out
@@ -134,13 +148,6 @@ records checked against them (D35, D36).
     renew the loan of {copy}
       ends: refused, renewed
       changes: a loan
-    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
-      gives: a member
-      ends: enrolled, card in use
-      card in use when: exists(members where card number = {card number})
-      does:
-        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
-      adds: a member
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold
@@ -344,21 +351,21 @@ What does not fit its type is a problem, each said once.
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (15)
-    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 158]
-    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 158]
-    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 177]
-    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 179]
-    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 181]
-    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 186]
-    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 188]
-    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 196]
-    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 200]
-    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 202]
-    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 223]
-    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 227]
-    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 228]
-    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 229]
-    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 237]
+    - "condition" is one of good, worn, withdrawn, not "torn". Did you mean "worn"? [line 166]
+    - "title" points to the title "Middlemarsh", and "a quiet week" has no such title. It has: Middlemarch, Walden. Did you mean "Middlemarch"? [line 166]
+    - This loan has no member. A field that may be missing is written `TYPE, if any`. [line 185]
+    - A loan has no field "borrower". Its fields: copy, member, lent on, due, returned on, sent to. [line 187]
+    - "due" is a date, written YYYY-MM-DD, and "22 Dec" is not one. [line 189]
+    - This notice has no member. A field that may be missing is written `TYPE, if any`. [line 194]
+    - A notice has no field "borrower". Its fields: number, member, sent on, lines. [line 196]
+    - Two holds in "a quiet week" have the same title and member: "Middlemarch / M-9". What a record is identified by must differ. [line 204]
+    - In "a quiet week", "worn copies of novels" was expected to be B-105, and it is: none. [line 208]
+    - In "a quiet week", "members with nothing out" was expected to be M-9, and it is: M-7, M-9. [line 210]
+    - In "after the return", `remove the member M-7` was expected to be refused, and nothing refuses it. [line 231]
+    - In "after the return", "how many holds" was expected to be 0, and it is: 1. [line 235]
+    - In "after the return", "members with nothing out" was expected to be none, and it is: M-7. [line 236]
+    - In "after the return", "loans to Ely" was expected to be B-104 / 2026-12-01, B-104 / 2026-12-18, and it is: B-104 / 2026-12-18. [line 237]
+    - In "before Tom asks", "how many holds" was expected to be 0, and it is: 1. [line 245]
   
   Not sound: 15 problems to fix.
   [1]
@@ -512,11 +519,11 @@ records held inside may be a table beneath its field (D37).
   Library records (a data model): 8 record types, 3 example sets
   
   Problems (5)
-    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 169]
-    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 186]
-    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 190]
-    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 198]
-    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 198]
+    - Two members in "a quiet week" have the same email: "ana@example.org". What a record is identified by must differ. [line 177]
+    - This notice has no lines. A field that may be missing is written `TYPE, if any`. [line 194]
+    - Two notices in "a quiet week" have the same member and sent on: "M-7 / 2026-12-15". What a record is identified by must differ. [line 198]
+    - "copy" points to the copy "B-999", and "a quiet week" has no such copy. It has: B-104, B-105, B-220. [line 206]
+    - "due" is a date, written YYYY-MM-DD, and "soon" is not one. [line 206]
   
   Not sound: 5 problems to fix.
   [1]
@@ -618,10 +625,18 @@ the data model's to say: a repository is a component of a system
 
   $ printf 'data Old\n\na loan has:\n  number: text\n  identified by: number\n\nrepositories:\n  register: keeps loans\n' > old.data
   $ vivace check old.data
-  The data model could not be read (1 error).
+  Old (a data model): 1 record type, 0 example sets
   
-    line 7: `repositories:` is no longer part of a data model. A repository is a component of a system that stores records: there, beneath the component, write `keeps: RECORDS`, as `keeps: loans, holds`. Remove this section.
-  [2]
+  Problems (1)
+    - A repository is written with what it stores and its operations beneath its name:
+        register:
+          stores: loans
+          operations:
+            SENTENCE
+      It holds no records: a component of a system implements it (`implements: register`). [line 8]
+  
+  Not sound: 1 problem to fix.
+  [1]
   $ vivace show ../examples/systems/library.data | sed -n '/^Questions/,$p'
   Questions
     still out: loans where returned on is missing  (read in words)
@@ -637,6 +652,13 @@ the data model's to say: a repository is a component of a system
         means: exists(holds where title = {title} and member = {member})
     {copy} is set aside for {member}
         means: exists(holds where member = {member} and set aside = {copy})
+  
+  Repositories
+    loans register: stores loans
+        lend {copy} to {member} at {street: text} in {town: text}
+        take {copy} back from {member}
+        renew the loan of {copy}
+    A repository holds no records: a component of a system implements it, with its own.
   
   Operations
     is a copy of {title} in
@@ -676,6 +698,13 @@ the data model's to say: a repository is a component of a system
     another morning has come
     note that {member} has been reminded that {copy} is waiting
       makes true: {member} has been reminded that {copy} is waiting
+    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
+      gives: a member
+      ends: enrolled, card in use
+      card in use when: exists(members where card number = {card number})
+      does:
+        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
+      adds: a member
     lend {copy} to {member} at {street: text} in {town: text}
       gives: a loan
       ends: lent, already out
@@ -692,13 +721,6 @@ the data model's to say: a repository is a component of a system
     renew the loan of {copy}
       ends: refused, renewed
       changes: a loan
-    enrol {name: text} of {street: text} in {town: text} with card {card number: text}
-      gives: a member
-      ends: enrolled, card in use
-      card in use when: exists(members where card number = {card number})
-      does:
-        add member: card number = {card number}, name = {name}, address = (street = {street}, town = {town})
-      adds: a member
   
   Example sets
     a quiet week: 2 titles, 3 copies, 2 members, 1 loan, 1 notice, 1 hold

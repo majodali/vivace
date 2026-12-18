@@ -299,6 +299,7 @@ let rec parse_query ?(meanings = []) records text : (query, string) result =
           questions = [];
           meanings;
           operations = [];
+          repos = [];
           examples = [];
         }
       in
@@ -352,6 +353,7 @@ and parse_plainly records text : (query, string) result =
           questions = [];
           meanings;
           operations = [];
+          repos = [];
           examples = [];
         }
       in
@@ -573,6 +575,7 @@ let run ?today records (rows : (string * row list) list) (q : query) : row list
       questions = [];
       meanings = [];
       operations = [];
+      repos = [];
       examples = [];
     }
   in
@@ -1082,7 +1085,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
           else if starts "examples:" t then
             example_nodes := !example_nodes @ [ n ]
           else if lower t = "repositories:" then
-            repo_nodes := !repo_nodes @ [ n ]
+            repo_nodes := !repo_nodes @ n.children
           else if lower t = "questions:" then
             question_nodes := !question_nodes @ n.children
           else if lower t = "facts:" then
@@ -1229,16 +1232,87 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
               a field of another record."
              r.rname))
     records;
-  (* A repository is a component of a system, not part of a data model
-     (D62). *)
-  (match !repo_nodes with
-  | (c : Source.node) :: _ ->
-      err c.line
-        "`repositories:` is no longer part of a data model. A repository is a \
-         component of a system that stores records: there, beneath the \
-         component, write `keeps: RECORDS`, as `keeps: loans, holds`. Remove \
-         this section."
-  | [] -> ());
+  (* A repository as the data model defines one (D65): the records it
+     stores and the operations that belong to it. A component of a system
+     implements it, with its own records. *)
+  let repos = ref [] and repo_operations = ref [] in
+  List.iter
+    (fun (c : Source.node) ->
+      match colon c.text with
+      | pname, Some rest when starts "keeps " rest ->
+          problem c.line
+            (Printf.sprintf
+               "A repository is written with what it stores and its operations \
+                beneath its name:\n\
+               \      %s:\n\
+               \        stores: %s\n\
+               \        operations:\n\
+               \          SENTENCE\n\
+               \    It holds no records: a component of a system implements it \
+                (`implements: %s`)."
+               pname (after "keeps" rest) pname)
+      | pname, (None | Some "") when pname <> "" ->
+          if List.exists (fun (p : repo) -> lower p.pname = lower pname) !repos
+          then
+            problem c.line
+              (Printf.sprintf "There are two repositories named %s."
+                 (quoted pname));
+          let stores = ref [] and offers = ref [] in
+          List.iter
+            (fun (g : Source.node) ->
+              let t = String.trim g.text in
+              if starts "stores:" t then
+                List.iter
+                  (fun w ->
+                    match find_record records (strip_article w) with
+                    | None ->
+                        problem g.line
+                          (Printf.sprintf
+                             "The repository %s stores %s, which is not a \
+                              record of this model.%s"
+                             (quoted pname) (quoted w)
+                             (closest w (List.map (fun r -> r.plural) records)))
+                    | Some r when r.key = [] ->
+                        problem g.line
+                          (Printf.sprintf
+                             "The repository %s cannot store %s on their own: \
+                              %s is not identified by anything, so it lives \
+                              inside the record that holds it and is stored \
+                              with that."
+                             (quoted pname) r.plural (article r.rname))
+                    | Some r -> stores := !stores @ [ r.rname ])
+                  (commas (after "stores:" t))
+              else if lower t = "operations:" then (
+                repo_operations := !repo_operations @ g.children;
+                offers :=
+                  !offers
+                  @ List.map
+                      (fun (o : Source.node) ->
+                        let s = String.trim o.text in
+                        let k = String.length s in
+                        if k > 0 && s.[k - 1] = ':' then
+                          String.trim (String.sub s 0 (k - 1))
+                        else s)
+                      g.children)
+              else
+                err g.line
+                  "Beneath a repository belong `stores: RECORDS` and \
+                   `operations:` with its operations under it.")
+            c.children;
+          if !stores = [] then
+            problem c.line
+              (Printf.sprintf
+                 "The repository %s does not say what it stores (`stores: \
+                  RECORDS` beneath it)."
+                 (quoted pname));
+          repos :=
+            !repos
+            @ [ { pname; pline = c.line; stores = !stores; offers = !offers } ]
+      | _ ->
+          err c.line
+            "A repository is a name and a colon, with `stores:` and \
+             `operations:` beneath it.")
+    !repo_nodes;
   (* A record named as another and a word more, both identified: `the note
      line 3` could be the note "line 3" or the note line "3" (D49). *)
   List.iter
@@ -1366,6 +1440,7 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
                     questions = [];
                     meanings = [];
                     operations = [];
+                    repos = [];
                     examples = [];
                   }
                 in
@@ -2276,7 +2351,8 @@ let read ?kinds ?fact text : (checked, (int * string) list) result =
         records;
         questions;
         meanings;
-        operations = !operation_nodes;
+        operations = !operation_nodes @ !repo_operations;
+        repos = !repos;
         examples;
       }
     in
@@ -2490,6 +2566,20 @@ let show (d : t) : string =
     List.iter
       (fun m -> Printf.bprintf b "  %s\n      means: %s\n" m.mfact m.mcond)
       d.meanings);
+  if d.repos <> [] then (
+    Buffer.add_string b "\nRepositories\n";
+    List.iter
+      (fun (p : repo) ->
+        Printf.bprintf b "  %s: stores %s\n" p.pname
+          (and_list
+             (List.map
+                (fun n -> (Option.get (find_record d.records n)).plural)
+                p.stores));
+        List.iter (fun o -> Printf.bprintf b "      %s\n" o) p.offers)
+      d.repos;
+    Buffer.add_string b
+      "  A repository holds no records: a component of a system implements \
+       it, with its own.\n");
   if d.operations <> [] then (
     Buffer.add_string b "\nOperations\n";
     List.iter
