@@ -228,56 +228,24 @@ R23 and R24 (D53); where it is written, D56 (§5).
 | Undoing what an operation did when a later one fails | R16.6 | Recorded |
 | A record two levels inside, made in a body; totals other than `sum` | R17, R24 | Small; no example has needed them |
 | Units (money, durations), and rules between fields of one record | R8 | Wait for the logic side of the fact notation (D31) |
-| Several repositories of one type are two names for one collection | D60 | Proposed in §4.1 |
+| Several repositories of one type are two names for one collection | D60 | Answered (D62): a repository is a component; §4.1. Not built |
 | A data model derived from a domain model; versions | §1, rows 4 and 5 | Not begun |
 
-### 4.1 Open proposal: several repositories of one type
+### 4.1 Several repositories of one type
 
-*Asked. Nothing here is built.*
+*Answered (D62). Not built.*
 
-**The purpose.** Ruled in principle (D60): "The rule that a data
-type can only have one repository is not accurate - different
-components could keep different repositories for the same data if
-needed." A model should be able to say that loans are kept in a
-register and, separately, in an archive.
+The proposal that stood here asked how a question or a body names
+one of several repositories of a type. The maintainer's answer is
+that it does not: a repository is a component of a system that
+stores records, and "nothing ties a data type to a repository". An
+operation works on what the participant it is asked of stores. So
+`repositories:` is to leave the data model, and a data model is
+then types, operations, facts, questions and example sets.
 
-**What is true as built.** A data document may already list one
-record under two repositories; nothing refuses it. But the records
-of an example set are held by type, not by repository: there is one
-set of loans, whatever the repositories say. A question (`loans
-where ...`) and a body (`add loan: ...`) speak of the type. So two
-repositories of one type are two names for one collection, which is
-not what is meant.
-
-**What must be chosen.**
-
-**(a) What a question or a body means where a type has several
-repositories.**
-
-- (A) It names the repository: `loans in archive where ...`, `add
-  loan to archive: ...`. Where a type has one repository nothing
-  changes and nothing is added. Where it has several and none is
-  named, the line is refused, not resolved (D49).
-- (B) A question with no repository is over all of them together; a
-  body must still name one.
-- (C) An operation says once which repositories it works on.
-
-*Recommended:* A.
-
-**(b) Identity.** What identifies a record does so within one
-repository: the same loan may be in the register and in the
-archive. *Recommended:* so; a field that points to a record then
-says, where the type has several repositories, which one it means,
-and is refused if it does not.
-
-**(c) Example sets** give the records of each repository, where a
-type has several: a table headed by the repository in place of the
-type.
-
-**Cost of building.** The state a question is asked of and a body
-is run on becomes one collection for each repository; the reader of
-examples, the questions and the bodies all change. No example needs
-it yet.
+What that changes, and what is still asked, is in
+[system.md §13.3](system.md#133-a-repository-is-a-component-not-part-of-a-data-model).
+Until it is built, §3 describes `repositories:` as it stands.
 
 ## 5. Where operations are written
 

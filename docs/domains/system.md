@@ -1071,7 +1071,7 @@ Specified in reference/system.md, "A record that takes part".
 *Asked.* Three things the maintainer raised with D60. The first is
 ruled and built (§12.7); the second is below and is not built. The
 third is the data model's and is in
-[data.md §4.1](data.md#41-open-proposal-several-repositories-of-one-type).
+[data.md §4.1](data.md#41-several-repositories-of-one-type).
 
 ### 13.1 A record type that takes part and is none of the three sorts
 
@@ -1080,51 +1080,146 @@ Ruled (D61) and built: an `entities:` section. It is now
 
 ### 13.2 A system on several data models
 
-**The purpose.** Ruled in principle (D60): "A system model can have
-multiple data models - typically if different components need
-them." As built a system has one (`data: NAME`); a second is
-refused.
+*Ruled in part (D60, D62). Not built: (c) is open, and §13.3 comes
+first.*
 
-**What must be chosen.**
+**The purpose.** "A system model can have multiple data models -
+typically if different components need them" (D60). As built a
+system has one (`data: NAME`); a second is refused.
 
-**(a) How they are named.**
+**Ruled (D62).**
 
-- (A) A list at the top: `data: Library records, Post records`. A
-  repository, a record or an operation is then found in whichever
-  model has it. A name two of them have is written with its model:
-  `loans register of Library records`. *Cost:* little is written;
-  a name must be looked for in several places.
-- (B) Beneath each component: `data: Post records`, with `keeps:`
-  and `can:` read in that model. *Cost:* said for each component;
-  it follows the reason given (different components need them).
+| | Ruling | What it means |
+|---|---|---|
+| (a) How they are named | B: beneath each component, "to support encapsulation and modularity" | `data: Post records` beneath a component; its `keeps:` and `can:` are read in that model |
+| (b) A record of one model pointing to a record of another | No. "Activities and steps can translate from values in one model to values in another, all the way to full graph transforms, but there are no pre-defined inherent relationships" | Each model stands alone; a record of one identifies a record of another by a plain value, and only an activity relates them |
+| (d) An activity's things across models | "activities and steps can hold values from different models, compare them and translate between them, but only simple values" | Read as: an activity may hold records of several models at once; what passes from one model's operation to another's is plain values (text, numbers, dates), not records. *This reading is open to correction* |
 
-*Recommended:* A, with B's check: a component keeps repositories of
-one model only unless it says otherwise.
+```
+components:
+  loans register: who has which copy
+    data: Library records
+    can:
+      lend {copy} to {member}
+  post room: sends copies out
+    data: Post records
+    can:
+      book a parcel for {address: text}
+```
 
-**(b) May a record of one model point to a record of another?**
+**(c) What a scenario starts from: asked again, with examples.**
+Ruled so far: "Scenarios need to reference multiple data models if
+necessary." A scenario names one example set today (`from: a quiet
+week`). An *example set* is a named set of records written in a
+data model. With two models, and with several components that each
+hold their own records (§13.3), a scenario must say what each
+holder has at the start. Two ways to write it:
 
-- (A) No. Each model stands alone (D55); a system joins them by a
-  plain value that identifies the other record.
-- (B) Yes, with the other model named in the type.
+- (A) **In each scenario**, a line for each component that holds
+  records:
+  ```
+  scenario Tom gets his copy by post
+    of: Send a copy out
+    from:
+      loans register: a quiet week
+      post room: an empty post book
+  ```
+  *Cost:* repeated in every scenario that starts alike.
+- (B) **Named once for the system**, and a scenario names that:
+  ```
+  starts:
+    a normal Monday:
+      loans register: a quiet week
+      post room: an empty post book
 
-*Recommended:* A. It is what independent models mean, and what
-separate components' stores are like.
+  scenario Tom gets his copy by post
+    of: Send a copy out
+    from: a normal Monday
+  ```
+  *Cost:* one more section and one more name to look up.
 
-**(c) What a scenario starts from.** A scenario names one example
-set today.
+*Recommended:* A now; B added when scenarios are seen to repeat
+their starts. A component not named starts empty.
 
-- (A) One for each model it touches: `from: a quiet week, an empty
-  post book`.
-- (B) A system-level set that names one of each, once.
+### 13.3 A repository is a component, not part of a data model
 
-*Recommended:* A.
+*Stated by the maintainer (D62). Not built. Four points are asked.*
 
-**(d) A step's things across models.** An activity's things are
-records; with (b) A, a thing belongs to one model and an operation
-takes only its own model's records. Nothing more to choose.
+**The statement.** "'Repository' refers to any component that stores
+a set of values of a given type, e.g. a system of record for a
+specific data set, a secondary store/cache/denormalized store, or a
+dataset stored for a single activity or transaction. Nothing ties a
+data type to a repository, although entities will maintain
+references to any repository they need to keep updated. Any
+operation that retrieves, queries or updates a data set will happen
+as an activity or step that interacts with the specific repository -
+so naming the repository is not necessary."
 
-**Cost of building.** The reader and the runner hold one data model
-today; both change. No example needs a second yet.
+**As understood.**
 
-*Recommended order:* after §13.1, and with an example that has two
-(the library's post book is a candidate: nothing keeps it today).
+1. A repository is an element of the system: a component that
+   stores records. It is not an element of a data model. A data
+   model has types, operations, facts, questions and example sets.
+2. Several components may each store records of one type, each its
+   own set. No one of them is the type's home.
+3. An operation runs because a step asks a participant for it. What
+   it reads and changes is what *that participant* stores. So a
+   question or a body never names a repository.
+   [data.md §4.1](data.md#41-several-repositories-of-one-type)
+   (a) is answered: none of its options is needed.
+
+**What it changes in what is built.**
+
+| Today | Becomes |
+|---|---|
+| `repositories:` in a data model names each and the records it keeps | The section leaves the data model |
+| `keeps: loans register` beneath a component names a repository of the data model | `keeps: loans, holds` names the record types the component stores |
+| One set of records for each type, for the whole system | One set for each component and type |
+| A scenario's `from:` names one example set | §13.2 (c) |
+| An entity keeps "the repository its records are in" (D61) | Point (c) below |
+
+**Asked.**
+
+**(a) May one component store several types?** The library's `take
+{copy} back from {member}` changes a loan and a hold in one
+operation.
+
+- (A) Yes: `keeps: loans, holds`. An operation may read and change
+  any type its component stores.
+- (B) No: one type each. An operation over two types becomes an
+  activity between two components (D56).
+
+*Recommended:* A. B turns most of the library's operations into
+activities.
+
+**(b) A field that points to a record** (`member: a member` in a
+loan), where the component asked does not store members.
+
+- (A) Followed only among what the one component stores. Elsewhere
+  it is known by what identifies it, and an activity asks whoever
+  stores it. `the hold's member` in a step is then reached only if
+  the component that gave the hold stores members too.
+- (B) Followed wherever some component of the same data model
+  stores the record. *Cost:* which component, where two do, is a
+  choice nothing makes.
+
+*Recommended:* A. It is (b) of §13.2 applied between components.
+
+**(c) An entity and the repositories that hold its records.**
+"Entities will maintain references to any repository they need to
+keep updated."
+
+- (A) The entity is its own record. Where a repository also holds
+  it, the activity says so in a step: `the loan tells loans
+  register: ...`.
+- (B) The entity lists them (`updates: loans register`), and each
+  change to it is passed on with no step written.
+
+*Recommended:* A first: the behaviour is then in the activity,
+which D58 gives as the reason for an entity. B is less to write
+and hides a step.
+
+**(d) The order of building.** This, then several data models
+(§13.2). Both change the reader, the runner, every example and the
+trial records. *Recommended:* build §13.3 and §13.2 together, once
+(a) to (c) and §13.2 (c) are ruled.

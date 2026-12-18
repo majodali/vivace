@@ -168,9 +168,8 @@ eight points put to the maintainer in its `results.md`.
 D54 rules on them; its built points are pinned in the same test.
 
 **Owed:** whether a limit that cannot yet be told should block a
-start (D54 point 2); the maintainer's rulings on two proposals (D60; the third, an `entities:` section, is ruled and built, D61): a system on several data models
-([domains/system.md §13](domains/system.md#13-open-proposals)), and several repositories of one type
-([domains/data.md §4.1](domains/data.md#41-open-proposal-several-repositories-of-one-type));
+start (D54 point 2); the maintainer's rulings on what a scenario starts from and on a repository as a component (D62;
+[domains/system.md §13.2 (c) and §13.3](domains/system.md#133-a-repository-is-a-component-not-part-of-a-data-model)), then building both;
 an example set that applies an operation (D56, not built);
 a trial of increment 9 and of operations written in the data model. Standing evidence, three trials long:
 the two written forms of a condition that do not mix, which the

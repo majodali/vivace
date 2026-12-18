@@ -1727,7 +1727,7 @@ built with D61.
   record be listed under two repositories, but its records are held
   by type, so the two are one collection. What it takes is proposed
   in
-  [domains/data.md §4.1](domains/data.md#41-open-proposal-several-repositories-of-one-type).
+  [domains/data.md §4.1](domains/data.md#41-several-repositories-of-one-type).
   The reference's sentence "Every record that is identified is kept
   in one" is corrected to "in at least one".
 
@@ -1768,3 +1768,40 @@ pinned in `test/system.t`.
 **Still asked:** a system on several data models
 (domains/system.md §13.2) and several repositories of one type
 (domains/data.md §4.1).
+
+## D62. Several data models; what a repository is (2026-12-18)
+
+**Ruled** by the maintainer on domains/system.md §13.2:
+
+- (a) "I prefer B, to support encapsulation and modularity." The
+  data model is named beneath each component.
+- (b) "No - agreed. Activities and steps can translate from values
+  in one model to values in another, all the way to full graph
+  transforms, but there are no pre-defined inherent relationships."
+- (c) "Scenarios need to reference multiple data models if
+  necessary. I don't understand the options you provide, can you
+  give examples?" Asked again with examples in §13.2 (c).
+- (d) "as described in (b), activities and steps can hold values
+  from different models, compare them and translate between them,
+  but only simple values."
+
+**Stated** by the maintainer on domains/data.md §4.1: "With multiple
+repositories of a single type, we may be getting confused over
+terminology and approach. 'Repository' refers to any component that
+stores a set of values of a given type, e.g. a system of record for
+a specific data set, a secondary store/cache/denormalized store, or
+a dataset stored for a single activity or transaction. Nothing ties
+a data type to a repository, although entities will maintain
+references to any repository they need to keep updated. Any
+operation that retrieves, queries or updates a data set will happen
+as an activity or step that interacts with the specific repository -
+so naming the repository is not necessary."
+
+**Follows:** `repositories:` is to leave the data model (D38 put it
+there); the options of data.md §4.1 are withdrawn; D61's rule that
+an entity keeps the repository its records are in is to change.
+What is understood, what it changes and four points asked are in
+[domains/system.md §13.3](domains/system.md#133-a-repository-is-a-component-not-part-of-a-data-model).
+
+**Nothing is built.** Asked: §13.2 (c), and §13.3 (a) to (d).
+
