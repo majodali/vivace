@@ -199,6 +199,9 @@ type t = {
   activities : activity list;
   plurals : (string * string) list;
       (** of each record of the data model, how many of them are written *)
+  pointers : (string * (string * string) list) list;
+      (** of each record of the data model, its fields that point to another
+          record kept in its own right: the field, and the record *)
 }
 
 (** The records a participant stores, as they are written. *)
@@ -1301,6 +1304,12 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     Hashtbl.create 8
   in
   let things_now = ref [] and bound_now = ref [] in
+  (* Every thing an activity has at some step, with the plain values its
+     steps are given: for working out who knows what (D67). *)
+  let scoped_ever : Domain.thing list ref = ref [] in
+  let things_of : (int, Domain.thing list * string list) Hashtbl.t =
+    Hashtbl.create 8
+  in
   let bound_of : (int, (string * string) list) Hashtbl.t = Hashtbl.create 8 in
   let not_concerned written kind declared =
     Printf.sprintf
@@ -1964,8 +1973,6 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   (* A thing reached through a field that points: `the hold's member` (D57,
      b). What stands before `'s` is a thing of the activity, or reached so;
      what follows is a field of its record that is one other record. *)
-  (* Who gave a thing that a step's answer named: the participant asked. *)
-  let giver_of : (string, string) Hashtbl.t = Hashtbl.create 8 in
   let rec reached (fill : string) : (Domain.thing, string) result option =
     let cut =
       let n = String.length fill in
@@ -2036,7 +2043,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                             "%s of %s may be missing, so %s cannot be relied \
                              on to be there."
                             (quoted field) (article one) (quoted fill)))
-                | Some (_, target, false) -> (
+                | Some (_, target, false) ->
                     let kind =
                       match
                         List.find_opt
@@ -2046,55 +2053,11 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                       | Some (o, _, k) -> Option.value k ~default:o
                       | None -> target
                     in
-                    (* A field that points to a record is followed only among
-                       what one component stores (D62). *)
-                    let stores (p : participant) r =
-                      List.exists (fun k -> lower k = lower r) p.keeps
-                    in
-                    let plural r =
-                      match
-                        List.find_opt
-                          (fun (o, _, _) -> lower o = lower r)
-                          st.records
-                      with
-                      | Some (_, many, _) -> many
-                      | None -> r
-                    in
-                    let nobody =
-                      not (List.exists (fun p -> p.keeps <> []) !participants)
-                    in
-                    match Hashtbl.find_opt giver_of (lower base) with
-                    | _ when nobody || List.mem target st.loose ->
-                        Some (Ok Domain.{ kind; name = lower fill })
-                    | Some g
-                      when match find g with
-                           | Some p -> not (stores p target)
-                           | None -> false ->
-                        Some
-                          (Error
-                             (Printf.sprintf
-                                "%s was given by %s, which does not store %s: \
-                                 there %s is known only by what identifies it, \
-                                 so %s cannot be reached. Have %s store %s too \
-                                 (`keeps:`), or have the activity ask whoever \
-                                 stores them."
-                                (quoted base) (quoted g) (plural target)
-                                (article target) (quoted fill) (quoted g)
-                                (plural target)))
-                    | None
-                      when not
-                             (List.exists
-                                (fun p -> stores p one && stores p target)
-                                !participants) ->
-                        Some
-                          (Error
-                             (Printf.sprintf
-                                "No participant stores both %s and %s, so %s \
-                                 cannot be reached: a field that points to a \
-                                 record is followed only among what one \
-                                 component stores."
-                                (plural one) (plural target) (quoted fill)))
-                    | _ -> Some (Ok Domain.{ kind; name = lower fill }))
+                    (* The record a field points to may always be named: it
+                       is known at least by what identifies it. Whether its
+                       own fields can be read is a matter of who knows what,
+                       worked out once the activity is read (D67). *)
+                    Some (Ok Domain.{ kind; name = lower fill })
                 | None ->
                     Some
                       (Error
@@ -2320,15 +2283,16 @@ let read ?domain ?data text : (checked, (int * string) list) result =
          with
         | Some k, Some p when content <> "" -> (
             let name, _ = answer_name (after "gives:" k.text) in
-            Hashtbl.replace giver_of (lower name) p.pname;
             match List.find_opt (fun o -> cuts_of o content <> []) p.can with
             | Some ({ gives_when = Some way; _ } as o) when starts "the " name
               -> (
                 match record_named (bare o.gives) with
                 | Some (one, _, kd) ->
-                    Hashtbl.replace scoped_of c.line
-                      ( lower way,
-                        Domain.{ kind = Option.value kd ~default:one; name } )
+                    let x =
+                      Domain.{ kind = Option.value kd ~default:one; name }
+                    in
+                    scoped_ever := !scoped_ever @ [ x ];
+                    Hashtbl.replace scoped_of c.line (lower way, x)
                 | None -> ())
             | _ -> ())
         | _ -> ());
@@ -3110,7 +3074,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     things_now := [];
     values_now := [];
     given_now := [];
-    Hashtbl.reset giver_of;
+    scoped_ever := [];
     bound_now := [];
     List.iter
       (fun (c : Source.node) ->
@@ -3316,6 +3280,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         !needs,
         !achieves );
     Hashtbl.replace bound_of n.line !bound_now;
+    Hashtbl.replace things_of n.line
+      (!things_now @ !scoped_ever, List.map fst !values_now);
     pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
@@ -3506,6 +3472,19 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             (fun (st : store) ->
               List.map (fun (one, many, _) -> (one, many)) st.records)
             (Option.to_list !store @ List.map snd !own_models);
+        pointers =
+          List.concat_map
+            (fun (st : store) ->
+              List.map
+                (fun (one, fields) ->
+                  ( one,
+                    List.filter_map
+                      (fun (f, target, _) ->
+                        if List.mem target st.loose then None
+                        else Some (f, target))
+                      fields ))
+                st.points)
+            (Option.to_list !store @ List.map snd !own_models);
       }
     in
     (* What a fuller model would say. *)
@@ -3695,6 +3674,426 @@ let read ?domain ?data text : (checked, (int * string) list) result =
             (flat b.body)
         in
         told a.body;
+        (* Who knows what (D67). A participant knows what it stores and what
+           a step has passed to it; a user also knows, from the start, which
+           things the activity concerns. A step whose words name what the one
+           who begins it does not know is a problem. Of a thing, one has
+           either the record as far as its source stores it, or only what
+           identifies it. *)
+        (let all_things, given_values =
+           Option.value (Hashtbl.find_opt things_of a.aline) ~default:([], [])
+         in
+         let st = !store in
+         let nobody =
+           not (List.exists (fun p -> p.keeps <> []) system.participants)
+         in
+         let part n =
+           List.find_opt (fun p -> lower p.pname = lower n) system.participants
+         in
+         let record_of kind =
+           match st with
+           | None -> None
+           | Some st -> (
+               match
+                 List.find_opt
+                   (fun (one, _, _) -> lower one = lower kind)
+                   st.records
+               with
+               | Some (one, _, _) -> Some one
+               | None ->
+                   Option.map
+                     (fun (one, _, _) -> one)
+                     (List.find_opt
+                        (fun (_, _, k) ->
+                          Option.map lower k = Some (lower kind))
+                        st.records))
+         in
+         let kind_of_record r =
+           match st with
+           | None -> r
+           | Some st -> (
+               match
+                 List.find_opt (fun (o, _, _) -> lower o = lower r) st.records
+               with
+               | Some (o, _, k) -> Option.value k ~default:o
+               | None -> r)
+         in
+         let plural r =
+           match st with
+           | None -> r
+           | Some st -> (
+               match
+                 List.find_opt (fun (o, _, _) -> lower o = lower r) st.records
+               with
+               | Some (_, many, _) -> many
+               | None -> r)
+         in
+         let pointers kind =
+           match (st, record_of kind) with
+           | Some st, Some one ->
+               Option.value (List.assoc_opt one st.points) ~default:[]
+           | _ -> []
+         in
+         let loose r =
+           match st with Some st -> List.mem r st.loose | None -> false
+         in
+         (* `the hold's member`: what stands before the last `'s`, and the
+            field after it. *)
+         let split_last name =
+           let n = String.length name in
+           let rec go i =
+             if i < 0 then None
+             else if i + 3 <= n && String.sub name i 3 = "'s " then
+               Some
+                 ( String.trim (String.sub name 0 i),
+                   String.trim (String.sub name (i + 3) (n - i - 3)) )
+             else go (i - 1)
+           in
+           go (n - 3)
+         in
+         let rec kind_of name =
+           match
+             List.find_opt
+               (fun (x : Domain.thing) -> lower x.name = name)
+               all_things
+           with
+           | Some x -> Some x.kind
+           | None -> (
+               match split_last name with
+               | None -> None
+               | Some (base, field) -> (
+                   match kind_of base with
+                   | None -> None
+                   | Some kd ->
+                       Option.map
+                         (fun (_, target, _) -> kind_of_record target)
+                         (List.find_opt
+                            (fun (f, _, _) -> lower f = field)
+                            (pointers kd))))
+         in
+         let target_of base field =
+           match kind_of base with
+           | None -> None
+           | Some kd ->
+               Option.map
+                 (fun (_, target, _) -> target)
+                 (List.find_opt
+                    (fun (f, _, _) -> lower f = field)
+                    (pointers kd))
+         in
+         (* The plain values the scenario supplies: named in a slot that takes
+            one, and given by no step. *)
+         let start_values =
+           List.concat_map
+             (fun (s : step) ->
+               if s.op = None then []
+               else
+                 List.filter
+                   (fun f ->
+                     starts "the " f
+                     && kind_of (lower f) = None
+                     && not (List.mem (lower f) given_values))
+                   s.fills
+                 |> List.map lower)
+             a.steps
+           |> List.sort_uniq compare
+         in
+         let concerned n =
+           List.exists (fun (x : Domain.thing) -> lower x.name = n) a.concerns
+           || List.mem n start_values
+         in
+         (* The things and values a step's words name. *)
+         let mentions text =
+           let t = lower text in
+           let n = String.length t in
+           let letter c = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') in
+           let at i w =
+             let k = String.length w in
+             i + k <= n
+             && String.sub t i k = w
+             && (i + k = n || not (letter t.[i + k]))
+           in
+           let longer x y = compare (String.length y) (String.length x) in
+           let roots =
+             List.sort longer
+               (List.map (fun (x : Domain.thing) -> lower x.name) all_things
+               @ given_values @ start_values)
+           in
+           let rec ext name j =
+             if j + 3 <= n && String.sub t j 3 = "'s " then
+               let fields =
+                 match kind_of name with
+                 | None -> []
+                 | Some kd ->
+                     List.sort longer
+                       (List.map (fun (f, _, _) -> lower f) (pointers kd))
+               in
+               match List.find_opt (fun f -> at (j + 3) f) fields with
+               | Some f -> ext (name ^ "'s " ^ f) (j + 3 + String.length f)
+               | None -> (name, j)
+             else (name, j)
+           in
+           let rec scan i acc =
+             if i >= n then acc
+             else if i > 0 && letter t.[i - 1] then scan (i + 1) acc
+             else
+               match List.find_opt (fun r -> at i r) roots with
+               | None -> scan (i + 1) acc
+               | Some r ->
+                   let name, j = ext r (i + String.length r) in
+                   scan j (name :: acc)
+           in
+           List.sort_uniq compare (scan 0 [])
+         in
+         let named (s : step) =
+           if s.op <> None then
+             List.filter
+               (fun f ->
+                 f <> ""
+                 && (kind_of f <> None
+                    || List.mem f given_values || List.mem f start_values))
+               (List.map lower s.fills)
+             |> List.sort_uniq compare
+           else
+             List.sort_uniq compare
+               (mentions s.content
+               @ List.concat_map (fun (f : fact) -> mentions f.said) s.carries)
+         in
+         (* One who takes part in a step: the thing it is, where it is one,
+            or else the participant's name; and the participant. *)
+         let actor name as_ =
+           let key =
+             match as_ with
+             | Some t -> lower t
+             | None -> (
+                 match
+                   List.find_opt (fun (_, pn) -> lower pn = lower name) a.bound
+                 with
+                 | Some (t, _) -> lower t
+                 | None -> lower name)
+           in
+           (key, part name)
+         in
+         let keeps_of (p : participant option) =
+           match p with Some p -> p.keeps | None -> []
+         in
+         let stores p name =
+           match Option.bind (kind_of name) record_of with
+           | Some r -> List.exists (fun x -> lower x = lower r) (keeps_of p)
+           | None -> false
+         in
+         let unchecked (p : participant option) =
+           match p with None -> true | Some p -> p.sort = Role
+         in
+         (* What one has of a name: the record as far as its source stores
+            it, only what identifies it, nothing, or a record it cannot read
+            because it has only what identifies the one before. *)
+         let rec have k ((key, p) as who) name =
+           let mine = Option.value (List.assoc_opt key k) ~default:[] in
+           let lift lvl =
+             match lvl with
+             | (`Named | `Whole _) when stores p name -> `Whole (keeps_of p)
+             | _ -> lvl
+           in
+           match List.assoc_opt name mine with
+           | Some (Some src) -> lift (`Whole src)
+           | Some None -> lift `Named
+           | None -> (
+               if name = key then lift `Named
+               else
+                 match split_last name with
+                 | Some (base, field) -> (
+                     match have k who base with
+                     | `Not -> `Not
+                     | `Blind b -> `Blind b
+                     | `Named -> if nobody then lift `Named else `Blind base
+                     | `Whole src -> (
+                         match target_of base field with
+                         | Some t
+                           when loose t
+                                || List.exists (fun x -> lower x = lower t) src
+                           ->
+                             lift (`Whole src)
+                         | _ -> lift `Named))
+                 | None -> (
+                     (* From the start, the one who starts the activity and
+                        every user know which things it concerns. *)
+                     match p with
+                     | Some q
+                       when concerned name
+                            && (q.sort = User
+                               || Option.map lower a.starter
+                                  = Some (lower q.pname)) ->
+                         lift `Named
+                     | _ -> `Not))
+         in
+         let add k key (name, lvl) =
+           let mine = Option.value (List.assoc_opt key k) ~default:[] in
+           let lvl =
+             match (List.assoc_opt name mine, lvl) with
+             | Some (Some src), None -> Some src
+             | _ -> lvl
+           in
+           (key, (name, lvl) :: List.remove_assoc name mine)
+           :: List.remove_assoc key k
+         in
+         let both k1 k2 =
+           List.filter_map
+             (fun (key, mine) ->
+               match List.assoc_opt key k2 with
+               | None -> None
+               | Some theirs ->
+                   Some
+                     ( key,
+                       List.filter_map
+                         (fun (name, lvl) ->
+                           match List.assoc_opt name theirs with
+                           | None -> None
+                           | Some l2 ->
+                               Some (name, if lvl = None then None else l2))
+                         mine ))
+             k1
+         in
+         let either k1 k2 =
+           List.fold_left
+             (fun k (key, theirs) ->
+               List.fold_left (fun k e -> add k key e) k theirs)
+             k1 k2
+         in
+         let said = ref [] in
+         let fault line m =
+           if not (List.mem (line, m) !said) then (
+             said := (line, m) :: !said;
+             problem line m)
+         in
+         let one_step k (s : step) =
+           let ((ka, pa) as from) = actor s.from s.from_as
+           and kb, pb = actor s.towards s.towards_as in
+           let shown_a = Option.value s.from_as ~default:s.from
+           and shown_b = Option.value s.towards_as ~default:s.towards in
+           let addressed = if kb <> lower s.towards then [ kb ] else [] in
+           let names = List.sort_uniq compare (addressed @ named s) in
+           (* Said once: after a fault the one who spoke is taken to know. *)
+           let slips = ref [] in
+           let passed =
+             List.concat_map
+               (fun name ->
+                 if unchecked pa || is_open_place s.from then [ (name, None) ]
+                 else
+                   match have k from name with
+                   | `Whole src -> [ (name, Some src) ]
+                   | `Named -> [ (name, None) ]
+                   | `Not ->
+                       fault s.sline
+                         (Printf.sprintf
+                            "%s names %s here and was never given it. A \
+                             participant knows only what it stores and what a \
+                             step has passed to it: name %s in an earlier step \
+                             to %s, or have %s ask for it."
+                            (quoted shown_a) (quoted name) name (quoted shown_a)
+                            (quoted shown_a));
+                       slips := (name, None) :: !slips;
+                       [ (name, None) ]
+                   | `Blind base ->
+                       if stores pb base then
+                         (* The one addressed reads it in its own store. *)
+                         [ (base, None); (name, Some (keeps_of pb)) ]
+                       else (
+                         fault s.sline
+                           (Printf.sprintf
+                              "%s has %s only by what identifies it, so %s \
+                               cannot be read here: neither %s nor %s stores \
+                               %s. Have %s ask whoever stores them for it in \
+                               an earlier step."
+                              (quoted shown_a) (quoted base) (quoted name)
+                              (quoted shown_a) (quoted shown_b)
+                              (match Option.bind (kind_of base) record_of with
+                              | Some r -> plural r
+                              | None -> "it")
+                              (quoted shown_a));
+                         [ (name, None) ]))
+               names
+           in
+           (* The one addressed now knows what the words named, and who
+              spoke where that is a thing. *)
+           let passed =
+             if ka <> lower s.from then (ka, None) :: passed else passed
+           in
+           let k = List.fold_left (fun k e -> add k kb e) k passed in
+           let k = List.fold_left (fun k e -> add k ka e) k !slips in
+           (* The answer is known to the one who asked, and to the one who
+              gave it. *)
+           match s.given with
+           | None -> k
+           | Some g ->
+               let g = lower g in
+               let lvl =
+                 if kind_of g = None then None else Some (keeps_of pb)
+               in
+               add (add k ka (g, lvl)) kb (g, lvl)
+         in
+         let rec walk k items : _ option =
+           List.fold_left
+             (fun k item ->
+               match k with
+               | None -> None
+               | Some k -> (
+                   match item with
+                   | Step s ->
+                       let k1 = one_step k s in
+                       let ways =
+                         List.filter_map
+                           (fun (b : branch) ->
+                             let kb = walk k1 b.body in
+                             match b.finish with
+                             | Stops | Goes_to _ -> None
+                             | Unsaid | Continues -> kb)
+                           s.whens
+                       in
+                       let ordinary =
+                         s.whens = []
+                         ||
+                         match s.ends with
+                         | [] -> false
+                         | e :: _ ->
+                             not
+                               (List.exists
+                                  (fun (b : branch) -> lower b.bname = lower e)
+                                  s.whens)
+                       in
+                       let ways = if ordinary then k1 :: ways else ways in
+                       Some
+                         (match ways with
+                         | [] -> k1
+                         | w :: rest -> List.fold_left both w rest)
+                   | Choice (_, _, ways) -> (
+                       match
+                         List.filter_map
+                           (fun (b : branch) ->
+                             let kb = walk k b.body in
+                             match b.finish with
+                             | Stops | Goes_to _ -> None
+                             | Unsaid | Continues -> kb)
+                           ways
+                       with
+                       | [] -> Some k
+                       | w :: rest -> Some (List.fold_left both w rest))
+                   | Repeat (_, _, _, body) -> (
+                       match walk k body with
+                       | Some k' -> Some k'
+                       | None -> Some k)
+                   | Any_order (_, body) ->
+                       Some
+                         (List.fold_left
+                            (fun acc item ->
+                              match walk k [ item ] with
+                              | Some k' -> either acc k'
+                              | None -> acc)
+                            k body)
+                   | Does _ -> Some k))
+             (Some k) items
+         in
+         ignore (walk [] a.body));
         (* What the goal rests on: each fact achieved is carried to someone
            who holds it, on every way to the activity's last step. *)
         let holder (st : step) =
@@ -4159,6 +4558,45 @@ let show_one (s : t) name : (string, string) result =
       if p.keeps <> [] then (
         Printf.bprintf b "\nKeeps\n";
         List.iter (fun r -> Printf.bprintf b "  - %s\n" r) (kept_words s p));
+      (* A field that points to a record this one does not store: there it
+         is known by what identifies it, and nothing keeps the two in step
+         (D67). *)
+      (let article k =
+         (if k <> "" && String.contains "aeiou" (Char.lowercase_ascii k.[0])
+          then "an "
+          else "a ")
+         ^ k
+       in
+       let outward =
+         List.concat_map
+           (fun r ->
+             List.filter_map
+               (fun (f, target) ->
+                 if List.mem target p.keeps then None
+                 else
+                   let keepers =
+                     List.filter
+                       (fun q -> List.mem target q.keeps)
+                       s.participants
+                   in
+                   Some
+                     (Printf.sprintf "%s of %s: %s, %s" f (article r)
+                        (article target)
+                        (match keepers with
+                        | [] -> "which no component stores yet"
+                        | qs ->
+                            "stored by "
+                            ^ String.concat " and "
+                                (List.map (fun q -> quoted q.pname) qs))))
+               (Option.value (List.assoc_opt r s.pointers) ~default:[]))
+           p.keeps
+       in
+       if outward <> [] then (
+         Printf.bprintf b
+           "\n\
+            Points to records it does not store (known here by what identifies \
+            them; nothing guarantees there is one)\n";
+         List.iter (fun l -> Printf.bprintf b "  - %s\n" l) outward));
       if p.can <> [] then (
         Printf.bprintf b "\nCan\n";
         List.iter

@@ -63,6 +63,7 @@ activity Get a bicycle repaired
       stops
   counter staff tells customer: your job number
   mechanic asks job sheet: which jobs are waiting
+  counter staff tells mechanic: the repair job is ready to start
   mechanic updates job sheet: start the repair job
     ends: started, already started
     when already started:

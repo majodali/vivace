@@ -21,7 +21,7 @@ activity Reserve a stay
   needs: the place is listed
   achieves: the stay is reserved
   traveller repeats until a place suits:
-    traveller asks site: which places are free on my dates
+    traveller asks site: can I have the place for the stay
     site gets from ledger: the place is free for the stay
   traveller tells site: the place I want
   traveller chooses:

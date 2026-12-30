@@ -43,6 +43,7 @@ activity See a clinician
       stops
   receptionist tells patient: the day of your appointment
   patient tells receptionist: I have arrived
+  receptionist tells clinician: please see the appointment
   clinician asks diary: note the finding at the appointment
   clinician asks diary: mark the appointment kept
     ends: kept, no note
@@ -61,8 +62,8 @@ scenario Sam Reyes becomes a patient and is seen
   the finding: Sprained wrist, rest for two weeks
   expect:
     ends: done
-    {appointment}.patient.name: Sam Reyes
-    {appointment}.patient.phone is missing: yes
+    {newcomer}.name: Sam Reyes
+    {newcomer}.phone is missing: yes
     {appointment}.state: kept
     count({appointment}.notes): 1
     {appointment}.notes.words: Sprained wrist, rest for two weeks
@@ -130,5 +131,5 @@ scenario A booked appointment is cancelled
   expect:
     ends: cancelled
     {appointment}.state: cancelled
-    {appointment}.patient.name: Mei Chen
+    {appointment}.patient: P-3
     still to come: A-2

@@ -69,7 +69,7 @@ activity Get a title that is out
   email service tells member: a copy of your title is waiting at the desk
   hold clock repeats until the copy is collected or seven days have passed:
     hold clock tells catalogue: another morning has come
-    catalogue calls email service: remind the member
+    catalogue calls email service: remind the member that the copy is waiting
     email service tells member: your copy is still waiting
     email service tells catalogue: note that the member has been reminded that the copy is waiting
   member chooses:

@@ -1209,45 +1209,116 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
         Data.stored := None;
         st := view ()
   in
-  (* Why what is asked of the records cannot be answered from outside. *)
-  let unclear_ref = ref (fun (_ : unit -> unit) -> (None : string option)) in
-  let truly slots (e : Expr.t) =
-    match
-      !unclear_ref (fun () ->
-          ignore
-            (Expr.check d
-               (List.map (fun (k, (t, _)) -> (k, t)) (known d slots))
-               None e))
-    with
-    | Some m -> Error m
-    | None ->
-        Expr.eval_truth
-          { d; st = !st; slots = known d slots; today; row = None }
-          e
-  in
-  let unclear (f : unit -> 'a) : 'a * string option =
-    let x, seen = Expr.reads_of f in
-    ( x,
-      match List.filter (fun rn -> List.mem rn several) seen with
-      | [] -> None
-      | rn :: _ ->
-          let plural =
-            match Data.find_record d.records rn with
-            | Some r -> r.plural
-            | None -> rn
+  (* What is asked from outside any component is asked of one participant's
+     records (D67): the one that stores every record type read. Where
+     several do, whose are meant is not said; where none does, the line
+     reads across stores, and nothing joins them. The mark says which: true
+     where naming a component would settle it. *)
+  let asked_of (seen : string list) :
+      (Data.state option, string * bool) Stdlib.result =
+    let plural rn =
+      match Data.find_record d.records rn with Some r -> r.plural | None -> rn
+    in
+    let seen = List.filter (fun rn -> keepers_of rn <> []) seen in
+    if seen = [] then Ok None
+    else
+      match
+        List.filter
+          (fun (p : System.participant) ->
+            home p && List.for_all (fun rn -> List.mem rn p.keeps) seen)
+          keepers
+      with
+      | [ p ] -> Ok (Some (own p.pname))
+      | _ :: _ :: _ ->
+          let rn =
+            match List.filter (fun rn -> List.mem rn several) seen with
+            | rn :: _ -> rn
+            | [] -> List.hd seen
           in
-          Some
-            (Printf.sprintf
-               "%s are stored by %s, each its own: this does not say whose are \
-                meant."
-               (String.capitalize_ascii plural)
-               (String.concat " and "
-                  (List.map
-                     (fun (p : System.participant) -> quoted p.pname)
-                     (keepers_of rn)))) )
+          Error
+            ( Printf.sprintf
+                "%s are stored by %s, each its own: this does not say whose \
+                 are meant."
+                (String.capitalize_ascii (plural rn))
+                (String.concat " and "
+                   (List.map
+                      (fun (p : System.participant) -> quoted p.pname)
+                      (keepers_of rn))),
+              true )
+      | [] ->
+          Error
+            ( Printf.sprintf
+                "This reads %s, and no one component stores them all: %s. What \
+                 is asked from outside is asked of one component's records, \
+                 and a record stored elsewhere is known there only by what \
+                 identifies it."
+                (String.concat " and " (List.map plural seen))
+                (String.concat "; "
+                   (List.filter_map
+                      (fun (p : System.participant) ->
+                        match
+                          List.filter (fun rn -> List.mem rn p.keeps) seen
+                        with
+                        | [] -> None
+                        | theirs ->
+                            Some
+                              (Printf.sprintf "%s stores %s" (quoted p.pname)
+                                 (String.concat " and " (List.map plural theirs))))
+                      (List.filter home keepers))),
+              false )
   in
-  (unclear_ref := fun f -> snd (unclear f));
+  let unclear (f : unit -> 'a) :
+      'a * (Data.state option, string * bool) Stdlib.result =
+    let x, seen = Expr.reads_of f in
+    (x, asked_of seen)
+  in
+  (* A condition joined with `and`, `or` and `not` is asked part by part:
+     each part of the one component that stores what that part reads. *)
+  let rec truth_outside slots (e : Expr.t) : (bool, string * bool) Stdlib.result
+      =
+    let two f a b =
+      match (truth_outside slots a, truth_outside slots b) with
+      | Error m, _ | _, Error m -> Error m
+      | Ok x, Ok y -> Ok (f x y)
+    in
+    match e with
+    | Expr.And (a, b) -> two ( && ) a b
+    | Expr.Or (a, b) -> two ( || ) a b
+    | Expr.Not a -> Result.map not (truth_outside slots a)
+    | _ -> (
+        match
+          snd
+            (unclear (fun () ->
+                 ignore
+                   (Expr.check d
+                      (List.map (fun (k, (t, _)) -> (k, t)) slots)
+                      None e)))
+        with
+        | Error m -> Error m
+        | Ok state ->
+            Result.map_error
+              (fun m -> (m, false))
+              (Expr.eval_truth
+                 {
+                   d;
+                   st = Option.value state ~default:!st;
+                   slots;
+                   today;
+                   row = None;
+                 }
+                 e))
+  in
+  let truly slots (e : Expr.t) =
+    Result.map_error fst (truth_outside (known d slots) e)
+  in
+  let outside_hint (m, whose) =
+    m
+    ^
+    if whose then " Put the line beneath `in COMPONENT:`."
+    else " Ask each component of its own, in a line for each."
+  in
   let things = ref [] in
+  let snaps : (string * (Data.t * Data.state)) list ref = ref [] in
   let choices = ref [] in
   (* How a step with nothing to run ends, where the scenario says (D53, 2). *)
   let said_ends = ref [] in
@@ -1583,7 +1654,35 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                         | Some r -> (Data.Record r.rname, None)
                         | None -> (Data.Bad, None))
                   in
-                  (* `the hold's member`: a field of a thing, followed. *)
+                  (* `the hold's member`: a field of a thing, followed. Of
+                     an answer, in the giver's records as they were when it
+                     was given; of any other thing, in the records of the
+                     one addressed where it stores that record, or else as
+                     seen from outside (D67). *)
+                  let from_d, from_st =
+                    let root =
+                      let n = String.length fill in
+                      let rec first i =
+                        if i + 3 > n then fill
+                        else if String.sub fill i 3 = "'s " then
+                          String.trim (String.sub fill 0 i)
+                        else first (i + 1)
+                      in
+                      first 0
+                    in
+                    match
+                      (List.assoc_opt root !snaps, List.assoc_opt root !things)
+                    with
+                    | Some x, _ -> x
+                    | None, Some ((Data.Record rn | Data.Private rn), _)
+                      when List.exists
+                             (fun (p : System.participant) ->
+                               lower p.pname = lower stp.towards
+                               && home p && List.mem rn p.keeps)
+                             keepers ->
+                        (d, own stp.towards)
+                    | _ -> (d, !st)
+                  in
                   let rec path fill : Expr.bound option =
                     match List.assoc_opt fill !things with
                     | Some b -> Some b
@@ -1608,8 +1707,8 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                 match
                                   Expr.eval
                                     {
-                                      d;
-                                      st = !st;
+                                      d = from_d;
+                                      st = from_st;
                                       slots = [ ("it", base) ];
                                       today;
                                       row = None;
@@ -1821,7 +1920,10 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                       | _, Some (Data.One k) ->
                           done_ := !done_ @ [ name ^ ": " ^ k ]
                       | _ -> ());
-                      things := (name, b) :: List.remove_assoc name !things
+                      things := (name, b) :: List.remove_assoc name !things;
+                      (* The answer is the giver's records as they are now:
+                         what is read of it later is read as it was (D67). *)
+                      snaps := (name, (d, !st)) :: List.remove_assoc name !snaps
                   | None ->
                       fail
                         (Printf.sprintf
@@ -2097,7 +2199,14 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                    (fun (p : System.participant) ->
                                      quoted p.pname)
                                    (keepers_of q.of_type))))
-                    | Some (_, _, q) -> Ok (Data.answer ?today d.records !st q)
+                    | Some (_, _, q) ->
+                        (* Asked of the one that stores what it is of. *)
+                        let state =
+                          match (scope, asked_of [ q.of_type ]) with
+                          | None, Ok (Some state) -> state
+                          | _ -> !st
+                        in
+                        Ok (Data.answer ?today d.records state q)
                     | None -> (
                         let slots =
                           List.map
@@ -2115,6 +2224,14 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                           | Expr.Word p when Expr.plural_record d p <> None ->
                               Expr.Rows (p, None)
                           | e -> e
+                        in
+                        let outside = ref !st in
+                        (* What is joined with `and`, `or` and `not` is
+                           asked part by part. *)
+                        let joined =
+                          match (e, scope) with
+                          | (Expr.And _ | Expr.Or _ | Expr.Not _), None -> true
+                          | _ -> false
                         in
                         let faults =
                           match e with
@@ -2140,18 +2257,23 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
                                            None e))
                               in
                               match (why, scope) with
-                              | Some m, None ->
-                                  [
-                                    m ^ " Put the line beneath `in COMPONENT:`.";
-                                  ]
+                              | Error m, None when not joined ->
+                                  [ outside_hint m ]
+                              | Ok (Some state), None ->
+                                  outside := state;
+                                  !fs
                               | _ -> !fs)
                         in
                         match faults with
                         | m :: _ -> Error m
+                        | [] when joined -> (
+                            match truth_outside slots e with
+                            | Ok b -> Ok (if b then "yes" else "no")
+                            | Error m -> Error (outside_hint m))
                         | [] -> (
                             let* r =
                               Expr.eval
-                                { d; st = !st; slots; today; row = None }
+                                { d; st = !outside; slots; today; row = None }
                                 e
                             in
                             match r with

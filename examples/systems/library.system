@@ -19,10 +19,9 @@ users:
   desk staff: lend books and take them back at the desk
 
 components:
-  catalogue: shows which copies are in, and keeps the holds and who the members are
-    keeps: titles, copies, holds, members
+  catalogue: shows which copies are in, and keeps the holds
+    keeps: titles, copies, holds
     can:
-      enrol {name: text} of {street: text} in {town: text} with card {card number: text}
       is a copy of {title} in
       place a hold for {member} on {title}
       is {title} held
@@ -34,6 +33,10 @@ components:
       note that {member} has been reminded that {copy} is waiting
   loans register: records which copy is lent to which member
     implements: loans register
+  membership: keeps who the members are
+    keeps: members
+    can:
+      enrol {name: text} of {street: text} in {town: text} with card {card number: text}
   hold clock: fires each morning for every copy set aside; set up where the catalogue runs
 
 external systems:
@@ -67,7 +70,7 @@ activity Get a title that is out
   email service tells member: a copy of your title is waiting at the desk
   hold clock repeats until the copy is collected or seven days have passed:
     hold clock tells catalogue: another morning has come
-    catalogue calls email service: remind the member
+    catalogue calls email service: remind the member that the copy is waiting
     email service tells member: your copy is still waiting
     email service tells catalogue: note that the member has been reminded that the copy is waiting
   member chooses:
@@ -114,7 +117,7 @@ activity Join the library
   goal: someone who was not on the library's books is, and can borrow and wait for titles
   needs: count(members where name = {name}) = 0
   newcomer tells desk staff: I would like to join, and here are my name and address
-  desk staff sets in catalogue: enrol the name of the street in the town with card the card number
+  desk staff sets in membership: enrol the name of the street in the town with card the card number
     gives: the newcomer (a member)
     ends: enrolled, card in use
     when card in use:

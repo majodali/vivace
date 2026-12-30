@@ -1903,3 +1903,82 @@ by its kind and what identifies it.
 **Not built:** `implements: NAME of MODEL`, floated in D64. One
 way to name a component's model is enough until another is wanted.
 
+
+## D67. Persistence and relationships: what a participant knows (2026-12-30)
+
+**Asked** by the maintainer for "a firm position on how we reason
+about persistence and relationships", so that "designers and users
+… reason about a system's behavior the same way they would with any
+other conventional system."
+
+**Ruled**, over two exchanges:
+
+1. *Every expression is an object.* "To reduce ambiguity we should
+   treat all expressions as object expressions (possibly partially
+   resolved) … An expression with an unresolved field that
+   references a foreign object should not contain the key, but
+   should contain an incomplete object, with that object's key
+   field(s) populated, but all undefined subfields raising an error
+   when accessed." Also: "objects may have only some fields resolved
+   by a step's results, so remain partially resolved."
+2. *Knowledge is per participant.* "The activity model requires
+   knowledge per participant. Knowledge must be explicitly shared
+   via steps." What a participant knows is the basis of the rest.
+3. *Integrity is per store.* "We assume data integrity for
+   individual repository components, but not for the system as a
+   whole. This is where guarantees or other behaviors must be
+   defined … We need to support correctness checking during analysis
+   wherever possible … and identify cases where correctness cannot
+   be checked."
+4. *The step rule* (naming the record a field points to needs only
+   the reference): "Agreed".
+5. *What an answer is*: a copy. What it includes: "only as much as
+   is needed for any subsequent expressions … If analysis can tell
+   exactly what fields and related objects will be read to what
+   depth, then a fetch step can leave that detail implicit."
+   Keeping a copy up to date is done "explicitly early in an
+   activity (or in a separate polling activity), implicitly (i.e.
+   optimistically) when a write may fail due to a version check, or
+   not at all", or by updates published to subscribers.
+6. *A reference to something removed in another store*: handled
+   the same three ways.
+7. *`expect:`*: "the observer is a participant like any other. It
+   only exists when tests are being run." Backdoor access for it is
+   "not a priority".
+8. *Two copies that disagree*: the system of record has priority,
+   "but in other cases there may be different resolutions"; copies
+   in two stores "likely need a version key". Held with
+   denormalization: "we can hold off on denormalization for now."
+9. *A value declared a record* (and not an object): "not a
+   priority".
+
+**Built:** `check` works out what each participant knows at each
+step, and a step that names what its beginner was never given is a
+problem; the record a field points to may always be named, and its
+own fields are read only where its record is had; an answer is read
+as it was when given; what a scenario expects is asked of one
+component's records, part by part; `show FILE COMPONENT` lists the
+fields that point to what the component does not store. The library
+has its `membership` component again. Written in
+[domains/system.md §14](domains/system.md#14-persistence-and-relationships-what-a-participant-knows).
+
+**Chosen in building, open to correction:** seven points, listed in
+§14.4. The one of most weight: who knows the things an activity
+concerns at its start.
+
+**Not built:** what a step passes beyond what identifies a record
+(an operation that reads a field of a record its component does not
+store, supplied by the step); a partial object completed by another
+object of the same identity that the participant was given;
+guarantees, a system of record, version keys (held, point 8); a
+list of what cannot be checked. Five open points are in §14.6.
+
+**This changes D63:** its third point (a pointer is followed only
+among what one component stores) now reads: a pointer may always be
+named; its target's fields are read where the target's record is
+had, from an answer, from one's own store, or passed in a step.
+
+**Changed outside what was asked:** examples and trial records were
+edited where the new checks found a fault; each is listed in §14.5.
+`usability/system-2` was left as it was written and now has two
+problems.

@@ -1208,7 +1208,7 @@ so naming the repository is not necessary."
 | | Ruling | As built |
 |---|---|---|
 | (a) One component, several types | Yes | `keeps: titles, copies, holds, members` |
-| (b) A field that points to a record | Followed only among what one component stores | In an operation: reading a type the component does not store is a problem. In a step: `the hold's member` is reached only where the component that gave the hold stores members; for a thing of `concerns:`, where some component stores both |
+| (b) A field that points to a record | Followed only among what one component stores | In an operation: reading a type the component does not store is a problem. In a step, as first built: `the hold's member` was reached only where the component that gave the hold stored members. D67 changed this: the member may always be named, and is known there by what identifies it ([§14](#14-persistence-and-relationships-what-a-participant-knows)) |
 | (c) An entity and the repositories that hold its records | The activity writes the step | `the loan tells loans register: ...`; nothing is passed on unwritten |
 | (d) Order | With §13.2 | §13.3 and §13.2 (c) are built; §13.2 (a) is not |
 
@@ -1391,3 +1391,160 @@ of each definition; the system reader gains one line beneath a
 component. The examples can stay as they are under (b) A and (c) A,
 and be moved one at a time.
 
+
+## 14. Persistence and relationships: what a participant knows
+
+*Asked* by the maintainer for a firm position (D67), so that a
+system written here is reasoned about as any conventional system of
+several components is.
+
+### 14.1 The purpose
+
+A system of several components has no one place where all its
+records are. Each component has its own, and what one knows of
+another's is what it was sent. This section says what that means for
+a model: what a field that points to another record gives, who may
+read what, when a copy goes stale, and what a test may ask. It lets
+`check` find, with nothing run, a step that uses what its
+participant could not know.
+
+### 14.2 Words used here
+
+| Word | Meaning |
+|---|---|
+| store | The records one component keeps (`keeps:`). Each component's are its own |
+| object | What an expression gives. Every expression gives an object, never a bare key |
+| partial object | An object of which only what identifies it is known. Reading any other field of it is an error |
+| to know a thing | To have it as an object, whole or partial. A participant knows what it stores and what a step has passed to it |
+| to pass | A step's words name a thing; the one addressed then knows it as the one who spoke did |
+| answer | What an operation gives back to the step that asked (`gives:`). A copy, taken when given |
+| observer | Whoever checks what a scenario expects. It takes part only when a test is run |
+| start values | The plain values a scenario supplies (`the street: 4 Mill Lane`) |
+
+### 14.3 The position
+
+1. **Records live in stores.** A component's records are its own.
+   The same record in two stores is two records, and they may
+   disagree.
+2. **An expression gives an object.** `the hold's member` is a
+   member. Where the member's record is not at hand it is partial:
+   what identifies it is there, and reading its name is an error.
+   An object may be whole in some fields and partial in others.
+3. **What is at hand is what the participant knows.** A component
+   knows its own store. Every participant knows what steps of this
+   activity have passed to it. Nothing else: knowledge is shared by
+   steps.
+4. **A step passes what its words name.** The one who begins a step
+   must know each thing and value the words name, and whom it
+   addresses where that is a thing. The one addressed knows them
+   afterwards, and knows who spoke where that is a thing. The one
+   who asked knows the answer, as does the one who gave it.
+5. **An answer is a copy.** It is as the giver's records were when
+   it was given, and holds what later expressions read of it, as
+   far as the giver's store reaches. `the hold` from a catalogue
+   that stores titles and holds has its title whole and its member
+   partial. A copy can go stale; a component's own store cannot.
+6. **Integrity is within one store.** A field that points to a
+   record of a type the same component stores is checked. One that
+   points to a type stored elsewhere is not, and may point to
+   nothing.
+7. **Staleness and broken references are the model's to handle.**
+   By a step that asks again, by an operation that refuses on a
+   condition (an optimistic write), by a notice handled in another
+   activity, or not at all. Declared guarantees, a system of
+   record, and version keys are held with denormalization (D67,
+   point 8).
+8. **The observer is a participant.** What a scenario expects is
+   asked of one component's records. Parts joined with `and`, `or`
+   and `not` are each asked of the component that stores what that
+   part reads; a single part that follows a field from one store
+   into another is refused.
+9. **Three outcomes of analysis.** Sound; a problem; cannot be
+   told. The third is to be listed, and is not yet.
+
+### 14.4 What is built
+
+| | |
+|---|---|
+| Naming a field that points | `the hold's member` may stand in a step wherever the hold is known. It is whole where the hold's source stores members, partial otherwise |
+| Reading through a partial object | `the hold's member's address` is a problem unless the one addressed stores members, and so reads it itself |
+| Who knows what | Worked out by `check` along every way through the activity. A step whose beginner names what it was never given is a problem |
+| After a choice or a step with several endings | What is known is what every way that goes on has in common |
+| `in any order:` | Each step beneath is checked against what was known before the block |
+| An answer | In a scenario, read as the giver's records were when it was given |
+| What a scenario expects | Asked of the one component that stores every record type the line reads; refused where none does, or several do |
+| `show FILE COMPONENT` | Lists the fields that point to records the component does not store |
+
+**Chosen in building, open to correction:**
+
+1. *Who knows the things of `concerns:` at the start.* Whoever
+   starts the activity, and every user. A component, an external
+   system or an entity that did not start it knows none until told.
+   The alternative is the starter alone, with a way to say what
+   another user brings; it would catch more (see §14.6, a).
+2. *A participant that is a thing knows itself*, and one addressed
+   by it knows who spoke.
+3. *What a user knows of a thing of `concerns:` is partial*: which
+   one, not its record. A path through it is read by the component
+   addressed, where that stores the record.
+4. *Free words pass what they name.* In a step that is not an
+   operation, a thing's name found in the words (`remind the member
+   that the copy is waiting`) is passed.
+5. *A repeat's steps are taken to happen at least once.*
+6. *An activity used with `does:` is checked on its own*: what its
+   participants were told before it is not carried in.
+7. *A role, and a participant not yet decided, are not checked.*
+
+### 14.5 What the new checks found
+
+Each was changed so that the corpus checks clean.
+
+| Where | Found | Changed to |
+|---|---|---|
+| `library.system`, Get a title that is out | The email service names the copy and was never told of it | `catalogue calls email service: remind the member that the copy is waiting` |
+| `library.system` | Under D63 the catalogue stored members so that `the hold's member` could be written | The `membership` component is back, with `enrol`; the catalogue stores titles, copies and holds |
+| `stays.system`, Reserve a stay | The site asks the ledger about the place and the stay before the traveller has named either | `traveller asks site: can I have the place for the stay` |
+| `repairs.system`, Bring a first bicycle in | The mechanic starts a repair job that was given to the counter staff | A step added: `counter staff tells mechanic: the repair job is ready to start` |
+| `repairs.system`, a scenario | `{repair job}.bicycle.owner.name` reads the job sheet's records and the customer book's | Two lines: `{repair job}.bicycle: KW70001` and `{bicycle}.owner.name: Kit Wu` |
+| Trial records under `usability/` (systems 4 to 8) | The same faults, in what the trials were given or wrote; and one line counting copies by a fact that reads two stores | Changed in the same way; the counting line was removed |
+
+`usability/system-2/written/library.system` is left as written. It
+has two problems: a kiosk names the member, whom nobody passed to
+it, and a loan, which its own step makes (§14.6, b).
+
+### 14.6 Open
+
+**(a) Who knows what at the start.** As built, any user may name
+any thing of `concerns:`. So in "Get a title that is out" the desk
+staff set the copy aside "for the member", though nothing has told
+them who waits; "Bring a copy back" does it properly, through the
+hold. To catch that, `concerns:` would say who has each thing at
+the start.
+
+**(b) A thing a step makes, where no operation gives it.** In a
+system written in facts alone, a loan or a stay is listed in
+`concerns:` and made by a step. Only an operation's answer
+(`gives:`) says a step makes a thing, so a component that makes one
+is found to name what it was never given.
+
+**(c) What a step passes beyond what identifies a record.** By the
+position, an operation may read a field of a record its component
+does not store, where the step passes it whole. As built, such a
+read is still a problem in every case, so `lend` takes the street
+and the town as plain values. Building it means working out, for
+each operation, what it reads of each slot, and checking each step
+that fills the slot.
+
+**(d) A fact whose meaning reads two stores.** `{copy} is on the
+shelf` may mean that no loan and no hold has it. Asked of one copy,
+its parts are asked of the loans register and the catalogue in
+turn. Counted over all copies (`count(copies on the shelf)`), it
+would join the two stores row by row, and is refused.
+
+**(e) A partial object completed by another the participant
+has.** By the position, `the hold's member's address` may be read
+where the participant was given that member whole in an earlier
+step. As built it is not: the writer names the one that was given
+(`the member on file's address`). Whether the two are the same
+member is known only when run, so this is also the first case of
+what cannot be checked; such places are not yet listed.

@@ -47,6 +47,7 @@ activity Bring a first bicycle in
     ends: booked, already in the workshop
     when already in the workshop:
       stops
+  counter staff tells mechanic: the repair job is ready to start
   mechanic updates job sheet: start the repair job
     ends: started, already started
     when already started:
@@ -96,7 +97,7 @@ scenario Kit brings a first bicycle in
     customers where name = "Kit Wu": 555 0199
     {repair job}.job number: J-6
     {repair job}.status: done
-    {repair job}.bicycle.owner.name: Kit Wu
+    {bicycle}.owner.name: Kit Wu
     count(repair jobs where finished = today): 1
     not yet finished: J-2, J-4
     {repair job}.work done.description: Fit a new chain, "Oil the chain, then test"

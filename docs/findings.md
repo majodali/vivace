@@ -41,6 +41,7 @@ listed here until a model replaces it.
 | H14 | Operations are written in the data model (D56), but still read by the system reader (`lib/system.ml`) and run by `lib/run.ml` from a scenario of a system. The data model's own check of them (`operation_problems` in `lib/registry.ml`) builds a stand-in system of one component and keeps what is said of the data model's lines | Operations read and run by the data model's own code; an example set that applies one |
 | H15 | What a component's operation may read is found by a list the expression checker writes to as it goes (`Expr.read_log`), and a pointer to a record stored elsewhere is let pass by a setting the runner flips while an operation runs (`Data_model.stored`). Both are state outside the model, set and unset by hand | "What this expression reads" as a result of checking it; "what is stored here" as part of the records a body is run on |
 | H16 | Which data model reads a line is a setting the system reader swaps as it goes (`store`, by participant and by step), and the runner is handed each component's model through a list set beside it (`Run.models`). The step's component is found from its words before the step is read | Each participant holding its own model, and a step read against the model of the one it is with |
+| H17 | Who knows what (D67) is worked out by a pass in the system reader that finds things in a step's free words by matching their names as text, and keeps each participant's knowledge as a list of names. In a scenario, an answer's copy is the whole of the giver's records as they were, kept beside the thing's name; what the copy holds is not worked out | Each step holding the objects it passes, as the model's own values, and an answer holding the fields later steps read |
 
 ### H8. Reading and reporting, three times over
 
@@ -1364,4 +1365,41 @@ model and giving each component its own records.
   board that begins empty refuses "show the job as done" for a job
   only the book has. That is the model working; nothing in it yet
   says that one store is meant to follow another.
+
+### F65. Building D67: what "who knows what" found in the corpus
+
+Not from a trial: seen while building the check of what each
+participant knows, and asking what a scenario expects of one store
+at a time.
+
+- **The check found a real fault in every example with a data
+  model, and in every trial record after the first.** A mechanic
+  starts a job given to someone else; an email service is asked to
+  note a copy it was never told of; a clinician writes at an
+  appointment the receptionist booked. Each read naturally and had
+  passed three or more reviews. The fix was a step or a few words
+  in each.
+- **Free words now carry meaning.** "Remind the member" and "remind
+  the member that the copy is waiting" differ: the second passes
+  the copy. That is what makes the fixes short, and it means the
+  wording of a step that names no operation is no longer free.
+  A step's words that come close to a fact of the domain are then
+  refused as having two readings (D49), which took three tries to
+  word round in two of the fixes.
+- **A user knowing every thing of `concerns:` lets one known fault
+  through**: the desk staff setting a copy aside "for the member"
+  they have not been told of. Saying who has what at the start
+  would catch it, and needs notation
+  ([domains/system.md §14.6 a](domains/system.md#146-open)).
+- **A system written in facts alone cannot say that a step makes a
+  thing.** The second trial's kiosk makes a loan and is found to
+  name what it was never given. Only an operation's answer says so.
+- **Asking one store at a time cost three lines in the corpus.**
+  Two became two lines each. The third, a count over a fact whose
+  meaning reads two stores, could not be asked at all and was
+  removed. Joined parts (`A or B`, each of its own store) had to be
+  allowed, or an activity's own `achieves:` could not be judged.
+- **The stricter step rule is gone and nothing replaced it for
+  operations.** `lend` still takes a street and a town, though the
+  position would let it read them from a member passed whole.
 

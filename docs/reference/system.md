@@ -243,7 +243,7 @@ activity Reserve a stay
   concerns: the traveller, a place, a stay
   needs: the place is listed
   achieves: the stay is reserved
-  traveller asks site: which places are free on my dates
+  traveller asks site: can I have the place for the stay
   site gets from ledger: the place is free for the stay
   site sets in ledger: the stay is reserved
 ```
@@ -467,6 +467,48 @@ someone taking part, the step says so: `gives: the newcomer (a
 member)`. From that step on the participant `newcomer` is that
 record.
 
+## Who knows what
+
+Each component's records are its own, and a participant knows only
+what it stores and what a step has passed to it. `check` works this
+out for every step, with nothing run.
+
+| Rule | |
+|---|---|
+| At the start | Whoever starts the activity, and every user, know which things it `concerns:` and the plain values the scenario supplies. A participant that is a thing knows itself |
+| A step passes what its words name | The one who begins it must know each thing and value named, and whom it addresses where that is a thing. The one addressed knows them afterwards, and who spoke where that is a thing |
+| Words that are not an operation | A thing's name in the words is passed: `remind the member that the copy is waiting` passes the member and the copy |
+| An answer (`gives:`) | Known to the one who asked and the one who gave it. It is a copy: what is read of it later is as it was when given |
+| After a choice, or a step with several endings | What is known is what every way that goes on has in common. A repeat's steps are taken to happen at least once; each step of `in any order:` is checked against what was known before the block |
+| Not checked | A role, a participant not yet decided, and what an activity used with `does:` was told before it |
+
+A step that names what its beginner was never given is a problem:
+
+```
+  counter staff sets in job sheet: book a job for the bicycle
+    gives: the repair job
+  mechanic updates job sheet: start the repair job
+```
+
+The mechanic was never given the repair job. Add a step that passes
+it: `counter staff tells mechanic: the repair job is ready to start`.
+
+**Whole, or known by what identifies it.** Of a thing one has
+either its record, as far as its source stores it, or only what
+identifies it. A user knows a thing of `concerns:` by what
+identifies it. An answer is whole as far as the giver's store
+reaches: `the hold` from a catalogue that stores titles and holds
+has its title whole, and its member only by what identifies them.
+That is enough to name the member (`email service tells the hold's
+member: ...`), to pass them on, and to compare. It is not enough to
+read their fields: `the hold's member's address` is a problem,
+unless the one addressed stores members and so reads it itself.
+
+`vivace show FILE COMPONENT` lists the fields that point to records
+the component does not store. Nothing guarantees such a record is
+there: a step that asks again, an operation that refuses, or a
+notice handled elsewhere is the model's way to deal with it.
+
 ## A record that takes part
 
 A participant is named once for the system and stands for whoever
@@ -498,7 +540,7 @@ would, and the step is with that one:
 | The bare name | `member`, with no `the`, is as before: the one thing of that name the activity concerns |
 | An operation asked of one | Has a slot of that record's type, and the one addressed stands in it: `clerk asks the job: close the job`, not `close the old job` |
 | What it keeps | A component that is each a record stores those records; it needs no `keeps:` line |
-| A field of a thing (`the hold's member`) | Reached only where the component that gave the thing stores the record pointed to as well; for a thing of `concerns:`, where some component stores both |
+| A field of a thing (`the hold's member`) | May be named wherever the thing is known. Where the thing's source does not store the record pointed to, it is known only by what identifies it ("Who knows what") |
 | A thing two participants are each of | Refused: which it takes part as is not chosen |
 | A thing no participant is each of | Cannot take part: `check` says to add `(each a KIND)` to a participant's line, or to name the record under `entities:` |
 
@@ -668,6 +710,17 @@ scenario Kit brings a first bicycle in
 | `STEP'S WORDS ends: WAY` | How a step ends where nothing is run: its words are not an operation, or the operation has no body and no `WAY when:` (`renew the loan of the copy ends: renewed`). The step's words as the activity has them; the way is one of its `ends:`. Without the line such a step ends its first way |
 | `expect:` | `ends:` and how the activity ended; then lines `WHAT: ANSWER` |
 | `in COMPONENT:` beneath `expect:` | The lines under it are asked of what that component stores. Needed where a type is stored by more than one: a line that does not say whose records it means is refused |
+
+**What is expected is asked of one component's records.** A line
+outside `in COMPONENT:` is asked of the one component that stores
+every record type it reads. Parts joined with `and`, `or` and `not`
+are each asked so, and may be of different components: `the copy is
+lent to the borrower or the member has a hold on the title`. A
+single part that follows a field from one component's records into
+another's (`{repair job}.bicycle.owner.name`, where one stores the
+jobs and another the bicycles) is refused: ask each of its own, as
+`{repair job}.bicycle: KW70001` and `{bicycle}.owner.name: Kit Wu`.
+The same holds of what an activity `needs:` and `achieves:`.
 
 What is expected is a question of the data model by its name (`not
 yet finished`, and inside the plain form `count(not yet finished)`),

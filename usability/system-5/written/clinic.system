@@ -43,6 +43,7 @@ activity See a clinician
       stops
   receptionist tells patient: the day of your appointment
   patient tells receptionist: I have arrived
+  receptionist tells clinician: please see the appointment
   clinician asks diary: write the words at the appointment
   clinician asks diary: mark the appointment kept
     ends: kept, no note
@@ -63,8 +64,8 @@ scenario Sam Reyes becomes a patient and is seen
   expect:
     ends: done
     patients where name = "Sam Reyes": P-4
-    {appointment}.patient.name: Sam Reyes
-    {appointment}.patient.phone: 555 0177
+    {patient}.name: Sam Reyes
+    {patient}.phone: 555 0177
     {appointment}.state: kept
     {appointment}.reference: A-4
     {appointment}.notes is not empty: yes
