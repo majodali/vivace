@@ -1207,7 +1207,7 @@ so naming the repository is not necessary."
 
 | | Ruling | As built |
 |---|---|---|
-| (a) One component, several types | Yes | `keeps: titles, copies, holds, members` |
+| (a) One component, several types | Yes | `keeps: titles, copies, holds` on the catalogue |
 | (b) A field that points to a record | Followed only among what one component stores | In an operation: reading a type the component does not store is a problem. In a step, as first built: `the hold's member` was reached only where the component that gave the hold stored members. D67 changed this: the member may always be named, and is known there by what identifies it ([§14](#14-persistence-and-relationships-what-a-participant-knows)) |
 | (c) An entity and the repositories that hold its records | The activity writes the step | `the loan tells loans register: ...`; nothing is passed on unwritten |
 | (d) Order | With §13.2 | §13.3 and §13.2 (c) are built; §13.2 (a) is not |
