@@ -45,7 +45,7 @@ external systems:
 activity Get a title that is out
   started by: member
   goal: a member who wants a title whose copies are all out gets the next copy that comes back
-  concerns: a title, a copy, the member, the borrower (a member)
+  concerns: a title, a copy (with the borrower), the member, the borrower (a member)
   needs: the copy is a copy of the title, the copy is lent to the borrower
   achieves: the copy is lent to the member
   member repeats until the title is found:
@@ -58,11 +58,12 @@ activity Get a title that is out
     ends: refused, renewed
     when renewed:
       goes to: the renewal rule
-  borrower tells desk staff: I am returning this copy
+  borrower tells desk staff: I am returning the copy
   desk staff updates loans register: take the copy back from the borrower
-  desk staff asks catalogue: is the title held
+  desk staff asks catalogue: is the copy's title held
+    gives: the hold
     when it is held:
-      desk staff updates catalogue: set the copy aside for the member
+      desk staff updates catalogue: set the copy aside for the hold's member
     when it is not:
       desk staff updates catalogue: put the copy back on the shelf
       stops
@@ -75,7 +76,7 @@ activity Get a title that is out
     email service tells catalogue: note that the member has been reminded that the copy is waiting
   member chooses:
     to collect it:
-      member tells desk staff: I have come for my held copy
+      member tells desk staff: I have come for my copy of the title
       in any order:
         desk staff sets in loans register: lend the copy to the member at the street in the town
           ends: lent, already out
@@ -84,6 +85,7 @@ activity Get a title that is out
         desk staff updates catalogue: close the hold of the member on the title
     to let it lapse:
       desk staff asks catalogue: which held copies have waited seven days
+      catalogue tells desk staff: the hold of the member on the title has lapsed
       desk staff updates catalogue: put the copy back on the shelf
       desk staff updates catalogue: close the hold of the member on the title
       stops
@@ -98,9 +100,9 @@ activity Bring a copy back
   needs: the copy is a copy of the title, the copy is lent to the borrower
   about: Who waits is not known at the start: the catalogue's answer says, and the member is reached through the hold it gives.
   achieves: the copy is not lent to the borrower
-  borrower tells desk staff: I am returning this copy
+  borrower tells desk staff: I am returning the copy
   desk staff updates loans register: take the copy back from the borrower
-  desk staff asks catalogue: is the title held
+  desk staff asks catalogue: is the copy's title held
     gives: the hold
     when it is held:
       desk staff updates catalogue: set the copy aside for the hold's member

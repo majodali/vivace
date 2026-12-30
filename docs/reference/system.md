@@ -253,6 +253,7 @@ activity Reserve a stay
 | `domain: NAME` | the top | The metamodel whose kinds and facts the system speaks in |
 | `facts:` | the top | Facts of the system's own, added to the domain's. Written as in a domain document |
 | `concerns: a KIND, the ROLE` | an activity | The things the activity is about. `a KIND` is then written `the KIND`; tell two of a kind apart with a word: `an old stay, a new stay`, then `the old stay`. `the ROLE` names a user of the system who is also a thing of the domain |
+| `a KIND (with WHO)` in `concerns:` | an activity | Who has the thing when the activity starts, where that is not whoever starts it: `a copy (with the borrower)`. Several are joined by `and`; the starter is named too where it also has it ("Who knows what") |
 | `needs: FACT, CONDITION` | an activity | What holds before it starts, with commas between and each to hold. A part is one fact of the domain about the things of `concerns:`, or a condition: facts joined by `or`, a fact with `not` in front, or anything of the plain form (`count(customers where phone = {phone}) = 0`). In a condition each `{NAME}` is a thing of `concerns:` or a value a step names (`the phone`) |
 | `achieves: FACT, FACT` | an activity | What holds once it reaches its last step: the goal, said formally. `goal:` stays, in words |
 | `holds: KINDS, FACT` | beneath a component or an external system | What it keeps. A kind in the plural (`stays`) is every fact about stays. One fact is written of any thing of its kind: `a stay is reserved`. Not beneath a user |
@@ -343,7 +344,7 @@ components:
 activity Borrow a copy
   started by: member
   concerns: a copy, the member
-  member tells desk staff: I would like this copy
+  member tells desk staff: I would like the copy
   desk staff asks loans register: lend the copy to the member
     ends: lent, already out
     when already out:
@@ -445,7 +446,7 @@ follows from what the operation says it gives:
 
 ```
   concerns: a copy, a title, the borrower (a member)
-  desk staff asks catalogue: is the title held
+  desk staff asks catalogue: is the copy's title held
     gives: the hold
     when it is held:
       desk staff updates catalogue: set the copy aside for the hold's member
@@ -475,7 +476,8 @@ out for every step, with nothing run.
 
 | Rule | |
 |---|---|
-| At the start | Whoever starts the activity, and every user, know which things it `concerns:` and the plain values the scenario supplies. A participant that is a thing knows itself |
+| At the start | Whoever starts the activity knows which things it `concerns:`. A participant that is a thing knows itself. Another has a thing only where `concerns:` says so: `a copy (with the borrower)` |
+| A plain value the scenario supplies | Brought by whoever names it first (`the street`), and passed from there like anything else |
 | A step passes what its words name | The one who begins it must know each thing and value named, and whom it addresses where that is a thing. The one addressed knows them afterwards, and who spoke where that is a thing |
 | Words that are not an operation | A thing's name in the words is passed: `remind the member that the copy is waiting` passes the member and the copy |
 | An answer (`gives:`) | Known to the one who asked and the one who gave it. It is a copy: what is read of it later is as it was when given |
@@ -495,8 +497,9 @@ it: `counter staff tells mechanic: the repair job is ready to start`.
 
 **Whole, or known by what identifies it.** Of a thing one has
 either its record, as far as its source stores it, or only what
-identifies it. A user knows a thing of `concerns:` by what
-identifies it. An answer is whole as far as the giver's store
+identifies it. What is known of a thing of `concerns:` at the start
+is what identifies it; a field of it (`the copy's title`) is read by
+the component addressed, where that stores the record. An answer is whole as far as the giver's store
 reaches: `the hold` from a catalogue that stores titles and holds
 has its title whole, and its member only by what identifies them.
 That is enough to name the member (`email service tells the hold's

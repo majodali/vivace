@@ -765,7 +765,7 @@ only what exists at the start. *Ruled (D57); built, lists excepted.*
 activity Bring a copy back
   concerns: a copy, a title, the borrower (a member)
   ...
-  desk staff asks catalogue: is the title held
+  desk staff asks catalogue: is the copy's title held
     gives: the hold
     when it is held:
       desk staff updates catalogue: set the copy aside for the hold's member
@@ -1433,7 +1433,9 @@ participant could not know.
 3. **What is at hand is what the participant knows.** A component
    knows its own store. Every participant knows what steps of this
    activity have passed to it. Nothing else: knowledge is shared by
-   steps.
+   steps. At the start, whoever starts the activity knows the
+   things it concerns; another has one only where `concerns:` says
+   so (D68).
 4. **A step passes what its words name.** The one who begins a step
    must know each thing and value the words name, and whom it
    addresses where that is a thing. The one addressed knows them
@@ -1469,6 +1471,7 @@ participant could not know.
 | Naming a field that points | `the hold's member` may stand in a step wherever the hold is known. It is whole where the hold's source stores members, partial otherwise |
 | Reading through a partial object | `the hold's member's address` is a problem unless the one addressed stores members, and so reads it itself |
 | Who knows what | Worked out by `check` along every way through the activity. A step whose beginner names what it was never given is a problem |
+| At the start | Whoever starts the activity knows the things of `concerns:`. `a copy (with the borrower)` says another has one in the starter's place |
 | After a choice or a step with several endings | What is known is what every way that goes on has in common |
 | `in any order:` | Each step beneath is checked against what was known before the block |
 | An answer | In a scenario, read as the giver's records were when it was given |
@@ -1477,16 +1480,17 @@ participant could not know.
 
 **Chosen in building, open to correction:**
 
-1. *Who knows the things of `concerns:` at the start.* Whoever
-   starts the activity, and every user. A component, an external
-   system or an entity that did not start it knows none until told.
-   The alternative is the starter alone, with a way to say what
-   another user brings; it would catch more (see §14.6, a).
+1. *Who knows the things of `concerns:` at the start.* Ruled
+   since (D68): whoever starts the activity, and whoever
+   `concerns:` names for a thing, as `a copy (with the borrower)`.
+   The words `(with WHO)`, `and` between several, and three smaller
+   points are listed under D68.
 2. *A participant that is a thing knows itself*, and one addressed
    by it knows who spoke.
-3. *What a user knows of a thing of `concerns:` is partial*: which
-   one, not its record. A path through it is read by the component
-   addressed, where that stores the record.
+3. *What is known of a thing of `concerns:` at the start is
+   partial*: which one, not its record. A path through it (`the
+   copy's title`) is read by the component addressed, where that
+   stores the record.
 4. *Free words pass what they name.* In a step that is not an
    operation, a thing's name found in the words (`remind the member
    that the copy is waiting`) is passed.
@@ -1503,23 +1507,26 @@ Each was changed so that the corpus checks clean.
 |---|---|---|
 | `library.system`, Get a title that is out | The email service names the copy and was never told of it | `catalogue calls email service: remind the member that the copy is waiting` |
 | `library.system` | Under D63 the catalogue stored members so that `the hold's member` could be written | The `membership` component is back, with `enrol`; the catalogue stores titles, copies and holds |
+| `library.system`, both activities (D68) | The desk staff name the copy, the title and the member, and were told of none | `borrower tells desk staff: I am returning the copy`; the title is read from the copy (`is the copy's title held`); the member is reached through the hold in the first activity too |
+| `library.system`, Get a title that is out (D68) | The borrower has the copy, and the member who starts the activity does not | `concerns: a title, a copy (with the borrower), ...` |
+| `library.system`, the way "to let it lapse" (D68) | The desk staff close the hold of a member nobody named to them | A step added: `catalogue tells desk staff: the hold of the member on the title has lapsed` |
 | `stays.system`, Reserve a stay | The site asks the ledger about the place and the stay before the traveller has named either | `traveller asks site: can I have the place for the stay` |
 | `repairs.system`, Bring a first bicycle in | The mechanic starts a repair job that was given to the counter staff | A step added: `counter staff tells mechanic: the repair job is ready to start` |
 | `repairs.system`, a scenario | `{repair job}.bicycle.owner.name` reads the job sheet's records and the customer book's | Two lines: `{repair job}.bicycle: KW70001` and `{bicycle}.owner.name: Kit Wu` |
 | Trial records under `usability/` (systems 4 to 8) | The same faults, in what the trials were given or wrote; and one line counting copies by a fact that reads two stores | Changed in the same way; the counting line was removed |
+| Trial records, systems 3 to 8 (D68) | Users who are not the starter name things they were never told of | `(with ...)` added in `concerns:` for each such user, so that each record means what it meant when written |
 
 `usability/system-2/written/library.system` is left as written. It
-has two problems: a kiosk names the member, whom nobody passed to
-it, and a loan, which its own step makes (§14.6, b).
+has ten problems under D68. Two were there under D67: a kiosk names
+the member, whom nobody passed to it, and a loan, which its own
+step makes (§14.6, b).
 
 ### 14.6 Open
 
-**(a) Who knows what at the start.** As built, any user may name
-any thing of `concerns:`. So in "Get a title that is out" the desk
-staff set the copy aside "for the member", though nothing has told
-them who waits; "Bring a copy back" does it properly, through the
-hold. To catch that, `concerns:` would say who has each thing at
-the start.
+**(a) Who knows what at the start.** Ruled (D68): the starter,
+and whoever `concerns:` names. Still open within it: a plain value
+the scenario supplies is taken to be brought by whoever names it
+first, since nothing says who brings a value.
 
 **(b) A thing a step makes, where no operation gives it.** In a
 system written in facts alone, a loan or a stay is listed in

@@ -180,6 +180,9 @@ type activity = {
   concerns : Domain.thing list;  (** the things it is about, each of a kind *)
   bound : (string * string) list;
       (** a thing that is also a participant: the thing, the participant *)
+  held : (string * string list) list;
+      (** who has a thing when the activity starts, where `concerns:` says (`a
+          copy (with the borrower)`); whoever starts it, otherwise (D68) *)
   needs : fact list;  (** what holds before it *)
   needs_plain : (int * string) list;
       (** what holds before it, said in the plain form (D52, 2) *)
@@ -1307,9 +1310,15 @@ let read ?domain ?data text : (checked, (int * string) list) result =
   (* Every thing an activity has at some step, with the plain values its
      steps are given: for working out who knows what (D67). *)
   let scoped_ever : Domain.thing list ref = ref [] in
-  let things_of : (int, Domain.thing list * string list) Hashtbl.t =
+  let things_of :
+      ( int,
+        Domain.thing list * string list * (string * string list) list )
+      Hashtbl.t =
     Hashtbl.create 8
   in
+  (* Who has a thing at the start, where `concerns:` says: `a copy (with the
+     borrower)` (D68). *)
+  let with_now : (string * string list) list ref = ref [] in
   let bound_of : (int, (string * string) list) Hashtbl.t = Hashtbl.create 8 in
   let not_concerned written kind declared =
     Printf.sprintf
@@ -3075,6 +3084,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
     values_now := [];
     given_now := [];
     scoped_ever := [];
+    with_now := [];
     bound_now := [];
     List.iter
       (fun (c : Source.node) ->
@@ -3085,6 +3095,47 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               (* `the borrower (a member)`: a participant who is also a thing
                  of the domain; the kind may be left out where the two share
                  a name. *)
+              (* `a copy (with the borrower)`: who has it at the start,
+                 where that is not whoever starts the activity (D68). *)
+              let t, holders =
+                match (String.rindex_opt t '(', String.length t) with
+                | Some i, n
+                  when n > 0
+                       && t.[n - 1] = ')'
+                       && starts "with "
+                            (String.trim (String.sub t (i + 1) (n - i - 2))) ->
+                    let inner =
+                      after "with "
+                        (String.trim (String.sub t (i + 1) (n - i - 2)))
+                    in
+                    let rec cut acc s =
+                      match places "and" s with
+                      | i :: _ ->
+                          cut
+                            (String.trim (String.sub s 0 i) :: acc)
+                            (String.sub s (i + 5) (String.length s - i - 5))
+                      | [] -> List.rev (String.trim s :: acc)
+                    in
+                    ( String.trim (String.sub t 0 i),
+                      List.filter_map
+                        (fun w ->
+                          match find w with
+                          | Some p -> Some p.pname
+                          | None ->
+                              problem c.line
+                                (Printf.sprintf
+                                   "%s is not a participant of this system. In \
+                                    `concerns:`, `(with WHO)` says who has the \
+                                    thing when the activity starts.%s"
+                                   (quoted w)
+                                   (closest w
+                                      (List.map
+                                         (fun p -> p.pname)
+                                         !participants)));
+                              None)
+                        (cut [] inner) )
+                | _ -> (t, [])
+              in
               let t, as_kind =
                 match (String.index_opt t '(', String.length t) with
                 | Some i, n when n > 0 && t.[n - 1] = ')' ->
@@ -3101,6 +3152,18 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               let role =
                 if starts "the " t then find (after "the " t) else None
               in
+              (if holders <> [] then
+                 let bare_t =
+                   match String.index_opt t '(' with
+                   | Some i -> String.trim (String.sub t 0 i)
+                   | None -> t
+                 in
+                 let name =
+                   if starts "a " bare_t then "the " ^ after "a " bare_t
+                   else if starts "an " bare_t then "the " ^ after "an " bare_t
+                   else bare_t
+                 in
+                 with_now := !with_now @ [ (lower name, holders) ]);
               (match role with
               | Some p -> (
                   let kind =
@@ -3281,7 +3344,7 @@ let read ?domain ?data text : (checked, (int * string) list) result =
         !achieves );
     Hashtbl.replace bound_of n.line !bound_now;
     Hashtbl.replace things_of n.line
-      (!things_now @ !scoped_ever, List.map fst !values_now);
+      (!things_now @ !scoped_ever, List.map fst !values_now, !with_now);
     pending := !pending @ [ (n, aname, !note, !starter, !goal, !body) ]
   in
   (* Participants may be named after the activities that use them, so the
@@ -3361,6 +3424,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
               concerns;
               bound =
                 Option.value (Hashtbl.find_opt bound_of n.line) ~default:[];
+              held =
+                (match Hashtbl.find_opt things_of n.line with
+                | Some (_, _, withs) -> withs
+                | None -> []);
               needs;
               needs_plain =
                 Option.value
@@ -3680,8 +3747,10 @@ let read ?domain ?data text : (checked, (int * string) list) result =
            who begins it does not know is a problem. Of a thing, one has
            either the record as far as its source stores it, or only what
            identifies it. *)
-        (let all_things, given_values =
-           Option.value (Hashtbl.find_opt things_of a.aline) ~default:([], [])
+        (let all_things, given_values, withs =
+           Option.value
+             (Hashtbl.find_opt things_of a.aline)
+             ~default:([], [], [])
          in
          let st = !store in
          let nobody =
@@ -3798,9 +3867,21 @@ let read ?domain ?data text : (checked, (int * string) list) result =
              a.steps
            |> List.sort_uniq compare
          in
-         let concerned n =
+         (* Who has a thing of `concerns:` at the start: whoever `(with
+            WHO)` names, or else whoever starts the activity (D68). While
+            no starter is said, every user is taken to. *)
+         let has_at_start (q : participant) n =
            List.exists (fun (x : Domain.thing) -> lower x.name = n) a.concerns
-           || List.mem n start_values
+           &&
+           match List.assoc_opt n withs with
+           | Some holders ->
+               List.exists (fun h -> lower h = lower q.pname) holders
+           | None -> (
+               match a.starter with
+               | Some st when not (is_open_place st) ->
+                   lower st = lower q.pname
+                   || List.exists (fun r -> lower r = lower st) q.is
+               | _ -> q.sort = User)
          in
          (* The things and values a step's words name. *)
          let mentions text =
@@ -3916,15 +3997,8 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                              lift (`Whole src)
                          | _ -> lift `Named))
                  | None -> (
-                     (* From the start, the one who starts the activity and
-                        every user know which things it concerns. *)
                      match p with
-                     | Some q
-                       when concerned name
-                            && (q.sort = User
-                               || Option.map lower a.starter
-                                  = Some (lower q.pname)) ->
-                         lift `Named
+                     | Some q when has_at_start q name -> lift `Named
                      | _ -> `Not))
          in
          let add k key (name, lvl) =
@@ -3983,15 +4057,50 @@ let read ?domain ?data text : (checked, (int * string) list) result =
                    match have k from name with
                    | `Whole src -> [ (name, Some src) ]
                    | `Named -> [ (name, None) ]
+                   | `Not
+                     when List.mem name start_values
+                          && List.for_all
+                               (fun (_, mine) -> not (List.mem_assoc name mine))
+                               k ->
+                       (* A plain value the scenario supplies is brought by
+                          whoever names it first. *)
+                       slips := (name, None) :: !slips;
+                       [ (name, None) ]
                    | `Not ->
                        fault s.sline
                          (Printf.sprintf
                             "%s names %s here and was never given it. A \
                              participant knows only what it stores and what a \
                              step has passed to it: name %s in an earlier step \
-                             to %s, or have %s ask for it."
+                             to %s, or have %s ask for it.%s"
                             (quoted shown_a) (quoted name) name (quoted shown_a)
-                            (quoted shown_a));
+                            (quoted shown_a)
+                            (if
+                               List.exists
+                                 (fun (x : Domain.thing) -> lower x.name = name)
+                                 a.concerns
+                             then
+                               Printf.sprintf
+                                 " Or, where %s has it when the activity \
+                                  starts, say so in `concerns:`: `%s (with \
+                                  %s)`."
+                                 (quoted shown_a)
+                                 (if
+                                    List.exists
+                                      (fun (t, _) -> lower t = name)
+                                      a.bound
+                                  then name
+                                  else if starts "the " name then
+                                    let rest = after "the " name in
+                                    (if
+                                       rest <> ""
+                                       && String.contains "aeiou" rest.[0]
+                                     then "an "
+                                     else "a ")
+                                    ^ rest
+                                  else name)
+                                 shown_a
+                             else ""));
                        slips := (name, None) :: !slips;
                        [ (name, None) ]
                    | `Blind base ->
@@ -4695,10 +4804,15 @@ let show_one (s : t) name : (string, string) result =
       line "concerns"
         (List.map
            (fun (x : Domain.thing) ->
-             match List.assoc_opt x.name a.bound with
-             | Some _ when lower ("the " ^ x.kind) <> lower x.name ->
-                 Printf.sprintf "%s (a %s)" x.name x.kind
-             | Some _ | None -> x.name)
+             (match List.assoc_opt x.name a.bound with
+               | Some _ when lower ("the " ^ x.kind) <> lower x.name ->
+                   Printf.sprintf "%s (a %s)" x.name x.kind
+               | Some _ | None -> x.name)
+             ^
+             match List.assoc_opt (lower x.name) a.held with
+             | Some (_ :: _ as who) ->
+                 Printf.sprintf " (with %s)" (String.concat " and " who)
+             | _ -> "")
            a.concerns);
       line "needs"
         (List.map (fun (f : fact) -> f.said) a.needs

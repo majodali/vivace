@@ -1012,6 +1012,7 @@ let scenario (s : System.t) (d : Data.t) (n : Source.node) : result =
               needs = [];
               needs_plain = [];
               achieves_plain = [];
+              held = [];
               achieves = [];
             }
     | None ->

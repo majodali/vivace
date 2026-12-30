@@ -171,12 +171,14 @@ D67: a position on persistence and relationships, ruled and built
 ([domains/system.md §14](domains/system.md#14-persistence-and-relationships-what-a-participant-knows)):
 what each participant knows is worked out step by step; a field
 that points gives an object, whole or known by what identifies it;
-an answer is a copy; a scenario asks one store at a time. Finding
-F65. Not yet trialled.
+an answer is a copy; a scenario asks one store at a time. D68:
+at the start only whoever starts an activity knows what it
+concerns, and `(with WHO)` says who else has a thing. Finding F65.
+Not yet trialled.
 
 **Owed:** whether a limit that cannot yet be told should block a
 start (D54 point 2); the maintainer's view of what was chosen in building D63, D65 and D66 (listed in domains/system.md §13.2 to §13.4);
-the maintainer's view of what was chosen in building D67 and of its five open points (domains/system.md §14.4, §14.6);
+the maintainer's view of what was chosen in building D67 and D68 and of the open points (domains/system.md §14.4, §14.6; decisions D68);
 what a step passes beyond what identifies a record, and a list of what cannot be checked (D67, not built);
 an example set that applies an operation (D56, not built);
 a trial of increment 9 and of operations written in the data model. Standing evidence, three trials long:

@@ -49,7 +49,7 @@ external systems:
 activity Get a title that is out
   started by: member
   goal: a member who wants a title whose copies are all out gets the next copy that comes back
-  concerns: a title, a copy, the member, the borrower (a member)
+  concerns: a title (with member and desk staff), a copy (with borrower and desk staff), the member (with desk staff), the borrower (a member)
   needs: the copy is a copy of the title, the copy is lent to the borrower
   achieves: the copy is lent to the member
   member repeats until the title is found:
@@ -110,7 +110,7 @@ activity Join the library
 activity Bring a copy back
   started by: borrower
   goal: the borrower is rid of the copy, and it waits at the desk for the member who holds the title, or is back on the shelf
-  concerns: a copy, a title, the borrower (a member), the member
+  concerns: a copy (with borrower and desk staff), a title (with borrower and desk staff), the borrower (a member), the member (with desk staff)
   needs: the copy is a copy of the title, the copy is lent to the borrower
   about: It also achieves that the copy is set aside for the member or is on the shelf; `achieves:` cannot say "or", so the scenarios expect it.
   achieves: the copy is not lent to the borrower

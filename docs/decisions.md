@@ -1982,3 +1982,43 @@ had, from an answer, from one's own store, or passed in a step.
 edited where the new checks found a fault; each is listed in §14.5.
 `usability/system-2` was left as it was written and now has two
 problems.
+
+## D68. At the start, only the starter knows what an activity concerns (2026-12-30)
+
+**Asked** in building D67: who knows the things of `concerns:` when
+an activity starts. As first built, whoever starts it and every
+user; that let a known fault through (desk staff setting a copy
+aside for a member nobody had told them of).
+
+**Ruled** by the maintainer: "Starter only".
+
+**Built:** whoever starts the activity knows the things it
+concerns; a participant that is a thing knows itself; any other
+knows a thing only once a step passes it, or where `concerns:` says
+it has it at the start: `a copy (with the borrower)`. The library's
+first activity now reaches the waiting member through the hold, as
+its second did.
+
+**Chosen in building, open to correction:**
+
+1. The words: `(with WHO)` after a thing in `concerns:`, and `and`
+   between several (`with borrower and desk staff`). It names who
+   has the thing in place of the starter, so the starter is written
+   too where it also has it.
+2. A plain value the scenario supplies (`the street`) is brought by
+   whoever names it first, and passed from there like anything
+   else. `concerns:` lists things, and has no place to say who
+   brings a value.
+3. `(with WHO)` may follow a participant that is a thing (`the
+   member (with desk staff)`): the desk staff know who the member
+   is.
+4. While an activity does not say who starts it, every user is
+   taken to know its things.
+
+**Changed outside what was asked:** the trial records under
+`usability/` (systems 3 to 8) were given `(with ...)` for each user
+the earlier rule let name a thing. That keeps what each trial wrote
+meaning what it meant; it does not say the trial's model is right.
+The examples were corrected instead
+([domains/system.md §14.5](domains/system.md#145-what-the-new-checks-found)).
+

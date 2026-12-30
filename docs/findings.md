@@ -1386,11 +1386,19 @@ at a time.
   A step's words that come close to a fact of the domain are then
   refused as having two readings (D49), which took three tries to
   word round in two of the fixes.
-- **A user knowing every thing of `concerns:` lets one known fault
+- **A user knowing every thing of `concerns:` let one known fault
   through**: the desk staff setting a copy aside "for the member"
-  they have not been told of. Saying who has what at the start
-  would catch it, and needs notation
-  ([domains/system.md §14.6 a](domains/system.md#146-open)).
+  they have not been told of. D68 ruled that only the starter knows
+  them, and `(with WHO)` says who else has one. That found the
+  fault, and three more in the same activity: the desk staff were
+  never told the copy, the title, or whose hold had lapsed.
+- **Under D68 a trial record can be kept to its meaning without
+  being corrected.** Adding `(with ...)` for each user the earlier
+  rule let through says what the record assumed. That was used for
+  the trial records; the examples were corrected.
+- **Nothing says who brings a plain value.** `the street` is taken
+  to be brought by whoever names it first. `concerns:` lists things
+  of the domain's kinds, and a value has no line of its own.
 - **A system written in facts alone cannot say that a step makes a
   thing.** The second trial's kiosk makes a loan and is found to
   name what it was never given. Only an operation's answer says so.

@@ -65,7 +65,7 @@ activity Bring a first bicycle in
 activity Collect a bicycle
   started by: customer
   goal: the customer has taken away a bicycle whose repair job is finished, and the job is marked collected
-  concerns: the customer, a bicycle, a repair job
+  concerns: the customer, a bicycle, a repair job (with customer and counter staff)
   needs: the bicycle belongs to the customer, the repair job is for the bicycle, the repair job is finished, the repair job is not collected
   achieves: the repair job is collected
   customer tells counter staff: I have come for my bicycle

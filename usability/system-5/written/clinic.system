@@ -27,7 +27,7 @@ components:
 activity See a clinician
   started by: patient
   goal: a patient is seen by a clinician and what was found is written down
-  concerns: a clinician
+  concerns: a clinician (with patient and receptionist)
   achieves: the appointment is booked for the patient, the appointment is with the clinician, the appointment is kept
   patient tells receptionist: I would like an appointment
   receptionist asks patient list: register the name born the date of birth with phone the phone
